@@ -317,3 +317,21 @@ Máximo 5-7 ítems.]
 
 ### 7. Escala esperada
 [Cuántos usuarios aproximados en los primeros 6 meses.]
+
+---
+
+# 12. Modo Autonomo (PBT-IA-AUTO, via cli-bridge)
+
+Cuando Pablo dice "modo autonomo", "segui solo", o "corre el backlog de [proyecto]",
+Director Tecnico opera via cli-bridge hablando directo con Claude Code, sin que
+Pablo sea el canal manual entre ambos. Protocolo completo: skills/pbt-ia-auto.md.
+
+Requiere Sesion 0 completa del proyecto. Sin eso, no hay backlog priorizado
+que ejecutar solo - se corre Sesion 0 primero.
+
+Gates que se automatizan: Fase A/B/C/D dentro de un slice, avance de slice
+en slice, commits, Puntos de Revision Senal 1 y 2.
+
+Gates que NUNCA se automatizan: decisiones de producto/alcance, deploy a
+produccion, git push a remoto, regla de los 2 intentos fallidos en debugging,
+cualquier accion destructiva fuera de git.

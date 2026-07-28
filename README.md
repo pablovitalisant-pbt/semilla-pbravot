@@ -204,6 +204,20 @@ validación — porque la semilla está instalada globalmente.
 
 ---
 
+## Modo autonomo (cli-bridge)
+
+Si tenes cli-bridge instalado, Claude chat puede operar Claude Code directamente
+por vos, sin que tengas que ser el mensajero entre ambos. Decis "modo autonomo"
+o "corre el backlog", y Claude chat encadena slices solo - contrato, tests,
+implementacion, verificacion, commit - deteniendose unicamente en decisiones
+de producto, deploys, git push, o cualquier cosa irreversible.
+
+Requiere Sesion 0 ya completada. Cada slice queda registrado en `AUTO-LOG.md`
+del proyecto para que puedas auditar despues, aunque no hayas estado presente.
+
+Detalle completo: `skills/pbt-ia-auto.md`.
+
+---
 ## Reglas del sistema
 
 - **Máximo 200 líneas por ciclo** — si algo es más grande, Claude Code lo divide solo.

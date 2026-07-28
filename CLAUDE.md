@@ -21,6 +21,12 @@ El desarrollo sigue la metodologia PBT-IA. Los roles son:
 5. No se hacen commits sin aprobacion explicita de Pablo
 6. NUNCA ASUMIR NADA — solo trabajar con informacion 100% verificable
 
+Nota: en modo autonomo (ver skills/pbt-ia-auto.md), las aprobaciones de fase
+pueden venir de Director Tecnico operando en nombre de Pablo via cli-bridge,
+no de Pablo tecleando directamente. Es valido igual - las Reglas de Oro
+(sin commits sin aprobacion, sin tocar fuera de scope, etc.) se cumplen
+siempre, solo cambia quien las ejecuta.
+
 ## Ciclo PBT-IA
 
 Se activa con: "ciclo", "slice", "PBT-IA", "siguiente slice"

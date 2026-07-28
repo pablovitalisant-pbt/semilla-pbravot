@@ -54,7 +54,7 @@ powershell -ExecutionPolicy Bypass -File .\instalar-semilla.ps1
 Get-ChildItem "$HOME\.claude\"
 ```
 
-Debes ver `CLAUDE.md` y la carpeta `skills\` en el listado. Listo.
+Debes ver `CLAUDE.md` y los demas archivos `.md` del protocolo en el listado. Listo.
 
 ---
 
@@ -215,7 +215,7 @@ de producto, deploys, git push, o cualquier cosa irreversible.
 Requiere Sesion 0 ya completada. Cada slice queda registrado en `AUTO-LOG.md`
 del proyecto para que puedas auditar despues, aunque no hayas estado presente.
 
-Detalle completo: `skills/pbt-ia-auto.md`.
+Detalle completo: `PBT-IA-AUTO.md`.
 
 ---
 ## Reglas del sistema

@@ -21,12 +21,6 @@ El desarrollo sigue la metodologia PBT-IA. Los roles son:
 5. No se hacen commits sin aprobacion explicita de Pablo
 6. NUNCA ASUMIR NADA — solo trabajar con informacion 100% verificable
 
-Nota: en modo autonomo (ver skills/pbt-ia-auto.md), las aprobaciones de fase
-pueden venir de Director Tecnico operando en nombre de Pablo via cli-bridge,
-no de Pablo tecleando directamente. Es valido igual - las Reglas de Oro
-(sin commits sin aprobacion, sin tocar fuera de scope, etc.) se cumplen
-siempre, solo cambia quien las ejecuta.
-
 ## Ciclo PBT-IA
 
 Se activa con: "ciclo", "slice", "PBT-IA", "siguiente slice"
@@ -68,6 +62,15 @@ Se activan por senales, no por calendario:
 1. Slice que toca una zona fragil conocida (BUGS.md del proyecto)
 2. Mas de 5 slices sin correr ponytail audit
 3. Antes de cualquier deploy a produccion
+
+## Modo Autonomo
+
+Protocolo completo: ~/.claude/PBT-IA-AUTO.md
+Se activa con: "modo autonomo", "segui solo", "corre el backlog de [proyecto]"
+Director Tecnico opera Claude Code directo via cli-bridge, sin que Pablo sea
+el canal manual. Gates que se mantienen humanos: decisiones de producto,
+deploy a produccion, git push, 2 intentos fallidos en debugging, acciones
+destructivas fuera de git.
 
 ## Sesion 0
 

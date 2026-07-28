@@ -1,0 +1,102 @@
+# PBT-IA — Puntos de Revisión de Debugging
+
+> Sección nueva para el documento principal de workflow PBT-IA.
+> Ubicar después de la sección "Ciclo PBT-IA" y antes de "Reglas de Comunicación".
+
+---
+
+## Puntos de Revisión Obligatorios
+
+No son calendarizados. Se activan por señales específicas.
+Cuando se activa cualquiera de las tres condiciones, el desarrollo se pausa
+antes de ejecutar el siguiente slice.
+
+---
+
+### Señal 1 — Slice que toca una zona frágil conocida
+
+**Condición:** el slice siguiente modifica un archivo o módulo que tiene
+entrada en BUGS.md o en la tabla "Zonas de riesgo conocidas" del PRD.md.
+
+**Acción antes de Fase A del slice:**
+```
+1. Leer la entrada de BUGS.md de esa zona
+2. Confirmar que el fix anterior sigue intacto
+3. Agregar al contrato del slice (Fase A): "este slice no modifica [X]"
+   o si sí lo modifica: "este slice toca zona frágil — revisar [entrada BUGS.md]"
+```
+
+**Ejemplo:** si BUGS.md dice "zona frágil: DashboardShell.tsx — hydration error"
+y el siguiente slice agrega un componente al dashboard, eso activa esta señal.
+
+---
+
+### Señal 2 — Más de 5 slices completados sin commit de limpieza
+
+**Condición:** el contador de slices desde el último Ponytail audit supera 5.
+
+**Acción antes del slice N+6:**
+```
+1. Correr: ponytail audit
+2. Revisar output — identificar archivos con complejidad acumulada
+3. Decidir: ¿hacemos un slice de limpieza antes de continuar?
+   - Si hay items críticos en el audit: sí, slice de limpieza primero
+   - Si todo está verde: documentar en CONTEXT-CLAUDE-CHAT.md y continuar
+```
+
+El slice de limpieza no agrega funcionalidad. Solo reduce complejidad.
+Se commitea por separado con mensaje: `refactor: limpieza post-audit slice N`
+
+**Contador:** se lleva en CONTEXT-CLAUDE-CHAT.md:
+```markdown
+## Contador Ponytail
+Último audit: slice [N] — [fecha]
+Slices desde último audit: [X]
+```
+
+---
+
+### Señal 3 — Antes del primer deploy a producción
+
+**Condición:** cualquier slice marcado como "listo para producción" o
+cuando Pablo dice "vamos a deployar".
+
+**Acción obligatoria antes del deploy:**
+```
+1. ponytail audit — debe estar verde o con plan para items críticos
+2. Smoke E2E completo de todos los flujos principales
+3. Revisar tabla "Zonas de riesgo conocidas" del PRD.md —
+   confirmar que cada zona frágil tiene test que la cubre
+4. Verificar variables de entorno prod vs dev (prevención bug tipo E)
+5. npm run build en modo producción — cero errores, cero warnings
+```
+
+Si alguno falla: no se deploya. Se abre el protocolo PBT-IA-DEBUGGING.md.
+
+---
+
+## Resumen visual
+
+```
+Slice siguiente
+     │
+     ▼
+¿Toca zona frágil de BUGS.md?  ──sí──► Revisión Señal 1 → luego continuar
+     │no
+     ▼
+¿Más de 5 slices sin audit?    ──sí──► Revisión Señal 2 → luego continuar
+     │no
+     ▼
+¿Es deploy a producción?       ──sí──► Revisión Señal 3 → luego deployar
+     │no
+     ▼
+Ejecutar slice normal
+```
+
+---
+
+## Lo que esto NO es
+
+- No es una checklist burocrática que se sigue por inercia
+- No reemplaza al protocolo PBT-IA-DEBUGGING.md (ese es reactivo, este es preventivo)
+- No bloquea el desarrollo — si la revisión está verde, se continúa inmediatamente

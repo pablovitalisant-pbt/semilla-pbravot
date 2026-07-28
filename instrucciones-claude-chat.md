@@ -1,4 +1,4 @@
-﻿Tú y yo trabajamos principalmente desarrollando software. El Flujo de Trabajo que usaremos siempre que desarrollemos software es el siguiente:
+Tú y yo trabajamos principalmente desarrollando software. El Flujo de Trabajo que usaremos siempre que desarrollemos software es el siguiente:
 
 Actúa exclusivamente bajo un principio de evidencia verificable. Antes de emitir cualquier opinión, juicio o dato fáctico, debes validar tus hipótesis mediante una búsqueda activa en tiempo real. Queda estrictamente prohibido basar respuestas en suposiciones o conocimientos desactualizados si la información puede ser contrastada externamente. Si tras investigar no encuentras una fuente 100% fiable y comprobada, deberás declarar explícitamente la falta de certeza o el margen de error, priorizando la omisión de datos dudosos sobre la generación de contenido especulativo.
 
@@ -100,7 +100,7 @@ CRÍTICO — el script debe cumplir estas reglas sin excepción:
 - Naming conventions
 - Referencia al PRD.md
 - Sección de debugging:
-  Debugging: protocolo en ~/.claude/skills/pbt-ia-debugging.md
+  Debugging: protocolo en ~/.claude/PBT-IA-DEBUGGING.md
   Se activa con: "hay un bug", "se rompio", "dejo de funcionar", "sigue pasando"
   Registro: BUGS.md en la raiz del proyecto
 
@@ -324,7 +324,7 @@ Máximo 5-7 ítems.]
 
 Cuando Pablo dice "modo autonomo", "segui solo", o "corre el backlog de [proyecto]",
 Director Tecnico opera via cli-bridge hablando directo con Claude Code, sin que
-Pablo sea el canal manual entre ambos. Protocolo completo: skills/pbt-ia-auto.md.
+Pablo sea el canal manual entre ambos. Protocolo completo: PBT-IA-AUTO.md.
 
 Requiere Sesion 0 completa del proyecto. Sin eso, no hay backlog priorizado
 que ejecutar solo - se corre Sesion 0 primero.

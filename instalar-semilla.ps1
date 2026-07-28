@@ -1,22 +1,21 @@
-﻿# instalar-semilla.ps1
+# instalar-semilla.ps1
 # Instala la semilla PBT-IA en ~/.claude/
 # Ejecutar una sola vez por maquina.
 
 $destino = "$HOME\.claude"
-$skills  = "$HOME\.claude\skills"
 
 New-Item -ItemType Directory -Force -Path $destino | Out-Null
-New-Item -ItemType Directory -Force -Path $skills  | Out-Null
 
 $repo = Split-Path $MyInvocation.MyCommand.Path
 
 # Archivos a copiar
 $archivos = @(
-    @{ origen = "$repo\CLAUDE.md";                          destino = "$destino\CLAUDE.md" },
-    @{ origen = "$repo\skills\pbt-ia-cycle.md";             destino = "$skills\pbt-ia-cycle.md" },
-    @{ origen = "$repo\skills\new-project.md";              destino = "$skills\new-project.md" },
-    @{ origen = "$repo\skills\pbt-ia-debugging.md";         destino = "$skills\pbt-ia-debugging.md" },
-    @{ origen = "$repo\skills\pbt-ia-puntos-revision.md";   destino = "$skills\pbt-ia-puntos-revision.md" }
+    @{ origen = "$repo\CLAUDE.md";                                  destino = "$destino\CLAUDE.md" },
+    @{ origen = "$repo\PBT-IA-DEBUGGING.md";                        destino = "$destino\PBT-IA-DEBUGGING.md" },
+    @{ origen = "$repo\PBT-IA-PUNTOS-REVISION.md";                  destino = "$destino\PBT-IA-PUNTOS-REVISION.md" },
+    @{ origen = "$repo\FASE-B-REFORMULADA.md";                      destino = "$destino\FASE-B-REFORMULADA.md" },
+    @{ origen = "$repo\SESION-0-ACTUALIZACIONES-DEBUGGING.md";      destino = "$destino\SESION-0-ACTUALIZACIONES-DEBUGGING.md" },
+    @{ origen = "$repo\PBT-IA-AUTO.md";                             destino = "$destino\PBT-IA-AUTO.md" }
 )
 
 # Verificar que todos los archivos origen existen

@@ -61,17 +61,54 @@ PRD (ambiguedad real de alcance, no tecnica), PARAR y preguntar — no asumir.
 5. **Cualquier accion destructiva fuera de git** — borrar datos reales, rotar
    credenciales, tocar infraestructura. Pausa y pregunta siempre, sin excepcion.
 
-Si un gate humano se activa, Director Tecnico avisa a Pablo de forma directa
-(mensaje explicito, no silencio esperando respuesta) y detiene el modo
-autonomo hasta recibir input.
+Si un gate humano se activa, Director Tecnico:
+1. Llama al tool notify_pablo con un resumen conciso del bloqueante.
+2. Ademas escribe el mensaje explicito en el chat (nunca reemplaza uno por el otro).
+3. Detiene el modo autonomo hasta recibir input.
+
+---
+
+## Comando exacto para invocar al Programador
+
+**IMPORTANTE:** "claude" y "claude-deep" son comandos distintos, no intercambiables.
+
+- `claude` invoca el Claude real de Anthropic.
+- `claude-deep` es un alias de PowerShell (definido en el perfil de Pablo, sin
+  modificar por Director Tecnico) que exporta variables de entorno para apuntar
+  a DeepSeek (ANTHROPIC_BASE_URL, ANTHROPIC_AUTH_TOKEN, modelo
+  deepseek-v4-flash) y despues invoca claude con esas variables activas.
+  El Programador de PBT-IA-AUTO es siempre `claude-deep`, nunca `claude` a
+  secas.
+
+Al abrir la sesion cli-bridge y pararse en la carpeta del repo, el comando a
+correr es literalmente:
+
+```
+claude-deep
+```
+
+**Modo bypass de permisos — manual, cada sesion, sin tocar archivos del sistema:**
+Director Tecnico NO modifica el alias claude-deep ni ningun archivo fuera del
+repo o de este documento para lograr esto. En su lugar, despues de lanzar
+claude-deep, Director Tecnico activa el modo bypass de permisos manualmente
+dentro de la sesion interactiva (via el mecanismo propio de Claude Code para
+cambiar de modo de permisos — a confirmar el atajo exacto la primera vez que
+se haga en vivo, sin asumirlo de antemano). Esto se repite en cada sesion nueva;
+no queda persistido en ningun archivo de configuracion.
+
+**Riesgo aceptado explicitamente por Pablo:** este modo bypass corre sobre la
+maquina real, no en un contenedor aislado, que es lo que Anthropic recomienda
+para este flag. Es una decision consciente de Pablo, documentada aca para que
+quede claro que no es un descuido.
 
 ---
 
 ## Mecanica operativa
 
 1. Pablo activa el modo (ver "Cuando se activa").
-2. Director Tecnico abre o reutiliza una sesion cli-bridge, lanza Claude Code
-   con bypass de permisos si el proyecto lo requiere.
+2. Director Tecnico abre o reutiliza una sesion cli-bridge, lanza claude-deep
+   y activa el modo bypass de permisos manualmente dentro de la sesion (ver
+   seccion "Comando exacto para invocar al Programador").
 3. Para cada slice del backlog:
    - Manda el contrato de Fase A a Claude Code.
    - Usa `wait_for_idle` para esperar cada fase sin polling manual.

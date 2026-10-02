@@ -8,7 +8,7 @@ Claude Code lo lee automaticamente al iniciar cualquier sesion.
 ## Metodologia
 
 El desarrollo sigue la metodologia PBT-IA. Los roles son:
-- Product Owner (Pablo): decide que se construye, ejecuta comandos, aprueba commits
+- Product Owner (Pablo): decide que se construye, ejecuta comandos, aprueba commits de slices
 - Director Tecnico (Claude chat): arquitectura y decisiones tecnicas
 - Programador (Claude Code): ejecuta ciclos PBT-IA, escribe todo el codigo
 
@@ -19,6 +19,7 @@ El desarrollo sigue la metodologia PBT-IA. Los roles son:
 3. Los cambios se entregan como DIFF unificado por archivo
 4. No se modifican archivos fuera del alcance sin autorizacion
 5. No se hacen commits sin aprobacion explicita de Pablo
+   - En un repo con AGENTS.md propio, ese archivo gobierna los commits; esta regla es el default.
 6. NUNCA ASUMIR NADA — solo trabajar con informacion 100% verificable
 
 ## Ciclo PBT-IA

@@ -8,7 +8,7 @@
 #  3. Pide la API key de DeepSeek y la guarda como variable de entorno de usuario (nunca en archivos)
 #  4. Engancha pbravot-perfil.ps1 en los perfiles de PowerShell 5.1 y 7 (claude-deep, claude-sonnet, claude-orig)
 #  5. Fusiona en ~/.claude/settings.json los permisos, plugins y modelSettings de la metodologia
-#  6. Instala los plugins de la metodologia (ponytail, improve, drawio, github)
+#  6. Instala los plugins de la metodologia (ponytail, improve, github)
 param([switch]$Force)
 $ErrorActionPreference = 'Stop'
 
@@ -94,10 +94,10 @@ Ok "settings $sp"
 $ErrorActionPreference = 'Continue'
 if (Get-Command claude -ErrorAction SilentlyContinue) {
     $plug = @{ 'ponytail' = 'DietrichGebert/ponytail'; 'improve' = 'shadcn/improve';
-               '365-skills' = 'Agents365-ai/365-skills'; 'akiojin-skills' = 'akiojin/skills' }
+               'akiojin-skills' = 'akiojin/skills' }
     $ya = (claude plugin marketplace list 2>&1 | Out-String)
     foreach ($m in $plug.Keys) { if ($ya -notmatch [regex]::Escape($m)) { claude plugin marketplace add $plug[$m] 2>&1 | Out-Null } }
-    foreach ($id in 'ponytail@ponytail', 'improve@improve', 'drawio@365-skills', 'github@akiojin-skills') {
+    foreach ($id in 'ponytail@ponytail', 'improve@improve', 'github@akiojin-skills') {
         $r = (claude plugin install $id 2>&1 | Out-String).Trim()
         if ($LASTEXITCODE -eq 0) { Ok "plugin $id" } else { Warn "plugin $id -> $r" }
     }

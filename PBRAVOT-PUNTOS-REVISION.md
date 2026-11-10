@@ -36,7 +36,7 @@ y el siguiente slice agrega un componente al dashboard, eso activa esta señal.
 
 **Acción antes del slice N+6:**
 ```
-1. Correr: ponytail audit
+1. Correr: /ponytail-audit (en Modo PowerShell: prompt "/ponytail-audit" con deep.ps1 -Fase A)
 2. Revisar output — identificar archivos con complejidad acumulada
 3. Decidir: ¿hacemos un slice de limpieza antes de continuar?
    - Si hay items críticos en el audit: sí, slice de limpieza primero
@@ -62,7 +62,7 @@ cuando el Director Técnico o Pablo deciden deployar (incluye push a una rama qu
 
 **Acción obligatoria antes del deploy:**
 ```
-1. ponytail audit — debe estar verde o con plan para items críticos
+1. /ponytail-audit — debe estar verde o con plan para items críticos
 2. Smoke E2E completo de todos los flujos principales
 3. Revisar tabla "Zonas de riesgo conocidas" del PRD.md —
    confirmar que cada zona frágil tiene test que la cubre

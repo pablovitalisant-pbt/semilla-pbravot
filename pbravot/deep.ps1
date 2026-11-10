@@ -14,7 +14,7 @@
 # DtDir por defecto: <carpeta padre del repo>\_dt  (fuera del repo, nunca se commitea)
 #
 # -Programador auto: deep en horario economico de DeepSeek, sonnet en horario caro.
-# -Fase A: solo lectura. BCD y DEBUG: puede editar y correr comandos, nunca commit/push.
+# -Fase A: solo lectura (+ Skill, para /ponytail-audit y similares). BCD y DEBUG: puede editar y correr comandos, nunca commit/push.
 # -Detach: se relanza oculto y vuelve al instante (la tool de PowerShell corta a los 60 s).
 param(
     [Parameter(Mandatory = $true)][string]$Repo,
@@ -64,10 +64,10 @@ if ($Programador -eq 'deep') {
 
 $cliArgs = @('-p', '--output-format', 'json', '--model', $model, '--effort', $effort)
 if ($Fase -eq 'A') {
-    $cliArgs += @('--allowedTools', 'Read,Glob,Grep')
+    $cliArgs += @('--allowedTools', 'Read,Glob,Grep,Skill')
 } else {
     $cliArgs += @('--permission-mode', 'acceptEdits',
-        '--allowedTools', 'Read,Edit,Write,Glob,Grep,Bash,WebFetch,WebSearch',
+        '--allowedTools', 'Read,Edit,Write,Glob,Grep,Bash,WebFetch,WebSearch,Skill',
         '--disallowedTools', 'Bash(git commit:*),Bash(git push:*),Bash(git reset:*),Bash(git checkout:*),Bash(git stash:*),Bash(git rebase:*),Bash(rm -rf:*)')
 }
 if ($Resume -ne '') { $cliArgs += @('--resume', $Resume) }

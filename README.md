@@ -59,7 +59,7 @@ El instalador:
 - Engancha las funciones `claude-deep`, `claude-sonnet` y `claude-orig` en tus perfiles de
   PowerShell 5.1 y 7.
 - Fusiona en `~/.claude/settings.json` los permisos, plugins y ajustes de modelo de la metodología.
-- Instala los plugins: ponytail, improve, drawio y github.
+- Instala los plugins: ponytail, improve y github.
 
 Es re-ejecutable: para actualizar, `git pull` y volver a correrlo (`-Force` evita preguntas).
 

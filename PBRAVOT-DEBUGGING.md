@@ -202,6 +202,6 @@ Próximo paso obligatorio: diagnóstico más profundo antes del tercer intento.
 - Para bugs de UI: agregar logs temporales y reproducir con DevTools abierto
 - Para bugs de DB: revisar el schema completo, no solo la tabla afectada
 - Para bugs de integración: leer el changelog de la API externa
-- Considerar correr **Ponytail audit** — si el código alrededor es complejo, cada fix introduce regresiones nuevas
+- Considerar correr **/ponytail-audit** — si el código alrededor es complejo, cada fix introduce regresiones nuevas
 
 En Modo PowerShell: tras dos hipótesis fallidas el Director detiene al Programador y hace él mismo el diagnóstico profundo. Si una tercera hipótesis también falla, es un gate humano: se avisa a Pablo antes de seguir.

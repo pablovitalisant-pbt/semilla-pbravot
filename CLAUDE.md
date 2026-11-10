@@ -88,9 +88,8 @@ Reglas en ~/.claude/PBRAVOT-SESION-0.md.
 
 ## Herramientas disponibles
 
-- ponytail: reducción de complejidad — usar /ponytail audit antes de refactors
+- ponytail: reducción de complejidad — `/ponytail-audit` (repo completo), `/ponytail-review` (un diff); usar antes de refactors y en la Señal 2
 - improve: auditoría de codebase — usar /improve antes de deploys grandes
-- drawio: diagramas de arquitectura — usar cada 3-4 slices o en Sesión 0
 - github: gestión de issues desde Claude Code
 
 ## Stack habitual

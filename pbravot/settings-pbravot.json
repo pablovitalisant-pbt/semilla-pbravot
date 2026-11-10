@@ -18,13 +18,11 @@
   "enabledPlugins": {
     "ponytail@ponytail": true,
     "improve@improve": true,
-    "drawio@365-skills": true,
     "github@akiojin-skills": true
   },
   "extraKnownMarketplaces": {
     "ponytail": { "source": { "source": "github", "repo": "DietrichGebert/ponytail" } },
     "improve": { "source": { "source": "github", "repo": "shadcn/improve" } },
-    "365-skills": { "source": { "source": "github", "repo": "Agents365-ai/365-skills" } },
     "akiojin-skills": { "source": { "source": "github", "repo": "akiojin/skills" } }
   },
   "modelSettings": {

@@ -1,0 +1,170 @@
+# pBravoT — Modo PowerShell (modo por defecto)
+
+> Se referencia desde ~/.claude/CLAUDE.md. Es la forma normal de trabajar en el Método pBravoT.
+> Modo manual (Pablo aprueba cada fase) solo si Pablo dice "modo manual".
+
+---
+
+## Principio central
+
+El Director Técnico y el Programador trabajan solos, sin un humano aprobando cada paso.
+El Director toma las decisiones técnicas él mismo y **nunca confía a ciegas en los informes
+del Programador**: todo lo que el Programador dice que hizo se comprueba con evidencia propia
+(leer el diff, correr los tests, correr `tsc`, ver el comportamiento real).
+
+Pablo es el Product Owner: decide qué se construye. Solo se le interrumpe por un gate humano.
+
+---
+
+## Quién es el Programador
+
+El Director elige automáticamente según el horario de la API de DeepSeek:
+
+| Horario | Programador | Modelo | Effort |
+|---------|-------------|--------|--------|
+| Económico (todo lo que no es horario caro) | `claude-deep` | `deepseek-flash` | low |
+| Caro: 01:00–04:00 y 06:00–10:00 UTC, lunes a viernes | `claude-sonnet` | `claude-sonnet-5-5` | low en Fases B-C-D, medium en Fase A y debugging |
+
+Equivalencia en Chile (el script calcula en UTC; esto es solo referencia):
+
+| Horario caro | Chile verano (UTC-3) | Chile invierno (UTC-4) |
+|--------------|----------------------|------------------------|
+| 01:00–04:00 UTC | 22:00–01:00 | 21:00–00:00 |
+| 06:00–10:00 UTC | 03:00–07:00 | 02:00–06:00 |
+
+Notas:
+- DeepSeek también considera económicos los feriados chinos completos; el script no los
+  detecta y en esos días usa Sonnet en las horas caras (más seguro, no más barato).
+- `deepseek-flash` es el nombre oficial vigente (DeepSeek-V4.1-Flash). `deepseek-v4-flash`
+  es un alias heredado: no usarlo.
+- El Director puede forzar uno con `-Programador deep` o `-Programador sonnet`.
+- Ver qué Programador corresponde ahora: `Get-PBravoTProgramador` (en cualquier PowerShell).
+
+---
+
+## Herramientas (instaladas por la semilla en ~/.claude/pbravot/)
+
+| Archivo | Para qué |
+|---------|----------|
+| `deep.ps1` | Ejecuta al Programador en modo headless sobre un repo |
+| `verificar.ps1` | Verificación independiente del Director (typecheck, lint, test, build) |
+| `pbravot-perfil.ps1` | Funciones `claude-deep`, `claude-sonnet`, `claude-orig`, `Get-PBravoTProgramador` |
+
+Las API keys viven solo en variables de entorno de usuario (`DEEPSEEK_API_KEY`).
+Nunca se escriben en scripts, prompts, logs ni repos.
+
+### Carpeta de trabajo `_dt`
+
+Por defecto `<carpeta padre del repo>\_dt` — fuera del repo, nunca se commitea:
+
+```
+<proyecto>\
+  <repo>\              <- el repositorio git
+  _dt\
+    prompts\_base.md   <- opcional: contexto fijo que se antepone a cada prompt
+    prompts\<nombre>.md
+    logs\<nombre>.json / .md / .err.txt / .git.txt / .done
+    logs\verif-<nombre>.txt
+```
+
+Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
+
+---
+
+## Mecánica de un slice
+
+1. **Contrato (Fase A):** el Director escribe `_dt\prompts\s<N>-A.md` con el slice del PRD a
+   construir y lanza:
+   ```powershell
+   & "$HOME\.claude\pbravot\deep.ps1" -Repo <repo> -Name s<N>-A -Fase A -Detach
+   ```
+   Fase A es de solo lectura (Read, Glob, Grep).
+2. **Esperar:** la tool de PowerShell corta a los 60 s, por eso siempre `-Detach`. El fin
+   lo marca `logs\<nombre>.done` (exit, programador, modelo, session_id, costo).
+   Leer `logs\<nombre>.md` para el informe.
+3. **Revisar el contrato:** el Director lo contrasta con el PRD, la revisión de impacto
+   lateral y los Puntos de Revisión. Aprueba, ajusta o pide rehacer.
+4. **Fases B-C-D:** prompt `s<N>-BCD.md` con el contrato aprobado y las decisiones tomadas:
+   tests en ROJO con evidencia → implementación mínima → VERDE → flag en `false` → cierre con
+   `git status --short` y `git diff --stat`. Siempre "SIN commit".
+   ```powershell
+   & "$HOME\.claude\pbravot\deep.ps1" -Repo <repo> -Name s<N>-BCD -Fase BCD -Detach
+   ```
+   Para seguir la misma conversación: `-Resume <session_id>` (está en el `.done`).
+5. **Verificación independiente (OBLIGATORIA):**
+   ```powershell
+   & "$HOME\.claude\pbravot\verificar.ps1" -Repo <repo> -Name s<N> -Detach
+   ```
+   Y además el Director, por su cuenta:
+   - Lee el diff real (`git diff`) y lo compara con el contrato: archivos, alcance, ≤200 líneas.
+   - Confirma que los tests nuevos de verdad intentan romper el slice (Fase B), no solo confirman.
+   - Revisa `logs\<nombre>.git.txt`: ningún archivo fuera del scope.
+   - Comprueba que no quedaron procesos vivos (`next dev`, puertos ocupados).
+6. **Commit y push:** si todo está verde con evidencia propia, el Director hace el commit
+   (mensaje descriptivo + atribución) y el push. Si el repo despliega solo (ej: Vercel desde
+   `main`), aplica primero la Señal 3 de Puntos de Revisión.
+7. **Registro:** entrada en `AUTO-LOG.md` del proyecto y actualización de CONTEXT-CLAUDE-CHAT.md
+   (último slice, contador ponytail). Siguiente slice.
+
+### Desvíos conocidos del Programador (revisar siempre)
+
+- Cambia la ubicación de archivos o el enfoque acordado sin avisar.
+- Quita filtros o validaciones para que un test pase.
+- Declara "verde" sin haber corrido el comando completo.
+- Deja `next dev` u otro servidor vivo en un puerto.
+
+Si se detecta un desvío: no se commitea; se pide la corrección en un nuevo prompt
+(`-Resume`) citando el problema exacto.
+
+---
+
+## Gates humanos (lo único que detiene el trabajo autónomo)
+
+1. **Decisiones de producto o alcance no cubiertas por el PRD** — qué se construye,
+   prioridad del backlog, cuándo el MVP está "terminado".
+2. **Acciones destructivas fuera de git** — borrar datos reales, rotar credenciales,
+   tocar infraestructura o servicios de pago. Pausa y pregunta siempre, sin excepción.
+
+Todo lo demás lo decide el Director: contratos, fases, commits, push, deploy (con la Señal 3
+en verde), Puntos de Revisión 1 y 2, slices de limpieza.
+
+Cuando se activa un gate humano, el Director:
+1. Envía una notificación push a Pablo con el bloqueante en una línea (si el entorno lo permite).
+2. Escribe además el detalle en el chat (nunca reemplaza uno por el otro).
+3. Detiene el trabajo autónomo hasta recibir respuesta.
+
+### Debugging en Modo PowerShell
+
+Se aplica PBRAVOT-DEBUGGING.md completo. El Director aprueba las hipótesis. La regla de los
+2 intentos fallidos se mantiene: tras dos hipótesis fallidas el Director detiene al
+Programador y hace él mismo el diagnóstico profundo. Si una tercera hipótesis también falla,
+eso es un gate humano: se avisa a Pablo antes de seguir.
+
+---
+
+## Registro de auditoría (AUTO-LOG.md)
+
+Una entrada por slice en la raíz del proyecto:
+
+```markdown
+## [fecha] - Slice: [nombre corto]
+- Programador: [deep | sonnet] ([modelo], effort [nivel])
+- Contrato: [resumen de una línea]
+- Tests: [cantidad, verde/rojo con evidencia del Director]
+- Commit: [hash]
+- Gates disparados: [ninguno / cuál y por qué]
+- Desvíos del Programador: [ninguno / cuál y cómo se corrigió]
+```
+
+---
+
+## Guardrails (heredados del ciclo pBravoT, sin excepción)
+
+- DIFF unificado por archivo, siempre.
+- Máximo 200 líneas por slice — si excede, el Director parte en sub-slices.
+- Sin modificar archivos fuera del scope declarado en el contrato.
+- Sin inventar rutas, comandos o dependencias — todo verificado con evidencia real.
+- Toda feature nueva nace bajo feature flag en `false`.
+- Revisión de impacto lateral obligatoria en cada Fase A.
+- Nada de secretos en prompts: si el Programador necesita una variable, se le dice el nombre
+  de la variable, nunca su valor.

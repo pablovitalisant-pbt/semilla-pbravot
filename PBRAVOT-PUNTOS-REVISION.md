@@ -1,7 +1,6 @@
-# PBT-IA — Puntos de Revisión de Debugging
+# pBravoT — Puntos de Revisión
 
-> Sección nueva para el documento principal de workflow PBT-IA.
-> Ubicar después de la sección "Ciclo PBT-IA" y antes de "Reglas de Comunicación".
+> Se referencia desde ~/.claude/CLAUDE.md. En Modo PowerShell las tres señales las ejecuta el Director Técnico.
 
 ---
 
@@ -59,7 +58,7 @@ Slices desde último audit: [X]
 ### Señal 3 — Antes del primer deploy a producción
 
 **Condición:** cualquier slice marcado como "listo para producción" o
-cuando Pablo dice "vamos a deployar".
+cuando el Director Técnico o Pablo deciden deployar (incluye push a una rama que despliega sola, ej: Vercel desde main).
 
 **Acción obligatoria antes del deploy:**
 ```
@@ -71,7 +70,7 @@ cuando Pablo dice "vamos a deployar".
 5. npm run build en modo producción — cero errores, cero warnings
 ```
 
-Si alguno falla: no se deploya. Se abre el protocolo PBT-IA-DEBUGGING.md.
+Si alguno falla: no se deploya. Se abre el protocolo PBRAVOT-DEBUGGING.md.
 
 ---
 
@@ -98,5 +97,5 @@ Ejecutar slice normal
 ## Lo que esto NO es
 
 - No es una checklist burocrática que se sigue por inercia
-- No reemplaza al protocolo PBT-IA-DEBUGGING.md (ese es reactivo, este es preventivo)
+- No reemplaza al protocolo PBRAVOT-DEBUGGING.md (ese es reactivo, este es preventivo)
 - No bloquea el desarrollo — si la revisión está verde, se continúa inmediatamente

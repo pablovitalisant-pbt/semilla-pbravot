@@ -1,90 +1,97 @@
-# CLAUDE.md Global — PBT-IA
+# CLAUDE.md Global — Método pBravoT
 
 Este archivo es la semilla global de todos los proyectos de Pablo (Servicios Digitales PBT).
-Claude Code lo lee automaticamente al iniciar cualquier sesion.
+Claude Code lo lee automáticamente al iniciar cualquier sesión.
 
 ---
 
-## Metodologia
+## Metodología
 
-El desarrollo sigue la metodologia PBT-IA. Los roles son:
-- Product Owner (Pablo): decide que se construye, ejecuta comandos, aprueba commits de slices
-- Director Tecnico (Claude chat): arquitectura y decisiones tecnicas
-- Programador (Claude Code): ejecuta ciclos PBT-IA, escribe todo el codigo
+El desarrollo sigue el Método pBravoT. Los roles son:
+
+- **Product Owner (Pablo):** decide QUÉ se construye y en qué orden. No aprueba fase por fase.
+- **Director Técnico (Claude, desde el chat o la app):** arquitectura y decisiones técnicas,
+  redacta los prompts de cada fase, aprueba contratos, verifica por su cuenta todo lo que
+  informa el Programador y hace los commits.
+- **Programador (Claude Code):** ejecuta los ciclos pBravoT y escribe todo el código.
+  Lo lanza el Director en modo headless (Modo PowerShell):
+  - `claude-deep` (DeepSeek, `deepseek-flash`) en el horario económico de DeepSeek.
+  - `claude-sonnet` (Claude Sonnet 5.5) en el horario caro de DeepSeek.
+
+Modo por defecto: **Modo PowerShell** (protocolo completo en ~/.claude/PBRAVOT-MODO-POWERSHELL.md).
+Modo manual (Pablo aprueba cada fase): solo si Pablo lo pide con "modo manual".
+
+## Si eres el Programador
+
+- Ejecuta SOLO la fase que pide el prompt y detente al terminarla. No encadenes fases por tu cuenta.
+- Pega la evidencia real (salida de comandos), no declaraciones. Si algo falló, dilo tal cual.
+- Si tienes que apartarte del contrato (otra ubicación de archivo, otro enfoque), no lo hagas:
+  explica por qué y espera la decisión del Director.
+- Nunca hagas `git commit`, `git push`, `git reset`, `git checkout` ni `git stash`. Los commits los hace el Director.
+- Al terminar, no dejes procesos vivos (`next dev`, servidores, watchers).
 
 ## Reglas de Oro
 
-1. Todo el codigo lo escribe Claude Code en ciclos PBT-IA
-2. Cada slice: maximo 200 lineas
-3. Los cambios se entregan como DIFF unificado por archivo
-4. No se modifican archivos fuera del alcance sin autorizacion
-5. No se hacen commits sin aprobacion explicita de Pablo
+1. Todo el código lo escribe el Programador en ciclos pBravoT.
+2. Cada slice: máximo 200 líneas.
+3. Los cambios se entregan como DIFF unificado por archivo.
+4. No se modifican archivos fuera del alcance del contrato.
+5. El Programador no hace commits. El Director commitea después de verificar con evidencia propia.
    - En un repo con AGENTS.md propio, ese archivo gobierna los commits; esta regla es el default.
-6. NUNCA ASUMIR NADA — solo trabajar con informacion 100% verificable
+6. NUNCA ASUMIR NADA — solo trabajar con información 100% verificable.
 
-## Ciclo PBT-IA
+## Ciclo pBravoT
 
-Se activa con: "ciclo", "slice", "PBT-IA", "siguiente slice"
+Se activa con: "ciclo", "slice", "pBravoT", "siguiente slice".
 
-- Fase A: Contrato (BLOQUEANTE — esperar aprobacion antes de continuar)
+- **Fase A: Contrato** (BLOQUEANTE — el Programador entrega el contrato y se detiene; el Director aprueba o ajusta).
 
-## Revisión de impacto lateral (OBLIGATORIO antes de cerrar Fase A)
+### Revisión de impacto lateral (OBLIGATORIO antes de cerrar Fase A)
 
-Antes de presentar el contrato final, revisar el árbol completo 
-de archivos del proyecto y responder:
+Antes de presentar el contrato final, revisar el árbol completo de archivos del proyecto y responder:
 
-¿Qué archivos que YA EXISTEN necesitan cambiar para que lo que 
-este slice introduce quede correctamente integrado al resto del sistema?
+¿Qué archivos que YA EXISTEN necesitan cambiar para que lo que este slice introduce quede
+correctamente integrado al resto del sistema?
 
 - Si la respuesta es "ninguno" → declararlo explícitamente con justificación.
 - Si hay alguno → entra obligatoriamente en la lista de archivos del slice.
   No se difiere a "después". No se omite silenciosamente.
 
-Esta revisión cubre sin excepción: navegación y UI, rutas e imports, 
-tipos TypeScript compartidos, schema de DB y migraciones, middleware 
-y permisos, variables de entorno, feature flags, tests existentes, 
-y cualquier otro archivo que referencie lo que este slice toca.
+Esta revisión cubre sin excepción: navegación y UI, rutas e imports, tipos TypeScript
+compartidos, schema de DB y migraciones, middleware y permisos, variables de entorno,
+feature flags, tests existentes, y cualquier otro archivo que referencie lo que este slice toca.
 
-- Fase B: Tests que intentan romper el slice (ver FASE-B-REFORMULADA.md)
-- Fase C: Implementacion minima
-- Fase D: Verificacion + Feature Flag
-- Cierre: resumen y pregunta de commit
+- **Fase B:** Tests que intentan romper el slice (ver ~/.claude/PBRAVOT-FASE-B.md).
+- **Fase C:** Implementación mínima.
+- **Fase D:** Verificación + Feature Flag (flag nuevo en `config/feature-flags.json` con valor `false`).
+- **Cierre:** resumen con evidencia, `git status --short` y `git diff --stat`.
 
 ## Debugging
 
-Protocolo completo: ~/.claude/PBT-IA-DEBUGGING.md
-Se activa con: "hay un bug", "se rompio", "dejo de funcionar", "sigue pasando"
-Registro de bugs resueltos: BUGS.md en la raiz de cada proyecto
+Protocolo completo: ~/.claude/PBRAVOT-DEBUGGING.md
+Se activa con: "hay un bug", "se rompió", "dejó de funcionar", "sigue pasando".
+Registro de bugs resueltos: BUGS.md en la raíz de cada proyecto.
 
-## Puntos de Revision Obligatorios
+## Puntos de Revisión Obligatorios
 
-Ver ~/.claude/PBT-IA-PUNTOS-REVISION.md
-Se activan por senales, no por calendario:
-1. Slice que toca una zona fragil conocida (BUGS.md del proyecto)
-2. Mas de 5 slices sin correr ponytail audit
-3. Antes de cualquier deploy a produccion
+Ver ~/.claude/PBRAVOT-PUNTOS-REVISION.md. Se activan por señales, no por calendario:
 
-## Modo Autonomo
+1. Slice que toca una zona frágil conocida (BUGS.md del proyecto).
+2. Más de 5 slices sin correr ponytail audit.
+3. Antes de cualquier deploy a producción.
 
-Protocolo completo: ~/.claude/PBT-IA-AUTO.md
-Se activa con: "modo autonomo", "segui solo", "corre el backlog de [proyecto]"
-Director Tecnico opera Claude Code directo via cli-bridge, sin que Pablo sea
-el canal manual. Gates que se mantienen humanos: decisiones de producto,
-deploy a produccion, git push, 2 intentos fallidos en debugging, acciones
-destructivas fuera de git.
-
-## Sesion 0
+## Sesión 0
 
 Cuando Pablo describe un proyecto nuevo, generar exactamente 4 artefactos:
-PRD.md, CLAUDE.md del proyecto, CONTEXT-CLAUDE-CHAT.md, script PowerShell.
-Ver actualizaciones requeridas en ~/.claude/SESION-0-ACTUALIZACIONES-DEBUGGING.md
+PRD.md, CLAUDE.md del proyecto, CONTEXT-CLAUDE-CHAT.md y el script PowerShell.
+Reglas en ~/.claude/PBRAVOT-SESION-0.md.
 
 ## Herramientas disponibles
 
-- ponytail: reduccion de complejidad — usar /ponytail audit antes de refactors
-- improve: auditoria de codebase — usar /improve antes de deploys grandes
-- drawio: diagramas de arquitectura — usar cada 3-4 slices o en Sesion 0
-- github: gestion de issues desde Claude Code
+- ponytail: reducción de complejidad — usar /ponytail audit antes de refactors
+- improve: auditoría de codebase — usar /improve antes de deploys grandes
+- drawio: diagramas de arquitectura — usar cada 3-4 slices o en Sesión 0
+- github: gestión de issues desde Claude Code
 
 ## Stack habitual
 

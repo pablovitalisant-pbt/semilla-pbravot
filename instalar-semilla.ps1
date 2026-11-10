@@ -1,52 +1,109 @@
-# instalar-semilla.ps1
-# Instala la semilla PBT-IA en ~/.claude/
-# Ejecutar una sola vez por maquina.
-
-$destino = "$HOME\.claude"
-
-New-Item -ItemType Directory -Force -Path $destino | Out-Null
+# instalar-semilla.ps1 - Instala la Semilla pBravoT en esta maquina.
+# Ejecutar desde la carpeta del repo: powershell -ExecutionPolicy Bypass -File .\instalar-semilla.ps1
+# Re-ejecutable: deja la maquina igual a la semilla. -Force evita las preguntas.
+#
+# Que hace:
+#  1. Copia los protocolos .md a ~/.claude y los scripts del Modo PowerShell a ~/.claude/pbravot
+#  2. Retira archivos de versiones anteriores (PBT-IA) a ~/.claude/backups
+#  3. Pide la API key de DeepSeek y la guarda como variable de entorno de usuario (nunca en archivos)
+#  4. Engancha pbravot-perfil.ps1 en los perfiles de PowerShell 5.1 y 7 (claude-deep, claude-sonnet, claude-orig)
+#  5. Fusiona en ~/.claude/settings.json los permisos, plugins y modelSettings de la metodologia
+#  6. Instala los plugins de la metodologia (ponytail, improve, drawio, github)
+param([switch]$Force)
+$ErrorActionPreference = 'Stop'
 
 $repo = Split-Path $MyInvocation.MyCommand.Path
+$dest = Join-Path $HOME '.claude'
+$destP = Join-Path $dest 'pbravot'
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$backup = Join-Path $dest "backups\semilla-$stamp"
 
-# Archivos a copiar
-$archivos = @(
-    @{ origen = "$repo\CLAUDE.md";                                  destino = "$destino\CLAUDE.md" },
-    @{ origen = "$repo\PBT-IA-DEBUGGING.md";                        destino = "$destino\PBT-IA-DEBUGGING.md" },
-    @{ origen = "$repo\PBT-IA-PUNTOS-REVISION.md";                  destino = "$destino\PBT-IA-PUNTOS-REVISION.md" },
-    @{ origen = "$repo\FASE-B-REFORMULADA.md";                      destino = "$destino\FASE-B-REFORMULADA.md" },
-    @{ origen = "$repo\SESION-0-ACTUALIZACIONES-DEBUGGING.md";      destino = "$destino\SESION-0-ACTUALIZACIONES-DEBUGGING.md" },
-    @{ origen = "$repo\PBT-IA-AUTO.md";                             destino = "$destino\PBT-IA-AUTO.md" }
-)
+$md = @('CLAUDE.md', 'PBRAVOT-MODO-POWERSHELL.md', 'PBRAVOT-DEBUGGING.md',
+        'PBRAVOT-PUNTOS-REVISION.md', 'PBRAVOT-FASE-B.md', 'PBRAVOT-SESION-0.md')
+$ps = @('deep.ps1', 'verificar.ps1', 'pbravot-perfil.ps1', 'settings-pbravot.json')
+$legacy = @('PBT-IA-AUTO.md', 'PBT-IA-AUTO.md.bak', 'PBT-IA-DEBUGGING.md', 'PBT-IA-PUNTOS-REVISION.md',
+            'FASE-B-REFORMULADA.md', 'SESION-0-ACTUALIZACIONES-DEBUGGING.md')
 
-# Verificar que todos los archivos origen existen
-$faltantes = 0
-foreach ($a in $archivos) {
-    if (-not (Test-Path $a.origen)) {
-        Write-Host "FALTA: $($a.origen)" -ForegroundColor Red
-        $faltantes++
+function Ok($t) { Write-Host "OK: $t" -ForegroundColor Green }
+function Warn($t) { Write-Host "AVISO: $t" -ForegroundColor Yellow }
+
+# --- 0. Verificaciones
+$faltan = @()
+foreach ($f in $md) { if (-not (Test-Path (Join-Path $repo $f))) { $faltan += $f } }
+foreach ($f in $ps) { if (-not (Test-Path (Join-Path $repo "pbravot\$f"))) { $faltan += "pbravot\$f" } }
+if ($faltan.Count -gt 0) { Write-Host "FALTAN: $($faltan -join ', ')" -ForegroundColor Red; exit 1 }
+foreach ($c in 'git', 'claude') { if (-not (Get-Command $c -ErrorAction SilentlyContinue)) { Warn "no se encontro '$c' en el PATH (ver README)." } }
+
+if ((Test-Path (Join-Path $dest 'CLAUDE.md')) -and -not $Force) {
+    $r = Read-Host "Ya existe $dest\CLAUDE.md. Sobreescribir con la Semilla pBravoT? (s/n)"
+    if ($r -ne 's') { Write-Host 'Cancelado.' -ForegroundColor Red; exit 1 }
+}
+New-Item -ItemType Directory -Force -Path $dest, $destP, $backup | Out-Null
+
+# --- 1. Copiar archivos
+foreach ($f in $md) { Copy-Item (Join-Path $repo $f) (Join-Path $dest $f) -Force; Ok "$dest\$f" }
+foreach ($f in $ps) { Copy-Item (Join-Path $repo "pbravot\$f") (Join-Path $destP $f) -Force; Ok "$destP\$f" }
+
+# --- 2. Retirar versiones anteriores
+foreach ($f in $legacy) {
+    $p = Join-Path $dest $f
+    if (Test-Path $p) { Move-Item $p (Join-Path $backup $f) -Force; Ok "retirado $f -> $backup" }
+}
+
+# --- 3. API key de DeepSeek (variable de entorno de usuario)
+if (-not [Environment]::GetEnvironmentVariable('DEEPSEEK_API_KEY', 'User')) {
+    $s = Read-Host 'API key de DeepSeek (Enter para omitir)' -AsSecureString
+    $k = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+    if ($k) { [Environment]::SetEnvironmentVariable('DEEPSEEK_API_KEY', $k, 'User'); Ok 'DEEPSEEK_API_KEY guardada (usuario)' }
+    else { Warn 'sin DEEPSEEK_API_KEY: claude-deep no funcionara hasta definirla.' }
+} else { Ok 'DEEPSEEK_API_KEY ya existe (usuario)' }
+
+# --- 4. Perfiles de PowerShell
+$docs = [Environment]::GetFolderPath('MyDocuments')
+$hook = '. "$HOME\.claude\pbravot\pbravot-perfil.ps1"   # Metodo pBravoT'
+foreach ($prof in (Join-Path $docs 'WindowsPowerShell\Microsoft.PowerShell_profile.ps1'),
+                  (Join-Path $docs 'PowerShell\Microsoft.PowerShell_profile.ps1')) {
+    New-Item -ItemType Directory -Force -Path (Split-Path $prof) | Out-Null
+    $txt = ''
+    if (Test-Path $prof) { $txt = [IO.File]::ReadAllText($prof); Copy-Item $prof (Join-Path $backup ((Split-Path (Split-Path $prof) -Leaf) + '.profile.ps1')) }
+    # quitar definiciones antiguas (traian la API key escrita)
+    $nuevo = [regex]::Replace($txt, '(?s)function\s+claude-(deep|orig)\s*\{.*?\r?\n\}\s*', '')
+    if ($nuevo -notmatch [regex]::Escape('.claude\pbravot\pbravot-perfil.ps1')) { $nuevo = $hook + "`r`n`r`n" + $nuevo.TrimStart() }
+    [IO.File]::WriteAllText($prof, $nuevo, (New-Object Text.UTF8Encoding $true))
+    Ok "perfil $prof"
+}
+
+# --- 5. settings.json
+function Merge-Obj($dst, $src) {
+    foreach ($p in $src.PSObject.Properties) {
+        $cur = $dst.PSObject.Properties[$p.Name]
+        if ($null -eq $cur) { $dst | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value }
+        elseif ($p.Value -is [array]) { $dst.($p.Name) = @(@($cur.Value) + @($p.Value) | Select-Object -Unique) }
+        elseif ($p.Value -is [System.Management.Automation.PSCustomObject] -and $cur.Value -is [System.Management.Automation.PSCustomObject]) { Merge-Obj $cur.Value $p.Value }
+        else { $dst.($p.Name) = $p.Value }
     }
 }
-if ($faltantes -gt 0) {
-    Write-Host "Abortando: $faltantes archivo(s) faltante(s)." -ForegroundColor Red
-    exit 1
-}
+$sp = Join-Path $dest 'settings.json'
+$cfg = New-Object PSObject
+if (Test-Path $sp) { Copy-Item $sp (Join-Path $backup 'settings.json'); $cfg = Get-Content $sp -Raw | ConvertFrom-Json }
+Merge-Obj $cfg (Get-Content (Join-Path $repo 'pbravot\settings-pbravot.json') -Raw | ConvertFrom-Json)
+[IO.File]::WriteAllText($sp, ($cfg | ConvertTo-Json -Depth 50), (New-Object Text.UTF8Encoding $false))
+Ok "settings $sp"
 
-# Advertir si ya existe CLAUDE.md
-if (Test-Path "$destino\CLAUDE.md") {
-    Write-Host "ADVERTENCIA: Ya existe $destino\CLAUDE.md" -ForegroundColor Yellow
-    $resp = Read-Host "Sobreescribir? (s/n)"
-    if ($resp -ne "s") {
-        Write-Host "Cancelado." -ForegroundColor Red
-        exit 1
+# --- 6. Plugins (un plugin no disponible es aviso, no error)
+$ErrorActionPreference = 'Continue'
+if (Get-Command claude -ErrorAction SilentlyContinue) {
+    $plug = @{ 'ponytail' = 'DietrichGebert/ponytail'; 'improve' = 'shadcn/improve';
+               '365-skills' = 'Agents365-ai/365-skills'; 'akiojin-skills' = 'akiojin/skills' }
+    $ya = (claude plugin marketplace list 2>&1 | Out-String)
+    foreach ($m in $plug.Keys) { if ($ya -notmatch [regex]::Escape($m)) { claude plugin marketplace add $plug[$m] 2>&1 | Out-Null } }
+    foreach ($id in 'ponytail@ponytail', 'improve@improve', 'drawio@365-skills', 'github@akiojin-skills') {
+        $r = (claude plugin install $id 2>&1 | Out-String).Trim()
+        if ($LASTEXITCODE -eq 0) { Ok "plugin $id" } else { Warn "plugin $id -> $r" }
     }
 }
 
-# Copiar todos los archivos
-foreach ($a in $archivos) {
-    Copy-Item -Path $a.origen -Destination $a.destino -Force
-    Write-Host "OK: $($a.destino)" -ForegroundColor Green
-}
-
-Write-Host ""
-Write-Host "Semilla PBT-IA instalada correctamente." -ForegroundColor Cyan
-Write-Host "Abre cualquier proyecto con: claude ."
+Write-Host ''
+Write-Host 'Semilla pBravoT instalada.' -ForegroundColor Cyan
+Write-Host "Respaldo de lo reemplazado: $backup"
+Write-Host 'Abre una terminal nueva para cargar claude-deep / claude-sonnet / claude-orig.'

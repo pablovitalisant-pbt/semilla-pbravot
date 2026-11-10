@@ -1,0 +1,119 @@
+# pBravoT — Reglas de Sesión 0
+> Lo que deben incluir los artefactos que genera la Sesión 0. Se referencia desde ~/.claude/CLAUDE.md.
+
+---
+
+## Flujo
+
+1. Pablo describe el proyecto con el template de Sesión 0 (en instrucciones-claude-chat.md).
+2. El Director Técnico propone el stack y espera confirmación de Pablo.
+3. El Director genera exactamente 4 artefactos: PRD.md, CLAUDE.md del proyecto,
+   CONTEXT-CLAUDE-CHAT.md y `crear-proyecto-[nombre].ps1`.
+4. En Modo PowerShell el Director escribe los 4 archivos en `Documents\[nombre]\` y ejecuta
+   él mismo el script. En modo manual, Pablo los descarga y ejecuta el script.
+5. El Director lanza el primer slice (ver PBRAVOT-MODO-POWERSHELL.md).
+
+---
+
+## 1 — CLAUDE.md del proyecto
+
+Debe incluir: stack, comandos de desarrollo (dev, test, lint, build), estructura de carpetas,
+naming conventions, referencia al PRD.md y estas dos secciones al final:
+
+```markdown
+## Debugging
+Protocolo: ~/.claude/PBRAVOT-DEBUGGING.md
+Se activa con: "hay un bug", "se rompió", "dejó de funcionar", "sigue pasando"
+Registro de bugs resueltos: BUGS.md en la raíz del proyecto
+
+## Modo PowerShell
+Protocolo: ~/.claude/PBRAVOT-MODO-POWERSHELL.md
+Prompts y logs del Programador: ..\_dt\ (fuera del repo)
+Registro de slices: AUTO-LOG.md en la raíz del proyecto
+```
+
+---
+
+## 2 — PRD.md
+
+Debe terminar con esta sección:
+
+```markdown
+## Zonas de riesgo conocidas
+
+> Esta sección se llena durante el desarrollo, no en Sesión 0.
+> Cada bug resuelto en BUGS.md que revele una zona frágil del proyecto
+> debe tener una entrada aquí.
+
+| Archivo / módulo | Riesgo | Qué no tocar sin revisar |
+|-----------------|--------|--------------------------|
+| (vacío al inicio) | | |
+```
+
+---
+
+## 3 — CONTEXT-CLAUDE-CHAT.md
+
+Debe incluir: resumen del proyecto, stack, decisiones de arquitectura, "Último slice
+completado" y el contador de ponytail:
+
+```markdown
+## Contador Ponytail
+Último audit: (ninguno)
+Slices desde último audit: 0
+```
+
+---
+
+## 4 — Script PowerShell `crear-proyecto-[nombre].ps1`
+
+Reglas sin excepción:
+- Buscar PRD.md, CLAUDE.md y CONTEXT-CLAUDE-CHAT.md en la misma carpeta del script
+  (`Split-Path $MyInvocation.MyCommand.Path`) y abortar con mensaje claro si falta alguno.
+- No usar `&&` para encadenar comandos — usar `;` o bloques separados.
+- Solo caracteres ASCII en los strings de PowerShell (sin em dash, sin comillas tipográficas,
+  sin acentos dentro de here-strings).
+- Crear la subcarpeta del proyecto (el repo), copiar los 3 archivos adentro, crear la
+  estructura de carpetas, BUGS.md, AUTO-LOG.md y `config\feature-flags.json` con `{}`.
+- Crear la carpeta hermana `_dt\prompts` y `_dt\logs` (fuera del repo).
+- git init y primer commit.
+- Mensaje final: "Proyecto listo. Siguiente: el Director lanza el primer slice (Modo PowerShell)."
+
+Bloque de BUGS.md y AUTO-LOG.md (ubicar antes del git init):
+
+```powershell
+# Crear BUGS.md vacio
+$bugsContent = @"
+# BUGS
+
+Registro de bugs resueltos. Una entrada por bug, completada en Fase 6 del protocolo pBravoT-DEBUGGING.
+
+## Formato de entrada
+
+## [fecha] - [sintoma en una linea]
+- Tipo: [A/B/C/D/E/F/G segun tabla de clasificacion]
+- Causa raiz: [descripcion tecnica exacta]
+- Fix aplicado: [que se cambio y donde]
+- Zona fragil: [que no tocar sin revisar esto primero]
+- Commit: [hash]
+
+"@
+Set-Content -Path "$projectPath\BUGS.md" -Value $bugsContent -Encoding UTF8
+Write-Host "BUGS.md creado"
+
+# Crear AUTO-LOG.md vacio
+$autoLog = @"
+# AUTO-LOG
+
+Registro de slices del Modo PowerShell. Una entrada por slice (ver PBRAVOT-MODO-POWERSHELL.md).
+
+"@
+Set-Content -Path "$projectPath\AUTO-LOG.md" -Value $autoLog -Encoding UTF8
+Write-Host "AUTO-LOG.md creado"
+
+# Carpeta de trabajo del Director (fuera del repo)
+New-Item -ItemType Directory -Force -Path (Join-Path (Split-Path $projectPath) "_dt\prompts"), (Join-Path (Split-Path $projectPath) "_dt\logs") | Out-Null
+```
+
+> CRITICO: no usar acentos ni caracteres especiales en los here-strings de PowerShell.
+> El contenido usa "sintoma", "raiz", "tecnica" sin tildes — es intencional.

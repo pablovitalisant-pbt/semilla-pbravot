@@ -1,0 +1,112 @@
+# deep.ps1 - Modo PowerShell del Metodo pBravoT.
+# El Director Tecnico ejecuta al Programador (Claude Code) en modo headless.
+#
+# Uso:
+#   deep.ps1 -Repo <ruta-repo> -Name <nombre> [-Fase A|BCD|DEBUG]
+#            [-Programador auto|deep|sonnet] [-Resume <session_id>] [-DtDir <ruta>] [-Detach]
+#
+# Prompt:  <DtDir>\prompts\<Name>.md  (si existe <DtDir>\prompts\_base.md se antepone)
+# Salida:  <DtDir>\logs\<Name>.json   salida JSON de claude
+#          <DtDir>\logs\<Name>.md     texto final del Programador
+#          <DtDir>\logs\<Name>.err.txt stderr
+#          <DtDir>\logs\<Name>.git.txt git status + diff --stat al terminar
+#          <DtDir>\logs\<Name>.done   estado final (se escribe al ultimo: es la senal de fin)
+# DtDir por defecto: <carpeta padre del repo>\_dt  (fuera del repo, nunca se commitea)
+#
+# -Programador auto: deep en horario economico de DeepSeek, sonnet en horario caro.
+# -Fase A: solo lectura. BCD y DEBUG: puede editar y correr comandos, nunca commit/push.
+# -Detach: se relanza oculto y vuelve al instante (la tool de PowerShell corta a los 60 s).
+param(
+    [Parameter(Mandatory = $true)][string]$Repo,
+    [Parameter(Mandatory = $true)][string]$Name,
+    [ValidateSet('A', 'BCD', 'DEBUG')][string]$Fase = 'BCD',
+    [ValidateSet('auto', 'deep', 'sonnet')][string]$Programador = 'auto',
+    [string]$DtDir = '',
+    [string]$Resume = '',
+    [switch]$Detach
+)
+$ErrorActionPreference = 'Stop'
+$Repo = (Resolve-Path $Repo).Path
+if ($DtDir -eq '') { $DtDir = Join-Path (Split-Path $Repo -Parent) '_dt' }
+$promptDir = Join-Path $DtDir 'prompts'
+$logDir = Join-Path $DtDir 'logs'
+New-Item -ItemType Directory -Force -Path $promptDir, $logDir | Out-Null
+$promptFile = Join-Path $promptDir "$Name.md"
+if (-not (Test-Path $promptFile)) { throw "No existe el prompt: $promptFile" }
+
+$out = Join-Path $logDir "$Name.json"
+$md = Join-Path $logDir "$Name.md"
+$err = Join-Path $logDir "$Name.err.txt"
+$git = Join-Path $logDir "$Name.git.txt"
+$done = Join-Path $logDir "$Name.done"
+Remove-Item $out, $md, $err, $git, $done -ErrorAction SilentlyContinue
+
+if ($Detach) {
+    $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -Fase $Fase -Programador $Programador -DtDir `"$DtDir`""
+    if ($Resume -ne '') { $a += " -Resume $Resume" }
+    Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
+    "lanzado: $Name (Fase $Fase). Senal de fin: $done"
+    exit 0
+}
+
+. (Join-Path $PSScriptRoot 'pbravot-perfil.ps1')
+if ($Programador -eq 'auto') { $Programador = Get-PBravoTProgramador }
+
+if ($Programador -eq 'deep') {
+    Set-PBravoTDeepEnv
+    $model = 'deepseek-flash'
+    $effort = 'low'
+} else {
+    Clear-PBravoTModelEnv
+    $model = 'claude-sonnet-5-5'
+    if ($Fase -eq 'BCD') { $effort = 'low' } else { $effort = 'medium' }
+}
+
+$cliArgs = @('-p', '--output-format', 'json', '--model', $model, '--effort', $effort)
+if ($Fase -eq 'A') {
+    $cliArgs += @('--allowedTools', 'Read,Glob,Grep')
+} else {
+    $cliArgs += @('--permission-mode', 'acceptEdits',
+        '--allowedTools', 'Read,Edit,Write,Glob,Grep,Bash,WebFetch,WebSearch',
+        '--disallowedTools', 'Bash(git commit:*),Bash(git push:*),Bash(git reset:*),Bash(git checkout:*),Bash(git stash:*),Bash(git rebase:*),Bash(rm -rf:*)')
+}
+if ($Resume -ne '') { $cliArgs += @('--resume', $Resume) }
+
+$prompt = [IO.File]::ReadAllText($promptFile, [Text.Encoding]::UTF8)
+$base = Join-Path $promptDir '_base.md'
+if ((Test-Path $base) -and ($Name -ne '_base')) { $prompt = [IO.File]::ReadAllText($base, [Text.Encoding]::UTF8) + "`n`n" + $prompt }
+
+$utf8 = New-Object Text.UTF8Encoding $false
+$OutputEncoding = $utf8
+[Console]::OutputEncoding = $utf8
+$ErrorActionPreference = 'Continue'
+Set-Location $Repo
+$inicio = Get-Date
+$raw = ($prompt | & claude @cliArgs 2> $err | Out-String)
+$code = $LASTEXITCODE
+$fin = Get-Date
+[IO.File]::WriteAllText($out, $raw, $utf8)
+
+$res = $null
+$line = ($raw -split "`n" | Where-Object { $_.TrimStart().StartsWith('{') -and $_ -match '"session_id"' } | Select-Object -Last 1)
+if ($line) { try { $res = $line | ConvertFrom-Json } catch { $res = $null } }
+if ($res) { [IO.File]::WriteAllText($md, [string]$res.result, $utf8) } else { [IO.File]::WriteAllText($md, $raw, $utf8) }
+
+$g = (git status --short 2>&1 | Out-String) + "`n--- diff --stat`n" + (git diff --stat 2>&1 | Out-String)
+[IO.File]::WriteAllText($git, $g, $utf8)
+
+$estado = @(
+    "exit=$code",
+    "programador=$Programador",
+    "model=$model",
+    "effort=$effort",
+    "fase=$Fase",
+    "inicio=$($inicio.ToString('s'))",
+    "fin=$($fin.ToString('s'))",
+    "segundos=$([int]($fin - $inicio).TotalSeconds)",
+    "session_id=$(if ($res) { $res.session_id })",
+    "is_error=$(if ($res) { $res.is_error })",
+    "num_turns=$(if ($res) { $res.num_turns })",
+    "cost_usd=$(if ($res) { $res.total_cost_usd })"
+)
+[IO.File]::WriteAllText($done, ($estado -join "`r`n"), $utf8)

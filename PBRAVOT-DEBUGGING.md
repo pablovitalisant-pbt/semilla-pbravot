@@ -1,6 +1,6 @@
-# PBT-IA DEBUGGING — Protocolo de Resolución de Bugs
+# pBravoT DEBUGGING — Protocolo de Resolución de Bugs
 
-> Documento separado del workflow principal. Se referencia desde CLAUDE.md del proyecto.
+> Documento separado del workflow principal. Se referencia desde ~/.claude/CLAUDE.md y el CLAUDE.md del proyecto.
 > Se activa con cualquiera de estas frases: "hay un bug", "se rompió", "dejó de funcionar", "sigue pasando".
 
 ---
@@ -123,7 +123,7 @@ Sin estos tres elementos base, cualquier respuesta es una suposición. Las supos
 
 ## Fase 3 — HIPÓTESIS
 
-Antes de cualquier fix, se genera exactamente esto. Pablo aprueba o rechaza antes de que Claude Code toque algo:
+Antes de cualquier fix, se genera exactamente esto. El Director Técnico aprueba o rechaza antes de que el Programador toque algo (en modo manual, Pablo):
 
 ```
 Hipótesis: el bug ocurre porque [causa específica en código o DB]
@@ -188,7 +188,7 @@ fix: hydration error en DashboardShell — causa raíz: renderizado condicional 
 - Commit: [hash]
 ```
 
-Este registro es el seguro contra amnesia entre sesiones. Claude-Mem captura el contexto automáticamente cuando el worker está activo; BUGS.md es el respaldo que vive en git y no depende de infraestructura externa.
+Este registro es el seguro contra amnesia entre sesiones: vive en git y no depende de infraestructura externa.
 
 ---
 
@@ -204,13 +204,4 @@ Próximo paso obligatorio: diagnóstico más profundo antes del tercer intento.
 - Para bugs de integración: leer el changelog de la API externa
 - Considerar correr **Ponytail audit** — si el código alrededor es complejo, cada fix introduce regresiones nuevas
 
----
-
-## Integración con Claude-Mem
-
-Cuando el protocolo cierra un bug resuelto (Fase 6), el conocimiento se preserva en dos capas:
-
-1. **Claude-Mem** — captura automática si el worker está activo. Memoria rica, granular, histórica.
-2. **BUGS.md** — entrada manual de 5 líneas antes del commit. No depende de workers ni hooks. Vive en git.
-
-Claude-Mem es la memoria rica. BUGS.md es el seguro contra fallos de infraestructura.
+En Modo PowerShell: tras dos hipótesis fallidas el Director detiene al Programador y hace él mismo el diagnóstico profundo. Si una tercera hipótesis también falla, es un gate humano: se avisa a Pablo antes de seguir.

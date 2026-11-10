@@ -1,268 +1,174 @@
-# Sistema PBT-IA — Desarrollo de Software con IA
+# Semilla pBravoT — Desarrollo de Software con IA
 
-Construye software de forma controlada usando Claude como tu equipo de desarrollo.
-Sin saber programar. Sin perder el control. Sin sorpresas.
+El Método pBravoT es un sistema de trabajo para construir software con Inteligencia Artificial
+de forma controlada: tú decides qué se construye, un Director Técnico (Claude) toma las
+decisiones técnicas y verifica todo, y un Programador (Claude Code) escribe el código en
+ciclos pequeños con tests que intentan romperlo.
 
----
-
-## Qué es esto
-
-PBT-IA es un sistema de trabajo para construir software usando Inteligencia Artificial.
-La idea es simple: tú decides qué se construye, la IA lo construye, y tú validas
-cada paso antes de continuar.
-
-No es "vibe coding" donde le pides algo y rezas para que funcione.
-Es desarrollo controlado en ciclos pequeños donde nada avanza sin tu aprobación.
+Esta semilla instala en cualquier PC con Windows todo lo que la metodología necesita para
+funcionar igual que en la máquina original.
 
 ---
 
 ## Cómo funciona en una frase
 
-Claude chat planifica. Claude Code construye. Tú apruebas cada paso.
+Tú describes el producto. El Director Técnico dirige y verifica. El Programador construye.
+Nadie aprueba cada paso a mano: solo se te consulta lo que es realmente tuyo decidir.
 
 ---
 
-## Lo que necesitas instalar (una sola vez)
+## Roles
 
-1. **Node.js** — https://nodejs.org (versión 18 o superior)
-2. **Claude Code** — abre PowerShell y ejecuta:
+| Rol | Quién | Qué hace |
+|-----|-------|----------|
+| Product Owner | Tú | Decide qué se construye y responde los gates humanos |
+| Director Técnico | Claude (chat / app) | Arquitectura, decisiones técnicas, prompts, verificación propia, commits |
+| Programador | Claude Code headless | `claude-deep` (DeepSeek) en horario económico, `claude-sonnet` (Sonnet 5.5) en horario caro |
+
+---
+
+## Requisitos (una sola vez)
+
+1. **Node.js** 18 o superior — https://nodejs.org
+2. **Claude Code**:
    ```powershell
-   npm install -g @anthropic/claude-code
+   npm install -g @anthropic-ai/claude-code
    ```
+   e iniciar sesión una vez con `claude`.
 3. **Git** — https://git-scm.com
-4. **Cuenta en Claude** — https://claude.ai (plan Pro recomendado)
+4. **Cuenta en Claude** — https://claude.ai (plan con Claude Code)
+5. **API key de DeepSeek** — https://platform.deepseek.com
+6. **App de escritorio de Claude** con acceso a PowerShell en el PC (es lo que permite al
+   Director operar al Programador).
 
 ---
 
-## Instalación de la semilla (una sola vez por máquina)
-
-La semilla es el archivo que le enseña a Claude Code cómo trabajar contigo.
-Sin ella, Claude Code es un programador genérico. Con ella, sabe exactamente
-qué hacer, cómo hacerlo y cuándo detenerse a esperarte.
-
-**Paso 1** — Descarga `instalar-semilla.ps1` de este repositorio.
-
-**Paso 2** — Abre PowerShell en la carpeta donde lo descargaste y ejecuta:
+## Instalación de la semilla
 
 ```powershell
+git clone https://github.com/pablovitalisant-pbt/semilla-pbravot.git
+cd semilla-pbravot
 powershell -ExecutionPolicy Bypass -File .\instalar-semilla.ps1
 ```
 
-**Paso 3** — Verifica que quedó instalado:
+El instalador:
+- Copia los protocolos a `~/.claude/` y los scripts del Modo PowerShell a `~/.claude/pbravot/`.
+- Retira archivos de versiones anteriores a `~/.claude/backups/`.
+- Pide la API key de DeepSeek y la guarda como variable de entorno de usuario
+  (`DEEPSEEK_API_KEY`). Nunca se escribe en archivos.
+- Engancha las funciones `claude-deep`, `claude-sonnet` y `claude-orig` en tus perfiles de
+  PowerShell 5.1 y 7.
+- Fusiona en `~/.claude/settings.json` los permisos, plugins y ajustes de modelo de la metodología.
+- Instala los plugins: ponytail, improve, drawio y github.
+
+Es re-ejecutable: para actualizar, `git pull` y volver a correrlo (`-Force` evita preguntas).
+
+Verificar en una terminal nueva:
 
 ```powershell
-Get-ChildItem "$HOME\.claude\"
+Get-ChildItem "$HOME\.claude\pbravot"
+Get-PBravoTProgramador      # deep o sonnet según la hora
 ```
 
-Debes ver `CLAUDE.md` y los demas archivos `.md` del protocolo en el listado. Listo.
+### Configurar Claude chat (una sola vez)
+
+1. Abre https://claude.ai → **Settings → Profile → Preferencias personales**.
+2. Pega el contenido de `instrucciones-claude-chat.md`.
+3. Guarda.
 
 ---
 
-## Configuración de Claude chat (una sola vez)
+## Cómo se trabaja
 
-Claude chat es donde planificas proyectos nuevos. Para que sepa cómo trabajar
-contigo, necesitas configurarlo una vez:
+### Proyecto nuevo — Sesión 0
 
-1. Abre https://claude.ai
-2. Ve a **Settings → Profile → Instrucciones personalizadas**
-3. Pega el contenido del archivo `instrucciones-claude-chat.md` de este repositorio
-4. Guarda
+En una conversación nueva con Claude, pega el template de Sesión 0 (al final de
+`instrucciones-claude-chat.md`) con tu proyecto descrito. Claude propone el stack; cuando
+confirmas, genera PRD.md, CLAUDE.md, CONTEXT-CLAUDE-CHAT.md y el script de creación, lo
+ejecuta en tu PC y empieza a construir.
 
-A partir de ese momento, cada conversación nueva en Claude chat ya sabe
-que eres el Product Owner, cómo es la metodología PBT-IA, y qué generar
-cuando inicias un proyecto nuevo.
+### Desarrollo — Modo PowerShell (por defecto)
 
----
+Le dices al Director qué proyecto avanzar ("siguiente slice", "corre el backlog de X").
+El Director, solo:
 
-## Cómo iniciar un proyecto nuevo
+1. Pide al Programador el **contrato** del slice (solo lectura) y lo aprueba o ajusta.
+2. Pide **tests que intentan romper el slice** (en rojo), la **implementación mínima** y la
+   **verificación** (en verde, con la feature nueva apagada en `config/feature-flags.json`).
+3. **Verifica por su cuenta**: lee el diff, corre tests, typecheck y build él mismo.
+4. Hace el **commit** y registra el slice en `AUTO-LOG.md`.
+5. Sigue con el siguiente slice.
 
-### Paso 1 — Sesión 0 en Claude chat
+Solo te interrumpe (con notificación push) ante un **gate humano**:
+- una decisión de producto que el PRD no cubre,
+- una acción destructiva fuera de git (borrar datos reales, rotar credenciales, infraestructura),
+- un bug que resistió tres hipótesis.
 
-Abre una conversación nueva en https://claude.ai y escribe:
+Detalle completo: `PBRAVOT-MODO-POWERSHELL.md`.
 
-```
-Sesión 0
-```
+### Modo manual
 
-Claude chat te pedirá que completes 7 campos sobre tu proyecto:
-
-- Qué hace el software
-- Quiénes lo usan
-- Qué debe tener el MVP (mínimo viable)
-- Qué NO es parte del MVP
-- Integraciones externas necesarias
-- Restricciones técnicas
-- Escala esperada
-
-Claude chat te propondrá un stack tecnológico. Cuando lo apruebes, generará
-automáticamente 4 archivos:
-
-- **PRD.md** — descripción del proyecto y backlog priorizado
-- **CLAUDE.md** — configuración del proyecto para Claude Code
-- **CONTEXT-CLAUDE-CHAT.md** — contexto para futuras conversaciones de arquitectura
-- **crear-proyecto-[nombre].ps1** — script que crea todo en tu máquina
-
-### Paso 2 — Crear la carpeta del proyecto
-
-Descarga los 4 archivos en la misma carpeta y ejecuta:
+Si quieres aprobar cada fase tú mismo, dile "modo manual" y trabaja directo en la terminal:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\crear-proyecto-[nombre].ps1
+cd [proyecto]
+claude-deep        # o claude-sonnet en horario caro de DeepSeek
 ```
-
-El script crea la carpeta del proyecto con toda la estructura adentro
-e inicializa git automáticamente.
-
-### Paso 3 — Abrir Claude Code
-
-```powershell
-cd [nombre-del-proyecto]
-claude .
-```
-
-Claude Code lee automáticamente la semilla global y el CLAUDE.md del proyecto.
-Ya sabe todo lo que necesita. No le explicas nada.
-
-### Paso 4 — Construir
-
-Escríbele a Claude Code:
-
-```
-siguiente slice
-```
-
-Claude Code ejecuta un ciclo completo de desarrollo:
-
-1. **Contrato** — te dice exactamente qué va a construir. Espera tu aprobación.
-2. **Tests rojos** — crea las pruebas primero. Te da los comandos para ejecutarlas.
-3. **Implementación** — construye solo lo necesario para pasar las pruebas.
-4. **Verde** — verifica que todo funciona. Te da los comandos para confirmarlo.
-5. **Feature flag** — la nueva funcionalidad queda desactivada hasta que tú la actives.
-6. **Cierre** — te pregunta si hacer commit o ajustar algo.
-
-Tú escribes "go" para continuar, o corriges si algo no está bien.
-
-### Paso 5 — Repetir
-
-```
-siguiente slice
-```
-
-Repite hasta que el MVP esté completo.
 
 ---
 
-## Retomar un proyecto después de cerrar Claude Code
+## Horario de DeepSeek
 
-Claude Code no recuerda conversaciones anteriores, pero sí lee los archivos
-del proyecto cada vez que lo abres. Solo entra a la carpeta y ejecuta:
-
-```powershell
-cd [nombre-del-proyecto]
-claude .
-```
-
-Todo el contexto está en los archivos. Continúa donde lo dejaste.
+DeepSeek cobra el doble de 01:00 a 04:00 y de 06:00 a 10:00 UTC, de lunes a viernes.
+En ese horario el Programador pasa a ser Claude Sonnet 5.5; el resto del tiempo, DeepSeek.
+El cambio es automático (`deep.ps1 -Programador auto`).
 
 ---
 
-## Retomar con Claude chat para decisiones de arquitectura
-
-Si necesitas hablar con Claude chat sobre un proyecto específico — cambiar
-la arquitectura, resolver un problema complejo, tomar una decisión técnica —
-abre una conversación nueva y pega el contenido de `CONTEXT-CLAUDE-CHAT.md`
-del proyecto al inicio.
-
-Claude chat retoma como Director Técnico sin que tengas que explicar nada.
-
-Actualiza el campo "Último slice completado" en ese archivo a medida que avanzas.
-
----
-
-## Trabajar en proyectos existentes
-
-Si tienes un proyecto ya desarrollado y quieres hacerle fixes, updates o
-agregar features, no necesitas Sesión 0. Solo abre Claude Code en la carpeta:
-
-```powershell
-cd [tu-proyecto]
-claude .
-```
-
-Y dile lo que necesitas:
-
-```
-Tengo este bug: [descripción]. Analiza el código y propón el fix.
-```
-
-```
-Quiero agregar [feature]. Analiza el código existente y propón el slice.
-```
-
-Claude Code aplica la metodología PBT-IA igual — contrato, tests, implementación,
-validación — porque la semilla está instalada globalmente.
-
----
-
-## Modo autonomo (cli-bridge)
-
-Si tenes cli-bridge instalado, Claude chat puede operar Claude Code directamente
-por vos, sin que tengas que ser el mensajero entre ambos. Decis "modo autonomo"
-o "corre el backlog", y Claude chat encadena slices solo - contrato, tests,
-implementacion, verificacion, commit - deteniendose unicamente en decisiones
-de producto, deploys, git push, o cualquier cosa irreversible.
-
-Requiere Sesion 0 ya completada. Cada slice queda registrado en `AUTO-LOG.md`
-del proyecto para que puedas auditar despues, aunque no hayas estado presente.
-
-Detalle completo: `PBT-IA-AUTO.md`.
-
----
 ## Reglas del sistema
 
-- **Máximo 200 líneas por ciclo** — si algo es más grande, Claude Code lo divide solo.
-- **Sin commits automáticos** — nada se guarda en git sin tu aprobación explícita.
-- **Sin tocar archivos fuera del plan** — Claude Code pide permiso antes de modificar
-  algo que no estaba en el contrato.
-- **Toda feature nueva nace desactivada** — en `config/feature-flags.json` con valor
-  `false`. Tú la activas cuando la validas.
+- **Máximo 200 líneas por slice** — si es más grande, se divide.
+- **Tests que intentan romper** — no tests que solo confirman.
+- **El Programador nunca commitea** — el Director commitea tras verificar con evidencia propia.
+- **Sin tocar archivos fuera del contrato.**
+- **Toda feature nueva nace apagada** en `config/feature-flags.json`.
+- **Nada de secretos en archivos** — las API keys viven en variables de entorno de usuario.
 
 ---
 
 ## Archivos de este repositorio
 
 | Archivo | Para qué sirve |
-|---|---|
-| `instalar-semilla.ps1` | Instalar la semilla en una máquina nueva — ejecutar una sola vez |
-| `instrucciones-claude-chat.md` | Pegar en Settings → Profile de claude.ai — configurar una sola vez |
+|---------|----------------|
+| `instalar-semilla.ps1` | Instala o actualiza la semilla en una máquina |
+| `instrucciones-claude-chat.md` | Preferencias personales de claude.ai (Director Técnico) |
+| `CLAUDE.md` | Semilla global que lee Claude Code (Programador) |
+| `PBRAVOT-MODO-POWERSHELL.md` | Protocolo del modo por defecto |
+| `PBRAVOT-FASE-B.md` | Detalle de la fase de tests |
+| `PBRAVOT-DEBUGGING.md` | Protocolo de resolución de bugs |
+| `PBRAVOT-PUNTOS-REVISION.md` | Revisiones obligatorias por señales |
+| `PBRAVOT-SESION-0.md` | Reglas de los artefactos de proyecto nuevo |
+| `pbravot/deep.ps1` | Ejecuta al Programador en modo headless |
+| `pbravot/verificar.ps1` | Verificación independiente del Director |
+| `pbravot/pbravot-perfil.ps1` | Funciones de PowerShell de la metodología |
+| `pbravot/settings-pbravot.json` | Ajustes de Claude Code que la metodología necesita |
 
 ---
 
 ## Preguntas frecuentes
 
 **¿Necesito saber programar?**
-No. Tú describes qué quieres construir y validas los resultados. Claude Code programa.
-Lo que sí ayuda es entender a grandes rasgos qué hace tu software.
+No. Describes qué quieres y validas el producto. Ayuda entender a grandes rasgos qué hace tu software.
 
-**¿Qué pasa si Claude Code comete un error?**
-Cada ciclo es pequeño — máximo 200 líneas. Si algo falla, el daño está contenido
-y revertir es trivial con git. Por eso los ciclos son pequeños.
+**¿Qué pasa si el Programador se equivoca?**
+Cada slice es pequeño y el Director verifica todo antes de commitear. Si algo falla, el daño está
+contenido y revertir es trivial con git.
 
 **¿Funciona en Mac o Linux?**
-La semilla sí. El script PowerShell de creación de proyectos requiere PowerShell,
-que está disponible en Mac y Linux. Instálalo desde:
-https://learn.microsoft.com/powershell/scripting/install/installing-powershell
-
-**¿Puedo usar modelos de IA distintos a Claude?**
-El sistema está diseñado específicamente para Claude Code con Claude como modelo.
-Cambiarlo requeriría adaptar la semilla.
+Los protocolos sí. Los scripts del Modo PowerShell están hechos para Windows (PowerShell 5.1 y 7).
 
 **¿Qué es una feature flag?**
-Un interruptor en `config/feature-flags.json`. Cuando Claude Code construye
-algo nuevo lo deja en `false` (apagado). Tú lo cambias a `true` cuando lo
-revisaste y aprobaste. Así el código nuevo nunca llega a producción sin que
-tú lo hayas visto.
+Un interruptor en `config/feature-flags.json`. Lo nuevo nace en `false` (apagado) hasta que se valida.
 
-**¿Y si quiero cambiar de máquina?**
-Descarga `instalar-semilla.ps1` del repositorio, ejecútalo en la máquina nueva,
-y configura las instrucciones personalizadas en Claude chat. Listo.
+**¿Y si cambio de máquina?**
+Clona el repo, corre `instalar-semilla.ps1` y pega `instrucciones-claude-chat.md` en claude.ai.

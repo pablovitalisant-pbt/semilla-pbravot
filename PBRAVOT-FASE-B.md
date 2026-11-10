@@ -1,7 +1,6 @@
 # Fase B reformulada — Tests que intentan romper el slice
 
-> Este documento reemplaza la Fase B actual del workflow PBT-IA.
-> Pegar en el documento principal de workflow, sección "Ciclo PBT-IA".
+> Detalle de la Fase B del ciclo pBravoT. Se referencia desde ~/.claude/CLAUDE.md.
 
 ---
 
@@ -9,7 +8,7 @@
 
 ### Paso 1 — Análisis de riesgos del slice (BLOQUEANTE)
 
-Antes de escribir un solo test, Claude Code completa esta lista para el slice específico.
+Antes de escribir un solo test, el Programador completa esta lista para el slice específico.
 Los ítems marcados definen qué tests se escriben.
 
 ```
@@ -96,4 +95,4 @@ it('no crea duplicado si el producto ya existe', async () => {
 
 - Los tests se entregan en DIFF
 - Se dan comandos exactos para ejecutarlos
-- No se avanza a Fase C sin aprobación de Pablo
+- No se avanza a Fase C sin evidencia de ROJO revisada por el Director Técnico (en modo manual, aprobación de Pablo)

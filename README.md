@@ -157,7 +157,9 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `PBRAVOT-PUNTOS-REVISION.md` | Revisiones obligatorias por señales |
 | `PBRAVOT-SESION-0.md` | Reglas de los artefactos de proyecto nuevo |
 | `PBRAVOT-QA.md` | QA: plan en Fase A, Fase E desde afuera, gate y release |
-| `pbravot/qa.ps1` | Ejecuta al Agente de QA (Fase E) |
+| `pbravot/qa-entorno.ps1` | Levanta / detiene la app de pruebas con guardas anti-producción |
+| `pbravot/qa.ps1` | Valida el encargo, ejecuta al Agente de QA (Fase E) y audita el informe |
+| `pbravot/qa-auditar.ps1` | Auditoría automática del informe de QA |
 | `pbravot/qa-agente.md` | Protocolo del Agente de QA |
 | `pbravot/deep.ps1` | Ejecuta al Programador en modo headless |
 | `pbravot/verificar.ps1` | Verificación independiente del Director |

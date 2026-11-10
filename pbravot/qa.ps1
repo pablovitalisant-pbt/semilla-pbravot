@@ -36,7 +36,35 @@ if (-not (Test-Path $encargo)) { throw "No existe el encargo de QA: $encargo" }
 $base = "qa-$Name"
 $out = Join-Path $logDir "$base.json"; $md = Join-Path $logDir "$base.md"
 $err = Join-Path $logDir "$base.err.txt"; $done = Join-Path $logDir "$base.done"
-Remove-Item $out, $md, $err, $done -ErrorAction SilentlyContinue
+$aud = Join-Path $logDir "$base.auditoria.txt"
+Remove-Item $out, $md, $err, $done, $aud -ErrorAction SilentlyContinue
+$utf8 = New-Object Text.UTF8Encoding $false
+
+# --- Validacion del encargo ANTES de lanzar (URL permitida y casos bien formados)
+function Stop-Rechazo([string]$motivo) {
+    [IO.File]::WriteAllText($done, "exit=2`r`nveredicto=RECHAZADO`r`nveredicto_final=RECHAZADO`r`nmotivo=$motivo", $utf8)
+    "RECHAZADO: $motivo"
+    exit 2
+}
+$cfg = $null
+$cfgPath = Join-Path $Repo '.pbravot\qa-entorno.json'
+if (Test-Path $cfgPath) { $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json }
+$textoEnc = [IO.File]::ReadAllText($encargo, [Text.Encoding]::UTF8)
+$mu = [regex]::Match($textoEnc, 'URL de pruebas:\s*(https?://[^\s)]+)')
+if (-not $mu.Success) { Stop-Rechazo 'el encargo no declara "URL de pruebas: http..."' }
+$hostQa = ([Uri]$mu.Groups[1].Value).Host.ToLower()
+$locales = @('localhost', '127.0.0.1', '[::1]', '::1')
+$permitido = ($locales -contains $hostQa) -or $hostQa.EndsWith('.localhost') -or $hostQa.EndsWith('.test')
+if ($cfg -and $cfg.preview) { if (@($cfg.preview) -contains $hostQa) { $permitido = $true } }
+if ($cfg -and $cfg.produccion) { if (@($cfg.produccion | ForEach-Object { $_.ToLower() }) -contains $hostQa) { Stop-Rechazo "la URL de pruebas ($hostQa) es un dominio de produccion" } }
+if (-not $permitido) { Stop-Rechazo "la URL de pruebas ($hostQa) no es local ni un preview declarado en .pbravot\qa-entorno.json" }
+$bloques = [regex]::Split($textoEnc, '(?m)^(?=###\s+QA-)') | Where-Object { $_ -match '^###\s+QA-' }
+if (@($bloques).Count -eq 0) { Stop-Rechazo 'el encargo no tiene casos "### QA-xx (obligatorio)"' }
+foreach ($b in $bloques) {
+    $id = [regex]::Match($b, '^###\s+(QA-[A-Za-z0-9_-]+)').Groups[1].Value
+    if ($b -notmatch '\((no\s+)?obligatorio\)') { Stop-Rechazo "el caso $id no dice (obligatorio) o (no obligatorio)" }
+    foreach ($k in 'Dado:', 'Cuando:', 'Entonces:') { if ($b -notmatch [regex]::Escape($k)) { Stop-Rechazo "al caso $id le falta $k" } }
+}
 
 if ($Detach) {
     $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -Programador $Programador -Effort $Effort -DtDir `"$DtDir`""
@@ -63,7 +91,6 @@ $pw = @('/c', 'npx', '-y', '@playwright/mcp@0.0.85', '--browser', $browser, '--i
 if (-not $Visible) { $pw += '--headless' }
 $mcp = @{ mcpServers = @{ qa = @{ command = 'cmd'; args = $pw } } }
 $mcpFile = Join-Path $runDir 'mcp.json'
-$utf8 = New-Object Text.UTF8Encoding $false
 [IO.File]::WriteAllText($mcpFile, ($mcp | ConvertTo-Json -Depth 5), $utf8)
 
 $cliArgs = @('-p', '--output-format', 'json', '--model', $model, '--effort', $Effort,
@@ -98,9 +125,23 @@ $m = [regex]::Match($texto, 'VEREDICTO:\s*(PASA|FALLA|BLOQUEADO)')
 $veredicto = if ($m.Success) { $m.Groups[1].Value } else { 'SIN_VEREDICTO' }
 $capturas = @(Get-ChildItem $evid -Recurse -File -Include *.png, *.jpeg, *.jpg -ErrorAction SilentlyContinue).Count
 
+# --- Auditoria mecanica del informe (no depende del agente)
+$transcript = ''
+if ($res -and $res.session_id) {
+    $tf = Get-ChildItem (Join-Path $HOME '.claude\projects') -Recurse -Filter "$($res.session_id).jsonl" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($tf) { $transcript = $tf.FullName }
+}
+$audit = @(& (Join-Path $PSScriptRoot 'qa-auditar.ps1') -Encargo $encargo -Informe $md -Evidencia $evid -Transcript $transcript)
+[IO.File]::WriteAllText($aud, ($audit -join "`r`n"), $utf8)
+$corte = [Array]::IndexOf($audit, '---')
+$clave = if ($corte -ge 0) { $audit[0..($corte - 1)] } else { $audit }
+$consola = if ($corte -ge 0) { $audit[($corte + 1)..($audit.Count - 1)] } else { @() }
+[IO.File]::AppendAllText($md, "`n`n---`n" + ($consola -join "`n") + "`n", $utf8)
+
 $estado = @(
     "exit=$code",
     "veredicto=$veredicto",
+    ($clave -join "`r`n"),
     "agente=$Programador",
     "model=$model",
     "effort=$Effort",

@@ -13,6 +13,8 @@ que un usuario. Pruebas el software **desde afuera** y reportas lo que observas.
    mismo color que el fondo, demasiado pequeño, fuera de pantalla) cuenta como NO visible → FALLA.
 2. **Ejecuta los pasos exactos** de cada caso, en orden, con los datos de prueba indicados.
    No inventes credenciales ni datos. Si falta algo, el caso queda BLOQUEADO.
+   Si el "Entonces" compara con un valor anterior ("sube en 3", "baja en 2"), **antes de actuar**
+   mira y anota ese valor y guarda la captura `<ID>-antes.png`; en el informe escribe antes y después.
 3. **Mirar y guardar, siempre en este orden:** al final de cada caso (a) llama a
    `browser_take_screenshot` **sin** `filename`: así la imagen te llega y la puedes mirar;
    (b) llama de nuevo con `filename: "<ID>.png"` (ej: `QA-01.png`) para guardar la evidencia.

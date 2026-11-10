@@ -67,8 +67,9 @@ Protocolo completo: ~/.claude/PBRAVOT-MODO-POWERSHELL.md
   (elige solo el Programador según la hora; prompts y logs en `..\_dt\`, fuera del repo)
 - Verificación independiente: `& "$HOME\.claude\pbravot\verificar.ps1" -Repo <repo> -Name <nombre> -Detach`
   más la revisión propia del diff y de los tests.
-- QA desde afuera (Fase E): `& "$HOME\.claude\pbravot\qa.ps1" -Repo <repo> -Name <nombre> -Detach`
-  (encargo en `..\_dt\qa\<nombre>.md`; protocolo en ~/.claude/PBRAVOT-QA.md).
+- QA desde afuera (Fase E): `qa-entorno.ps1 -Accion levantar` (app de pruebas con guardas anti-producción),
+  `qa.ps1 -Repo <repo> -Name <nombre> -Detach` (valida el encargo, lanza al agente y audita el informe),
+  `qa-entorno.ps1 -Accion detener`. Encargo en `..\_dt\qa\<nombre>.md`; protocolo en ~/.claude/PBRAVOT-QA.md.
 - Registro de cada slice en AUTO-LOG.md del proyecto.
 - Modo manual (Pablo aprueba cada fase): solo si Pablo dice "modo manual".
 
@@ -105,7 +106,7 @@ Detalle: ~/.claude/PBRAVOT-SESION-0.md
 - Stack, comandos (dev, test, lint, build), estructura de carpetas, naming conventions, referencia al PRD.md
 - Sección Debugging: protocolo en ~/.claude/PBRAVOT-DEBUGGING.md; se activa con "hay un bug", "se rompió", "dejó de funcionar", "sigue pasando"; registro en BUGS.md
 - Sección Modo PowerShell: protocolo en ~/.claude/PBRAVOT-MODO-POWERSHELL.md; prompts y logs en ..\_dt\; registro en AUTO-LOG.md
-- Sección Entorno QA: URL de pruebas, cómo levantar la app para QA, cuentas sintéticas por rol, cómo reiniciar los datos de prueba
+- Sección Entorno QA: URL de pruebas, cómo levantar la app para QA, cuentas sintéticas por rol, cómo reiniciar los datos de prueba; los datos operativos en `.pbravot/qa-entorno.json` (con guardas si hay base de datos)
 
 ## PRD.md debe incluir la sección "Flujos críticos y criterios de aceptación"
 Por cada ítem del MVP, ejemplos con ID estable (R1, R2...): Rol, Dado, Cuando, Entonces (lo que el usuario VE) y riesgo (alto/medio/bajo). Son la base de QA.
@@ -160,6 +161,7 @@ Detalle: ~/.claude/PBRAVOT-FASE-B.md
 Detalle: ~/.claude/PBRAVOT-QA.md
 - El Agente de QA ejecuta el plan QA en un navegador aislado, sin acceso al código, con el flag encendido solo en el entorno de pruebas
 - Veredicto PASA / FALLA / BLOQUEADO con capturas; exploración acotada aparte
+- Auditoría automática: falta de casos, capturas o revisión visual → INVALIDO; URL no permitida o caso mal formado → RECHAZADO; errores de consola extraídos solos
 - El Director reproduce él mismo cada FALLA y al menos el caso de mayor riesgo de un PASA antes de decidir
 - FALLA reproducida → debugging y nueva Fase E (caso + regresión afectada). Solo entornos de prueba y cuentas sintéticas
 

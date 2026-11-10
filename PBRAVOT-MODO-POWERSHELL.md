@@ -48,7 +48,9 @@ Notas:
 |---------|----------|
 | `deep.ps1` | Ejecuta al Programador en modo headless sobre un repo |
 | `verificar.ps1` | Verificación independiente del Director (typecheck, lint, test, build) |
-| `qa.ps1` | Fase E: ejecuta al Agente de QA (navegador aislado, sin acceso al código) |
+| `qa-entorno.ps1` | Fase E: levanta / detiene la app de pruebas con guardas anti-producción |
+| `qa.ps1` | Fase E: valida el encargo, ejecuta al Agente de QA y audita el informe |
+| `qa-auditar.ps1` | Auditoría mecánica del informe de QA (la llama `qa.ps1`) |
 | `qa-agente.md` | Protocolo del Agente de QA (se antepone a cada encargo) |
 | `pbravot-perfil.ps1` | Funciones `claude-deep`, `claude-sonnet`, `claude-orig`, `Get-PBravoTProgramador` |
 
@@ -108,13 +110,15 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    - Confirma que los tests nuevos de verdad intentan romper el slice (Fase B), no solo confirman.
    - Revisa `logs\<nombre>.git.txt`: ningún archivo fuera del scope.
    - Comprueba que no quedaron procesos vivos (`next dev`, puertos ocupados).
-6. **Fase E — QA desde afuera:** el Director escribe el encargo `_dt\qa\s<N>.md` con el plan QA
-   aprobado en Fase A y lanza al Agente de QA:
+6. **Fase E — QA desde afuera:** el Director levanta el entorno de pruebas (con guardas),
+   escribe el encargo `_dt\qa\s<N>.md` con el plan QA aprobado en Fase A y lanza al Agente de QA:
    ```powershell
+   & "$HOME\.claude\pbravot\qa-entorno.ps1" -Repo <repo> -Accion levantar
    & "$HOME\.claude\pbravot\qa.ps1" -Repo <repo> -Name s<N> -Detach
    ```
-   Fin: `logs\qa-s<N>.done` con el veredicto. El Director reproduce él mismo cada FALLA y al
-   menos el caso de mayor riesgo de un PASA, y decide el gate según PBRAVOT-QA.md.
+   Fin: `logs\qa-s<N>.done` con `veredicto_final` (ya auditado). El Director reproduce él mismo
+   cada FALLA y al menos el caso de mayor riesgo de un PASA, revisa los errores de consola, decide
+   el gate según PBRAVOT-QA.md y apaga el entorno (`-Accion detener`).
 7. **Commit y push:** si todo está verde con evidencia propia y QA pasó, el Director hace el commit
    (mensaje descriptivo + atribución) y el push. Si el repo despliega solo (ej: Vercel desde
    `main`), aplica primero la Señal 3 de Puntos de Revisión.

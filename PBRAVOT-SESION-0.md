@@ -32,7 +32,9 @@ Prompts y logs del Programador: ..\_dt\ (fuera del repo)
 Registro de slices: AUTO-LOG.md en la raíz del proyecto
 ```
 
-Y una sección **Entorno QA** (la usa el Director en la Fase E, ver ~/.claude/PBRAVOT-QA.md):
+Y una sección **Entorno QA** (la usa el Director en la Fase E, ver ~/.claude/PBRAVOT-QA.md).
+Los datos operativos van en `.pbravot/qa-entorno.json` (URL, comando, `envDesde`, `guardas`,
+`produccion`, `preparar`, `restaurar`); la sección del CLAUDE.md lo resume para humanos:
 
 ```markdown
 ## Entorno QA
@@ -102,6 +104,9 @@ Reglas sin excepción:
 - Crear la subcarpeta del proyecto (el repo), copiar los 3 archivos adentro, crear la
   estructura de carpetas, BUGS.md, AUTO-LOG.md y `config\feature-flags.json` con `{}`.
 - Crear la carpeta hermana `_dt\prompts`, `_dt\logs` y `_dt\qa` (fuera del repo).
+- Crear `.pbravot\qa-entorno.json` con la URL y el comando de pruebas del stack elegido, y
+  `guardas` si el proyecto tiene base de datos (formato en PBRAVOT-QA.md). Si hay login, crear
+  también `.pbravot\qa-preparar` (cuentas sintéticas en la base de pruebas, idempotente).
 - git init y primer commit.
 - Mensaje final: "Proyecto listo. Siguiente: el Director lanza el primer slice (Modo PowerShell)."
 

@@ -9,13 +9,13 @@
 ## Principio central
 
 El software se prueba como lo usaría una persona: mirando la pantalla, haciendo clics y
-escribiendo. Quien prueba no es quien construyó. Y nadie confía a ciegas en el informe de nadie:
-el Director Técnico verifica por su cuenta antes de cerrar un slice.
+escribiendo. Quien prueba no es quien construyó. Nadie confía a ciegas en el informe de nadie:
+el informe pasa por una **auditoría automática** y el Director verifica por su cuenta antes de
+cerrar un slice. Y QA **nunca** toca producción: lo impiden guardas automáticas, no la memoria.
 
-Enfoque (estándar de la industria, adaptado): **pruebas basadas en riesgo** para elegir qué
-probar, **ejemplos Dado / Cuando / Entonces** para definir qué es "funciona", **regresión**
-de lo que ya existía y **exploración acotada** para encontrar lo que nadie anticipó. Sin
-frameworks adicionales: los ejemplos viven en el PRD y en el encargo de QA.
+Enfoque: **pruebas basadas en riesgo** para elegir qué probar, **ejemplos Dado / Cuando /
+Entonces** para definir qué es "funciona", **regresión** de lo que ya existía y **exploración
+acotada** para encontrar lo que nadie anticipó.
 
 ---
 
@@ -23,102 +23,155 @@ frameworks adicionales: los ejemplos viven en el PRD y en el encargo de QA.
 
 | Rol | Qué hace |
 |-----|----------|
-| Product Owner (Pablo) | Define en Sesión 0 qué debe ver el usuario en cada flujo del MVP. Hace la UAT antes de cada release (gate humano: "cuándo está terminado"). |
-| Director Técnico | Escribe y aprueba el plan QA de cada slice, prepara el entorno, lanza la Fase E, verifica el informe y decide el gate. |
-| Programador | En Fase A declara qué flujos de usuario existentes toca su cambio (para la regresión). No escribe ni ejecuta la Fase E. |
-| Agente de QA | Ejecuta los casos en un navegador aislado, sin acceso al código. Protocolo: ~/.claude/pbravot/qa-agente.md |
-
-El Agente de QA es por defecto **Claude Sonnet 5.5 (effort medium)**, en una sesión nueva: otro
-modelo y otro contexto que el Programador.
+| Product Owner (Pablo) | Define en Sesión 0 qué debe ver el usuario en cada flujo del MVP. Hace la UAT antes de cada release (gate humano). |
+| Director Técnico | Redacta el plan QA de cada slice, levanta el entorno de pruebas, lanza la Fase E, revisa informe + auditoría, verifica por su cuenta y decide el gate. |
+| Programador | En Fase A declara qué flujos existentes toca su cambio (para la regresión). No escribe ni ejecuta la Fase E. |
+| Agente de QA | Ejecuta los casos en un navegador aislado, sin acceso al código. Claude Sonnet 5.5 (medium), sesión nueva. Protocolo: ~/.claude/pbravot/qa-agente.md |
 
 ---
 
-## 1. Sesión 0 — los criterios nacen en el PRD
+## Herramientas (~/.claude/pbravot/)
 
-El PRD incluye la sección **"Flujos críticos y criterios de aceptación"**: por cada ítem del
-MVP, uno o más ejemplos verificables desde la pantalla, con ID estable (R1, R2...):
+| Script | Qué hace |
+|--------|----------|
+| `qa-entorno.ps1` | Levanta / detiene la app de pruebas del proyecto con guardas anti-producción |
+| `qa.ps1` | Valida el encargo, lanza al Agente de QA y audita el informe |
+| `qa-auditar.ps1` | Auditoría mecánica del informe (la llama `qa.ps1`; también se puede correr sola) |
+| `qa-agente.md` | Protocolo del Agente de QA |
 
-```markdown
-### R3 — Registrar una venta (riesgo: alto)
-- Rol: vendedor con sesión iniciada
-- Dado: un producto con stock 5
-- Cuando: registro una venta de 2 unidades
-- Entonces: veo "Venta registrada" y el stock del producto muestra 3
+---
+
+## 1. Entorno QA del proyecto (una vez por proyecto, en Sesión 0)
+
+### `.pbravot/qa-entorno.json` (en el repo, sin secretos)
+
+```json
+{
+  "url": "http://localhost:3123",
+  "comando": "npm run dev -- -p 3123",
+  "envArchivos": [".env.local", ".env"],
+  "envDesde": { "DATABASE_URL": "TEST_DATABASE_URL" },
+  "env": { "NEXTAUTH_URL": "http://localhost:3123", "AUTH_URL": "http://localhost:3123", "AUTH_TRUST_HOST": "true" },
+  "guardas": [ { "var": "DATABASE_URL", "distintoDe": "DATABASE_URL" } ],
+  "produccion": ["miapp.vercel.app"],
+  "preview": [],
+  "preparar": "node .pbravot/qa-preparar.mjs",
+  "restaurar": ["next-env.d.ts"]
+}
 ```
 
-El CLAUDE.md del proyecto incluye la sección **"Entorno QA"**: URL de pruebas, cómo levantar
-la app para QA, cuentas de prueba sintéticas por rol, cómo reiniciar los datos de prueba y
-qué feature flags activar. Detalle en PBRAVOT-SESION-0.md.
+- `envDesde`: la app de pruebas recibe `DATABASE_URL` = el valor de `TEST_DATABASE_URL`.
+  Así no importa que el `.env.local` del proyecto apunte a producción.
+- `guardas` (**obligatorias si el proyecto tiene base de datos o servicios con datos reales**):
+  si la variable final apunta al mismo host que la original, `qa-entorno.ps1` **se niega a
+  arrancar**. También aborta si falta la variable de prueba o si algún valor contiene un dominio
+  de `produccion`.
+- `preparar`: deja los datos de prueba en un estado conocido y crea las cuentas sintéticas.
+  Corre con las mismas variables de prueba, recibe `PBRAVOT_QA_DIR` y escribe las cuentas en
+  `%PBRAVOT_QA_DIR%\cuentas.json`. Debe ser idempotente, verificar por su cuenta que no está
+  conectado a producción y **pasar el lint del proyecto** (en proyectos JS/TS: módulo ES `.mjs`
+  con `import`, no `require`).
+- `restaurar`: archivos autogenerados que el servidor de desarrollo modifica (se restauran al
+  detener si estaban limpios antes).
+
+### Base de pruebas
+Cada proyecto con base de datos tiene una base o rama de pruebas aislada (ej: rama Neon "test")
+y su URL en una variable propia (`TEST_DATABASE_URL`). Sin eso, la Fase E queda BLOQUEADA: no se
+prueba contra producción.
 
 ---
 
-## 2. Fase A — el plan QA va con el contrato
+## 2. Sesión 0 — los criterios nacen en el PRD
 
-El Director aprueba el contrato del slice junto con su **plan QA**, que él mismo redacta a
-partir del PRD (no lo redacta el Programador):
-
-- **Casos de aceptación** del slice: ID del requisito, obligatorio sí/no, rol, Dado / Cuando /
-  Entonces con resultado **visible** y sin ambigüedad. Si el "Entonces" es ambiguo y el PRD no
-  lo resuelve, es una decisión de producto → gate humano.
-- **Regresión:** los flujos críticos existentes que el slice toca, según la revisión de impacto
-  lateral del Programador. Siempre incluye el comportamiento con el feature flag **apagado**.
-- **Exploración:** área de riesgo y máximo de acciones (típico: 15).
-- **Slice sin efecto visible** (API interna, migración, refactor): el contrato lo declara y dice
-  qué verificación técnica lo cubre. Igual se corre la regresión de los flujos que dependen de él.
+El PRD incluye **"Flujos críticos y criterios de aceptación"**: por cada ítem del MVP, ejemplos
+verificables desde la pantalla, con ID estable (R1, R2...), rol y riesgo. El CLAUDE.md del
+proyecto incluye **"Entorno QA"** (apunta a `.pbravot/qa-entorno.json`). Detalle en
+PBRAVOT-SESION-0.md.
 
 ---
 
-## 3. Fase E — QA desde afuera (después de Fase D, antes del commit)
+## 3. Fase A — el plan QA va con el contrato
 
-### Preparar
-1. Levantar la app en el entorno de pruebas (local o preview), con datos sintéticos
-   reiniciados y el flag del slice **encendido** solo en ese entorno.
-2. Escribir el encargo en `_dt\qa\<nombre>.md` (plantilla abajo).
+El Director aprueba el contrato junto con su **plan QA**, que redacta él desde el PRD:
 
-### Ejecutar
+- **Casos de aceptación** del slice: ID, `(obligatorio)` o `(no obligatorio)`, rol, Dado / Cuando
+  / Entonces con resultado **visible**. Si el "Entonces" es ambiguo y el PRD no lo resuelve, es
+  una decisión de producto → gate humano.
+- **Valores relativos:** los datos de prueba cambian entre corridas. Escribir "el saldo sube en
+  3 respecto al que se ve antes de registrar", no "el saldo es 43" (salvo que `preparar` fije
+  ese valor en cada corrida).
+- **Regresión:** flujos críticos existentes que el slice toca (revisión de impacto lateral).
+  Siempre incluye el comportamiento con el feature flag **apagado**.
+- **Exploración:** área de riesgo y máximo de acciones (típico: 15-20).
+- **Slice sin efecto visible:** el contrato declara qué verificación técnica lo cubre. Igual se
+  corre la regresión de los flujos que dependen de él.
+
+---
+
+## 4. Fase E — QA desde afuera (después de Fase D, antes del commit)
+
 ```powershell
-& "$HOME\.claude\pbravot\qa.ps1" -Repo <repo> -Name <nombre> -Detach
+$p = "$HOME\.claude\pbravot"
+& "$p\qa-entorno.ps1" -Repo <repo> -Accion levantar       # guardas + preparar
+# escribir _dt\qa\<nombre>.md con el plan QA (cuentas desde _dt\qa\cuentas.json)
+& "$p\qa.ps1" -Repo <repo> -Name <nombre> -Detach          # esperar logs\qa-<nombre>.done
+# revisar informe + auditoria, verificar por cuenta propia
+& "$p\qa-entorno.ps1" -Repo <repo> -Accion detener        # apaga y restaura autogenerados
 ```
-- Navegador aislado (Playwright MCP, sin perfil guardado), Chrome si está instalado, si no Edge.
-- El agente solo tiene el navegador: sin lectura de archivos, sin terminal, sin JavaScript.
-- Fin: `_dt\logs\qa-<nombre>.done` con `veredicto=PASA|FALLA|BLOQUEADO`. Informe en
-  `qa-<nombre>.md`, capturas en `_dt\qa\<nombre>\evidencia\`.
-- `-Visible` muestra el navegador (para depurar el propio QA).
 
-### Decidir (el gate lo decide el Director, no el agente)
+### Lo que `qa.ps1` hace solo
+1. **Valida el encargo antes de gastar nada:** la URL debe ser local (`localhost`, `127.0.0.1`,
+   `*.localhost`, `*.test`) o un `preview` declarado, y nunca un dominio de `produccion`; cada
+   caso debe tener `(obligatorio|no obligatorio)`, `Dado:`, `Cuando:` y `Entonces:`. Si no →
+   `veredicto_final=RECHAZADO` y no se lanza el agente.
+2. Lanza al agente con navegador aislado (Playwright MCP fijado, Chrome o Edge), sin
+   herramientas de código, archivos ni terminal, y sin JavaScript.
+3. **Audita el informe** (`qa-auditar.ps1`): todos los casos del encargo están en la tabla;
+   cada PASA o FALLA tiene su captura `<ID>.png`; el agente **recibió de verdad las imágenes**
+   (cuenta en la transcripción); el veredicto cuadra con la tabla. Si algo falla →
+   `veredicto_final=INVALIDO`. Además extrae los **errores de consola** del navegador y los
+   agrega al informe, los haya leído el agente o no.
 
-| Veredicto | Qué hace el Director |
-|-----------|----------------------|
-| **PASA** | Reproduce él mismo, en el navegador integrado, al menos el caso de mayor riesgo. Si coincide → commit. |
-| **FALLA** | Reproduce cada defecto él mismo. Si se reproduce → corrección vía PBRAVOT-DEBUGGING.md (prompt al Programador con `-Resume`) y nueva Fase E: caso fallido + regresión afectada. Si no se reproduce → falso positivo: se anota y se repite la Fase E. |
-| **BLOQUEADO** | Resuelve la precondición (datos, entorno, cuenta de prueba) y repite. Si resolverla requiere algo que solo Pablo puede dar (cuenta de un tercero, servicio de pago) → gate humano. |
+### Salidas
+`_dt\logs\qa-<nombre>.done` (`veredicto_final`, problemas de auditoría, costo),
+`qa-<nombre>.md` (informe + errores de consola), `qa-<nombre>.auditoria.txt`, capturas en
+`_dt\qa\<nombre>\evidencia\`.
 
-- **Hallazgos de exploración:** el Director los clasifica: defecto del slice → se corrige antes
-  del commit; defecto preexistente → entrada en BUGS.md como pendiente y en el backlog; no es
-  defecto → se descarta con una línea de motivo en AUTO-LOG.md.
+### El gate lo decide el Director
+
+| `veredicto_final` | Qué hace el Director |
+|-------------------|----------------------|
+| **PASA** | Reproduce él mismo, en el navegador integrado, al menos el caso de mayor riesgo, y revisa los errores de consola. Si todo coincide → commit. |
+| **FALLA** | Reproduce cada defecto. Si se reproduce → corrección vía PBRAVOT-DEBUGGING.md y nueva Fase E (caso fallido + regresión afectada). Si no se reproduce → falso positivo: se anota y se repite la Fase E. |
+| **BLOQUEADO** | Resuelve la precondición (entorno, datos, cuenta) y repite. Si requiere algo que solo Pablo puede dar → gate humano. |
+| **INVALIDO** | El informe no es confiable (falta caso, captura o revisión visual, o veredicto incoherente). Se repite la Fase E; si se repite dos veces, el Director revisa el encargo y el entorno. |
+| **RECHAZADO** | El encargo no pasó la validación (URL no permitida o caso mal formado). Se corrige el encargo. |
+
+- **Errores de consola** (los extrae la auditoría): el Director los clasifica igual que los
+  hallazgos de exploración.
+- **Hallazgos de exploración:** defecto del slice → se corrige antes del commit; defecto
+  preexistente → BUGS.md como pendiente y backlog; no es defecto → se descarta con motivo en
+  AUTO-LOG.md.
 - **Dos rondas de FALLA en el mismo slice** → regla de los 2 intentos de PBRAVOT-DEBUGGING.md.
-- El resultado de QA va en AUTO-LOG.md (veredicto, casos, hallazgos, desvíos).
 
 ### Plantilla del encargo (`_dt\qa\<nombre>.md`)
 
 ```markdown
 ## Entorno
-- URL de pruebas: <url>  (solo esta URL y sus rutas)
-- Versión: <commit> · Feature flag: <nombre>=<on/off>
-- Datos de prueba: <cuentas sintéticas por rol y datos iniciales>
+- URL de pruebas: http://localhost:<puerto>/  (solo esta URL y sus rutas)
+- Versión: <commit> · Base: pruebas · Feature flag: <nombre>=on (solo en pruebas)
+- Cuentas de prueba (sintéticas): <de _dt\qa\cuentas.json>
+- Datos de prueba: <productos, registros de referencia>
 
 ## Casos
 ### QA-01 (obligatorio) — <título>
 - Requisito: R<n> · Riesgo: <alto/medio/bajo>
 - Dado: ...
 - Cuando: ...
-- Entonces: ... (resultado visible)
+- Entonces: ... (resultado visible; relativo a lo observado antes si los datos cambian)
 
 ### QA-R1 (obligatorio) — Regresión: <flujo existente>
-...
-
 ### QA-F0 (obligatorio) — Flag apagado: el flujo anterior sigue igual
-...
 
 ## Exploración
 - Área de riesgo: ...
@@ -127,46 +180,46 @@ partir del PRD (no lo redacta el Programador):
 
 ---
 
-## 4. Release — QA completo + UAT
+## 5. Release — QA completo + UAT
 
 Antes de cada deploy a producción (Señal 3 de PBRAVOT-PUNTOS-REVISION.md):
 1. Fase E de **regresión completa**: todos los flujos críticos del PRD, sobre el build que se va
-   a desplegar, en el entorno de pruebas o preview.
-2. El informe de QA queda como evidencia para la **UAT de Pablo** (gate humano): él decide si
-   el producto está listo desde el punto de vista del negocio.
+   a desplegar, en el entorno de pruebas o un preview declarado.
+2. El informe queda como evidencia para la **UAT de Pablo** (gate humano).
 
 ---
 
 ## Reglas de seguridad de QA
 
-- Solo entornos de prueba (local o preview). **Nunca producción** ni datos reales. QA en
-  producción sería una acción sobre datos reales → gate humano.
-- Solo **cuentas de prueba sintéticas**. Sus credenciales van en el encargo (`_dt\`, fuera del
-  repo), nunca credenciales reales ni API keys.
+- Solo entornos de prueba. **Nunca producción** ni datos reales: lo impiden las guardas de
+  `qa-entorno.ps1` y la validación de URL de `qa.ps1`.
+- Solo **cuentas de prueba sintéticas**, creadas por `preparar` en la base de pruebas. Nunca
+  credenciales reales ni API keys en el encargo.
 - El navegador de QA es aislado: no usa el Chrome ni las sesiones de nadie.
 
 ---
 
-## Lecciones del piloto (por qué el protocolo es así)
+## Por qué el protocolo es así (evidencia)
 
-Validado en piloto controlado con una app con un defecto conocido, un defecto oculto y un caso
-sin precondición. El agente distinguió PASA, FALLA y BLOQUEADO, y la exploración encontró el
-defecto oculto que no se le mencionó. Además se detectó y corrigió:
+**Piloto controlado** (app con un defecto conocido, uno oculto y un caso sin precondición): el
+agente distinguió PASA / FALLA / BLOQUEADO y la exploración encontró el defecto oculto.
+Problemas detectados y corregidos: (1) juzgaba solo por el árbol de accesibilidad → ahora mira
+la captura; (2) la captura con nombre no le llegaba → primero la mira, después la guarda;
+(3) agregó un detalle que no observó → solo afirma lo comprobado y el Director reproduce cada
+FALLA.
 
-1. **El agente juzgaba solo por el árbol de accesibilidad.** Un mensaje presente en la página
-   pero invisible (blanco sobre blanco) habría pasado como PASA. Por eso el protocolo obliga a
-   **mirar la captura** antes de cada veredicto.
-2. **Una captura con nombre de archivo no le llega al modelo** (Playwright solo la guarda). Por
-   eso el agente toma primero la captura sin nombre (para mirarla) y después la guarda.
-3. **El agente agregó un detalle que no observó.** El veredicto era correcto pero la explicación
-   no. Por eso solo puede afirmar lo que comprobó con una herramienta, y por eso el Director
-   **reproduce todo FALLA** antes de actuar.
+**Primera corrida real** (app-arjun-v2, 7 casos + exploración, rama de pruebas): PASA, 168 s,
+0,89 USD, verificado contra la base y en pantalla. El agente no reportó un error de consola ni
+un error 500 del servidor que sí estaban en la evidencia → por eso la auditoría extrae los
+errores de consola sola. El `.env.local` del proyecto apuntaba a producción y hubo que
+redirigirlo a mano → por eso existen `qa-entorno.json`, `envDesde` y las guardas.
 
-Costo de referencia del piloto: 30–50 s y 0,13–0,24 USD por corrida de 3 casos + exploración.
+**Corrida automatizada de punta a punta** (app-arjun-v2, `qa-entorno` + `preparar` + `qa.ps1` +
+auditoría + `detener`): PASA con auditoría limpia (7/7 casos, 24 imágenes vistas), 187 s, 0,93 USD;
+saldos verificados contra la base de pruebas; repo del proyecto limpio al terminar; la auditoría
+destacó errores 500 en `/salidas` y `/retornos` que el agente no reportó.
 
-Primera corrida real (app-arjun-v2, 7 casos + exploración de 20 acciones, rama de pruebas): PASA,
-168 s, 0,89 USD; verificado por el Director contra la base de pruebas y en pantalla. El Director
-encontró dos cosas que el agente no reportó (advertencia de React en consola que el agente no
-abrió; opción de menú visible para un rol sin permiso). Por eso el agente ahora lee los errores
-de consola y verifica el estado tras cada intento de exploración, y por eso la verificación del
-Director no es opcional.
+**Pruebas negativas** (que las guardas bloqueen): URL de producción → RECHAZADO; URL externa →
+RECHAZADO; caso sin "Entonces" → RECHAZADO; base de pruebas = producción → no arranca; falta la
+variable de pruebas → no arranca; dominio de producción en una variable → no arranca; informe
+sin una captura, sin un caso, con veredicto alterado o sin revisión visual → INVALIDO.

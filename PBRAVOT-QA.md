@@ -163,3 +163,10 @@ defecto oculto que no se le mencionó. Además se detectó y corrigió:
    **reproduce todo FALLA** antes de actuar.
 
 Costo de referencia del piloto: 30–50 s y 0,13–0,24 USD por corrida de 3 casos + exploración.
+
+Primera corrida real (app-arjun-v2, 7 casos + exploración de 20 acciones, rama de pruebas): PASA,
+168 s, 0,89 USD; verificado por el Director contra la base de pruebas y en pantalla. El Director
+encontró dos cosas que el agente no reportó (advertencia de React en consola que el agente no
+abrió; opción de menú visible para un rol sin permiso). Por eso el agente ahora lee los errores
+de consola y verifica el estado tras cada intento de exploración, y por eso la verificación del
+Director no es opcional.

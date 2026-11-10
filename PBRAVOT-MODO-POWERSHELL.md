@@ -48,6 +48,8 @@ Notas:
 |---------|----------|
 | `deep.ps1` | Ejecuta al Programador en modo headless sobre un repo |
 | `verificar.ps1` | Verificación independiente del Director (typecheck, lint, test, build) |
+| `qa.ps1` | Fase E: ejecuta al Agente de QA (navegador aislado, sin acceso al código) |
+| `qa-agente.md` | Protocolo del Agente de QA (se antepone a cada encargo) |
 | `pbravot-perfil.ps1` | Funciones `claude-deep`, `claude-sonnet`, `claude-orig`, `Get-PBravoTProgramador` |
 
 Las API keys se guardan cifradas con DPAPI de Windows en `%LOCALAPPDATA%\pbravot\secrets\` (solo el
@@ -68,6 +70,9 @@ Por defecto `<carpeta padre del repo>\_dt` — fuera del repo, nunca se commitea
     prompts\<nombre>.md
     logs\<nombre>.json / .md / .err.txt / .git.txt / .done
     logs\verif-<nombre>.txt
+    qa\<nombre>.md     <- encargo de QA (Fase E)
+    qa\<nombre>\evidencia\   <- capturas del Agente de QA
+    logs\qa-<nombre>.md / .done
 ```
 
 Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
@@ -103,10 +108,17 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    - Confirma que los tests nuevos de verdad intentan romper el slice (Fase B), no solo confirman.
    - Revisa `logs\<nombre>.git.txt`: ningún archivo fuera del scope.
    - Comprueba que no quedaron procesos vivos (`next dev`, puertos ocupados).
-6. **Commit y push:** si todo está verde con evidencia propia, el Director hace el commit
+6. **Fase E — QA desde afuera:** el Director escribe el encargo `_dt\qa\s<N>.md` con el plan QA
+   aprobado en Fase A y lanza al Agente de QA:
+   ```powershell
+   & "$HOME\.claude\pbravot\qa.ps1" -Repo <repo> -Name s<N> -Detach
+   ```
+   Fin: `logs\qa-s<N>.done` con el veredicto. El Director reproduce él mismo cada FALLA y al
+   menos el caso de mayor riesgo de un PASA, y decide el gate según PBRAVOT-QA.md.
+7. **Commit y push:** si todo está verde con evidencia propia y QA pasó, el Director hace el commit
    (mensaje descriptivo + atribución) y el push. Si el repo despliega solo (ej: Vercel desde
    `main`), aplica primero la Señal 3 de Puntos de Revisión.
-7. **Registro:** entrada en `AUTO-LOG.md` del proyecto y actualización de CONTEXT-CLAUDE-CHAT.md
+8. **Registro:** entrada en `AUTO-LOG.md` del proyecto y actualización de CONTEXT-CLAUDE-CHAT.md
    (último slice, contador ponytail). Siguiente slice.
 
 ### Desvíos conocidos del Programador (revisar siempre)
@@ -156,6 +168,7 @@ Una entrada por slice en la raíz del proyecto:
 - Tests: [cantidad, verde/rojo con evidencia del Director]
 - Commit: [hash]
 - Gates disparados: [ninguno / cuál y por qué]
+- QA (Fase E): [PASA/FALLA/BLOQUEADO], [casos pasados/total], [hallazgos y qué se hizo]
 - Desvíos del Programador: [ninguno / cuál y cómo se corrigió]
 ```
 

@@ -1,6 +1,8 @@
 # Fase B reformulada — Tests que intentan romper el slice
 
 > Detalle de la Fase B del ciclo pBravoT. Se referencia desde ~/.claude/CLAUDE.md.
+> Fase B son tests técnicos escritos por el Programador. No reemplazan a la Fase E (QA desde
+> afuera, por un agente independiente): son dos evidencias distintas. Ver PBRAVOT-QA.md.
 
 ---
 

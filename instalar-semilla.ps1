@@ -9,6 +9,7 @@
 #  4. Engancha pbravot-perfil.ps1 en los perfiles de PowerShell 5.1 y 7 (claude-deep, claude-sonnet, claude-orig)
 #  5. Fusiona en ~/.claude/settings.json los permisos, plugins y modelSettings de la metodologia
 #  6. Instala los plugins de la metodologia (ponytail, improve, github)
+#  7. Deja descargado Playwright MCP (version fijada) para el Agente de QA (Fase E)
 param([switch]$Force)
 $ErrorActionPreference = 'Stop'
 
@@ -19,8 +20,8 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $backup = Join-Path $dest "backups\semilla-$stamp"
 
 $md = @('CLAUDE.md', 'PBRAVOT-MODO-POWERSHELL.md', 'PBRAVOT-DEBUGGING.md',
-        'PBRAVOT-PUNTOS-REVISION.md', 'PBRAVOT-FASE-B.md', 'PBRAVOT-SESION-0.md')
-$ps = @('deep.ps1', 'verificar.ps1', 'pbravot-perfil.ps1', 'settings-pbravot.json')
+        'PBRAVOT-PUNTOS-REVISION.md', 'PBRAVOT-FASE-B.md', 'PBRAVOT-SESION-0.md', 'PBRAVOT-QA.md')
+$ps = @('deep.ps1', 'verificar.ps1', 'qa.ps1', 'qa-agente.md', 'pbravot-perfil.ps1', 'settings-pbravot.json')
 $legacy = @('PBT-IA-AUTO.md', 'PBT-IA-AUTO.md.bak', 'PBT-IA-DEBUGGING.md', 'PBT-IA-PUNTOS-REVISION.md',
             'FASE-B-REFORMULADA.md', 'SESION-0-ACTUALIZACIONES-DEBUGGING.md')
 
@@ -111,6 +112,15 @@ if (Get-Command claude -ErrorAction SilentlyContinue) {
         if ($LASTEXITCODE -eq 0) { Ok "plugin $id" } else { Warn "plugin $id -> $r" }
     }
 }
+
+# --- 7. Playwright MCP para el Agente de QA (version fijada, la misma que usa qa.ps1)
+$pwVer = '0.0.85'
+if (Get-Command npx -ErrorAction SilentlyContinue) {
+    $v = (npx -y "@playwright/mcp@$pwVer" --version 2>&1 | Out-String).Trim()
+    if ($LASTEXITCODE -eq 0) { Ok "Playwright MCP $v listo" } else { Warn "Playwright MCP no se pudo descargar: $v" }
+} else { Warn 'npx no encontrado: instala Node.js para la Fase E de QA' }
+$hayNav = (Test-Path "$env:ProgramFiles\Google\Chrome\Application\chrome.exe") -or (Test-Path "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe")
+if ($hayNav) { Ok 'navegador para QA disponible (Chrome o Edge)' } else { Warn 'no se encontro Chrome ni Edge para la Fase E de QA' }
 
 Write-Host ''
 Write-Host 'Semilla pBravoT instalada.' -ForegroundColor Cyan

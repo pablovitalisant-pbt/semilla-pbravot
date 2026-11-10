@@ -17,6 +17,8 @@ El desarrollo sigue el Método pBravoT. Los roles son:
   Lo lanza el Director en modo headless (Modo PowerShell):
   - `claude-deep` (DeepSeek, `deepseek-flash`) en el horario económico de DeepSeek.
   - `claude-sonnet` (Claude Sonnet 5.5) en el horario caro de DeepSeek.
+- **Agente de QA (Claude Code headless, Sonnet 5.5):** prueba cada slice desde afuera, en un
+  navegador aislado y sin acceso al código (Fase E). Protocolo: ~/.claude/PBRAVOT-QA.md.
 
 Modo por defecto: **Modo PowerShell** (protocolo completo en ~/.claude/PBRAVOT-MODO-POWERSHELL.md).
 Modo manual (Pablo aprueba cada fase): solo si Pablo lo pide con "modo manual".
@@ -24,6 +26,7 @@ Modo manual (Pablo aprueba cada fase): solo si Pablo lo pide con "modo manual".
 ## Si eres el Programador
 
 - Ejecuta SOLO la fase que pide el prompt y detente al terminarla. No encadenes fases por tu cuenta.
+- En Fase A, lista los flujos de usuario existentes que tu cambio toca: definen la regresión de QA.
 - Pega la evidencia real (salida de comandos), no declaraciones. Si algo falló, dilo tal cual.
 - Si tienes que apartarte del contrato (otra ubicación de archivo, otro enfoque), no lo hagas:
   explica por qué y espera la decisión del Director.
@@ -44,7 +47,7 @@ Modo manual (Pablo aprueba cada fase): solo si Pablo lo pide con "modo manual".
 
 Se activa con: "ciclo", "slice", "pBravoT", "siguiente slice".
 
-- **Fase A: Contrato** (BLOQUEANTE — el Programador entrega el contrato y se detiene; el Director aprueba o ajusta).
+- **Fase A: Contrato** (BLOQUEANTE — el Programador entrega el contrato y se detiene; el Director aprueba o ajusta, junto con el plan QA del slice).
 
 ### Revisión de impacto lateral (OBLIGATORIO antes de cerrar Fase A)
 
@@ -64,6 +67,7 @@ feature flags, tests existentes, y cualquier otro archivo que referencie lo que 
 - **Fase B:** Tests que intentan romper el slice (ver ~/.claude/PBRAVOT-FASE-B.md).
 - **Fase C:** Implementación mínima.
 - **Fase D:** Verificación + Feature Flag (flag nuevo en `config/feature-flags.json` con valor `false`).
+- **Fase E:** QA desde afuera por el Agente de QA; el Director verifica y decide el gate (~/.claude/PBRAVOT-QA.md).
 - **Cierre:** resumen con evidencia, `git status --short` y `git diff --stat`.
 
 ## Debugging

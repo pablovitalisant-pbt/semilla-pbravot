@@ -32,6 +32,18 @@ Prompts y logs del Programador: ..\_dt\ (fuera del repo)
 Registro de slices: AUTO-LOG.md en la raíz del proyecto
 ```
 
+Y una sección **Entorno QA** (la usa el Director en la Fase E, ver ~/.claude/PBRAVOT-QA.md):
+
+```markdown
+## Entorno QA
+- URL de pruebas: http://localhost:<puerto> (o URL de preview)
+- Levantar para QA: <comando exacto>
+- Datos de prueba: cuentas sintéticas por rol (usuario / contraseña de prueba) y datos iniciales
+- Reiniciar datos de prueba: <comando exacto>
+- Feature flags: se encienden solo en el entorno de pruebas
+- Nunca producción ni datos reales
+```
+
 ---
 
 ## 2 — PRD.md
@@ -48,6 +60,20 @@ Debe terminar con esta sección:
 | Archivo / módulo | Riesgo | Qué no tocar sin revisar |
 |-----------------|--------|--------------------------|
 | (vacío al inicio) | | |
+```
+
+Y, antes de esa sección, **Flujos críticos y criterios de aceptación**: por cada ítem del MVP,
+uno o más ejemplos verificables desde la pantalla, con ID estable. Son la base del plan QA de
+cada slice y de la regresión de release:
+
+```markdown
+## Flujos críticos y criterios de aceptación
+
+### R1 — <flujo> (riesgo: alto | medio | bajo)
+- Rol: <quién>
+- Dado: <estado inicial>
+- Cuando: <acción del usuario>
+- Entonces: <lo que el usuario VE>
 ```
 
 ---
@@ -75,7 +101,7 @@ Reglas sin excepción:
   sin acentos dentro de here-strings).
 - Crear la subcarpeta del proyecto (el repo), copiar los 3 archivos adentro, crear la
   estructura de carpetas, BUGS.md, AUTO-LOG.md y `config\feature-flags.json` con `{}`.
-- Crear la carpeta hermana `_dt\prompts` y `_dt\logs` (fuera del repo).
+- Crear la carpeta hermana `_dt\prompts`, `_dt\logs` y `_dt\qa` (fuera del repo).
 - git init y primer commit.
 - Mensaje final: "Proyecto listo. Siguiente: el Director lanza el primer slice (Modo PowerShell)."
 
@@ -112,7 +138,7 @@ Set-Content -Path "$projectPath\AUTO-LOG.md" -Value $autoLog -Encoding UTF8
 Write-Host "AUTO-LOG.md creado"
 
 # Carpeta de trabajo del Director (fuera del repo)
-New-Item -ItemType Directory -Force -Path (Join-Path (Split-Path $projectPath) "_dt\prompts"), (Join-Path (Split-Path $projectPath) "_dt\logs") | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path (Split-Path $projectPath) "_dt\prompts"), (Join-Path (Split-Path $projectPath) "_dt\logs"), (Join-Path (Split-Path $projectPath) "_dt\qa") | Out-Null
 ```
 
 > CRITICO: no usar acentos ni caracteres especiales en los here-strings de PowerShell.

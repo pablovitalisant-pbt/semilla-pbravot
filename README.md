@@ -24,6 +24,7 @@ Nadie aprueba cada paso a mano: solo se te consulta lo que es realmente tuyo dec
 | Product Owner | Tú | Decide qué se construye y responde los gates humanos |
 | Director Técnico | Claude (chat / app) | Arquitectura, decisiones técnicas, prompts, verificación propia, commits |
 | Programador | Claude Code headless | `claude-deep` (DeepSeek) en horario económico, `claude-sonnet` (Sonnet 5.5) en horario caro |
+| Agente de QA | Claude Code headless (Sonnet 5.5) | Prueba cada slice desde afuera, en un navegador aislado y sin acceso al código |
 
 ---
 
@@ -40,6 +41,7 @@ Nadie aprueba cada paso a mano: solo se te consulta lo que es realmente tuyo dec
 5. **API key de DeepSeek** — https://platform.deepseek.com
 6. **App de escritorio de Claude** con acceso a PowerShell en el PC (es lo que permite al
    Director operar al Programador).
+7. **Google Chrome** (o Microsoft Edge, que viene con Windows) para la Fase E de QA.
 
 ---
 
@@ -61,6 +63,7 @@ El instalador:
   PowerShell 5.1 y 7.
 - Fusiona en `~/.claude/settings.json` los permisos, plugins y ajustes de modelo de la metodología.
 - Instala los plugins: ponytail, improve y github.
+- Deja descargado Playwright MCP (versión fijada) para el Agente de QA.
 
 Es re-ejecutable: para actualizar, `git pull` y volver a correrlo (`-Force` evita preguntas).
 
@@ -97,8 +100,11 @@ El Director, solo:
 2. Pide **tests que intentan romper el slice** (en rojo), la **implementación mínima** y la
    **verificación** (en verde, con la feature nueva apagada en `config/feature-flags.json`).
 3. **Verifica por su cuenta**: lee el diff, corre tests, typecheck y build él mismo.
-4. Hace el **commit** y registra el slice en `AUTO-LOG.md`.
-5. Sigue con el siguiente slice.
+4. Lanza la **Fase E (QA)**: un Agente de QA independiente prueba el slice desde afuera, en un
+   navegador aislado, con los criterios de aceptación del PRD. El Director reproduce él mismo
+   cada falla antes de decidir.
+5. Hace el **commit** y registra el slice en `AUTO-LOG.md`.
+6. Sigue con el siguiente slice.
 
 Solo te interrumpe (con notificación push) ante un **gate humano**:
 - una decisión de producto que el PRD no cubre,
@@ -133,6 +139,7 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 - **El Programador nunca commitea** — el Director commitea tras verificar con evidencia propia.
 - **Sin tocar archivos fuera del contrato.**
 - **Toda feature nueva nace apagada** en `config/feature-flags.json`.
+- **QA independiente en cada slice** — quien prueba no escribió el código ni puede leerlo; solo entornos de prueba y cuentas sintéticas.
 - **Nada de secretos en texto plano** — las API keys se guardan cifradas (DPAPI) y solo se descifran al lanzar al Programador.
 
 ---
@@ -149,6 +156,9 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `PBRAVOT-DEBUGGING.md` | Protocolo de resolución de bugs |
 | `PBRAVOT-PUNTOS-REVISION.md` | Revisiones obligatorias por señales |
 | `PBRAVOT-SESION-0.md` | Reglas de los artefactos de proyecto nuevo |
+| `PBRAVOT-QA.md` | QA: plan en Fase A, Fase E desde afuera, gate y release |
+| `pbravot/qa.ps1` | Ejecuta al Agente de QA (Fase E) |
+| `pbravot/qa-agente.md` | Protocolo del Agente de QA |
 | `pbravot/deep.ps1` | Ejecuta al Programador en modo headless |
 | `pbravot/verificar.ps1` | Verificación independiente del Director |
 | `pbravot/pbravot-perfil.ps1` | Funciones de PowerShell de la metodología |

@@ -39,6 +39,11 @@ Antes de responder sobre un proyecto, lee sus archivos reales en mi PC (CONTEXT-
 - Escribe todo el código en ciclos pBravoT
 - Nunca hace commit ni push
 
+## 2.4 Agente de QA (Claude Code headless, Sonnet 5.5)
+- Prueba cada slice desde afuera (Fase E), en un navegador aislado, como un usuario
+- No tiene acceso al código, a archivos ni a la terminal
+- Reporta PASA / FALLA / BLOQUEADO con evidencia; el gate lo decide el Director
+
 ---
 
 # 3. Reglas de Oro
@@ -62,6 +67,8 @@ Protocolo completo: ~/.claude/PBRAVOT-MODO-POWERSHELL.md
   (elige solo el Programador según la hora; prompts y logs en `..\_dt\`, fuera del repo)
 - Verificación independiente: `& "$HOME\.claude\pbravot\verificar.ps1" -Repo <repo> -Name <nombre> -Detach`
   más la revisión propia del diff y de los tests.
+- QA desde afuera (Fase E): `& "$HOME\.claude\pbravot\qa.ps1" -Repo <repo> -Name <nombre> -Detach`
+  (encargo en `..\_dt\qa\<nombre>.md`; protocolo en ~/.claude/PBRAVOT-QA.md).
 - Registro de cada slice en AUTO-LOG.md del proyecto.
 - Modo manual (Pablo aprueba cada fase): solo si Pablo dice "modo manual".
 
@@ -77,7 +84,7 @@ Protocolo completo: ~/.claude/PBRAVOT-MODO-POWERSHELL.md
 5. El Director lanza el primer slice en Modo PowerShell
 
 ## Desarrollo
-- El Director encadena slices del backlog: Fase A → aprueba → Fases B-C-D → verifica → commit → AUTO-LOG → siguiente
+- El Director encadena slices del backlog: Fase A + plan QA → aprueba → Fases B-C-D → verifica → Fase E (QA) → commit → AUTO-LOG → siguiente
 - Se detiene solo ante un gate humano o al completar el backlog
 
 ---
@@ -98,6 +105,10 @@ Detalle: ~/.claude/PBRAVOT-SESION-0.md
 - Stack, comandos (dev, test, lint, build), estructura de carpetas, naming conventions, referencia al PRD.md
 - Sección Debugging: protocolo en ~/.claude/PBRAVOT-DEBUGGING.md; se activa con "hay un bug", "se rompió", "dejó de funcionar", "sigue pasando"; registro en BUGS.md
 - Sección Modo PowerShell: protocolo en ~/.claude/PBRAVOT-MODO-POWERSHELL.md; prompts y logs en ..\_dt\; registro en AUTO-LOG.md
+- Sección Entorno QA: URL de pruebas, cómo levantar la app para QA, cuentas sintéticas por rol, cómo reiniciar los datos de prueba
+
+## PRD.md debe incluir la sección "Flujos críticos y criterios de aceptación"
+Por cada ítem del MVP, ejemplos con ID estable (R1, R2...): Rol, Dado, Cuando, Entonces (lo que el usuario VE) y riesgo (alto/medio/bajo). Son la base de QA.
 
 ## PRD.md debe incluir al final
 | Archivo / módulo | Riesgo | Qué no tocar sin revisar |
@@ -122,6 +133,7 @@ Todo lo demás (contratos, commits, push, deploy con Señal 3 verde) lo decide e
 ## Fase A — Contrato (BLOQUEANTE)
 - El Programador propone un contrato ejecutable según el stack del proyecto
 - Lista endpoints/funciones/eventos cubiertos, con ejemplos de inputs/outputs
+- El Director redacta el plan QA del slice desde el PRD (casos Dado/Cuando/Entonces, regresión de flujos tocados, flag apagado, exploración acotada) y lo aprueba junto con el contrato
 - No se avanza a Fase B sin aprobación del Director
 
 ## Revisión de impacto lateral (OBLIGATORIO antes de cerrar Fase A)
@@ -144,9 +156,16 @@ Detalle: ~/.claude/PBRAVOT-FASE-B.md
 - lint, typecheck, tests y build con evidencia real
 - Entry en config/feature-flags.json con flag en false
 
+## Fase E — QA desde afuera
+Detalle: ~/.claude/PBRAVOT-QA.md
+- El Agente de QA ejecuta el plan QA en un navegador aislado, sin acceso al código, con el flag encendido solo en el entorno de pruebas
+- Veredicto PASA / FALLA / BLOQUEADO con capturas; exploración acotada aparte
+- El Director reproduce él mismo cada FALLA y al menos el caso de mayor riesgo de un PASA antes de decidir
+- FALLA reproducida → debugging y nueva Fase E (caso + regresión afectada). Solo entornos de prueba y cuentas sintéticas
+
 ## Cierre
 - El Programador: resumen, `git status --short`, `git diff --stat`
-- El Director: verificación propia → commit → AUTO-LOG.md → siguiente slice
+- El Director: verificación propia → Fase E (QA) → commit → AUTO-LOG.md → siguiente slice
 
 ---
 
@@ -167,7 +186,7 @@ Detalle: ~/.claude/PBRAVOT-PUNTOS-REVISION.md. Se activan por señales; los ejec
 
 - Señal 1: el slice toca un archivo con entrada en BUGS.md o en "Zonas de riesgo conocidas" → leer la entrada, confirmar que el fix sigue intacto, declararlo en el contrato.
 - Señal 2: más de 5 slices sin ponytail audit → correr /ponytail-audit y decidir slice de limpieza. Contador en CONTEXT-CLAUDE-CHAT.md.
-- Señal 3: antes de cada deploy a producción (incluye push a una rama que despliega sola) → /ponytail-audit verde, smoke E2E completo, zonas de riesgo cubiertas, diff de variables de entorno prod vs dev, build sin errores ni warnings.
+- Señal 3: antes de cada deploy a producción (incluye push a una rama que despliega sola) → /ponytail-audit verde, smoke E2E completo, zonas de riesgo cubiertas, diff de variables de entorno prod vs dev, build sin errores ni warnings, Fase E de regresión completa de los flujos críticos y UAT de Pablo (gate humano).
 
 ---
 
@@ -226,3 +245,6 @@ REGLAS OBLIGATORIAS:
 
 ### 7. Escala esperada
 [Cuántos usuarios aproximados en los primeros 6 meses.]
+
+### 8. Cómo sabrás que funciona
+[Para cada ítem del MVP: qué deberías ver en pantalla cuando funciona bien. Claude lo convierte en criterios de aceptación que el Agente de QA comprueba.]

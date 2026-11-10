@@ -5,7 +5,7 @@
 # Que hace:
 #  1. Copia los protocolos .md a ~/.claude y los scripts del Modo PowerShell a ~/.claude/pbravot
 #  2. Retira archivos de versiones anteriores (PBT-IA) a ~/.claude/backups
-#  3. Pide la API key de DeepSeek y la guarda como variable de entorno de usuario (nunca en archivos)
+#  3. Pide la API key de DeepSeek y la guarda cifrada con DPAPI (nunca en texto plano ni en el entorno)
 #  4. Engancha pbravot-perfil.ps1 en los perfiles de PowerShell 5.1 y 7 (claude-deep, claude-sonnet, claude-orig)
 #  5. Fusiona en ~/.claude/settings.json los permisos, plugins y modelSettings de la metodologia
 #  6. Instala los plugins de la metodologia (ponytail, improve, github)
@@ -50,14 +50,23 @@ foreach ($f in $legacy) {
     if (Test-Path $p) { Move-Item $p (Join-Path $backup $f) -Force; Ok "retirado $f -> $backup" }
 }
 
-# --- 3. API key de DeepSeek (variable de entorno de usuario)
-if (-not [Environment]::GetEnvironmentVariable('DEEPSEEK_API_KEY', 'User')) {
+# --- 3. API key de DeepSeek: cifrada con DPAPI (solo este usuario en este equipo)
+. (Join-Path $destP 'pbravot-perfil.ps1')
+$envKey = [Environment]::GetEnvironmentVariable('DEEPSEEK_API_KEY', 'User')
+if (Test-PBravoTSecret 'DEEPSEEK_API_KEY') {
+    Ok 'key de DeepSeek cifrada (DPAPI) ya existe'
+} elseif ($envKey) {
+    Set-PBravoTSecret 'DEEPSEEK_API_KEY' (ConvertTo-PBravoTSecure $envKey)
+    Ok 'key de DeepSeek migrada desde variable de entorno a almacen cifrado (DPAPI)'
+} else {
     $s = Read-Host 'API key de DeepSeek (Enter para omitir)' -AsSecureString
-    $k = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
-    if ($k) { [Environment]::SetEnvironmentVariable('DEEPSEEK_API_KEY', $k, 'User'); Ok 'DEEPSEEK_API_KEY guardada (usuario)' }
-    else { Warn 'sin DEEPSEEK_API_KEY: claude-deep no funcionara hasta definirla.' }
-} else { Ok 'DEEPSEEK_API_KEY ya existe (usuario)' }
-
+    if ($s.Length -gt 0) { Set-PBravoTSecret 'DEEPSEEK_API_KEY' $s; Ok 'key de DeepSeek guardada cifrada (DPAPI)' }
+    else { Warn 'sin key de DeepSeek: claude-deep no funcionara hasta ejecutar Set-PBravoTSecret DEEPSEEK_API_KEY' }
+}
+if ($envKey -and (Test-PBravoTSecret 'DEEPSEEK_API_KEY')) {
+    Remove-ItemProperty -Path 'HKCU:\Environment' -Name 'DEEPSEEK_API_KEY' -ErrorAction SilentlyContinue
+    Ok 'variable de entorno DEEPSEEK_API_KEY eliminada (la heredaban todos los procesos)'
+}
 # --- 4. Perfiles de PowerShell
 $docs = [Environment]::GetFolderPath('MyDocuments')
 $hook = '. "$HOME\.claude\pbravot\pbravot-perfil.ps1"   # Metodo pBravoT'

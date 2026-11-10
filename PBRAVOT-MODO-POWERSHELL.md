@@ -50,7 +50,10 @@ Notas:
 | `verificar.ps1` | Verificación independiente del Director (typecheck, lint, test, build) |
 | `pbravot-perfil.ps1` | Funciones `claude-deep`, `claude-sonnet`, `claude-orig`, `Get-PBravoTProgramador` |
 
-Las API keys viven solo en variables de entorno de usuario (`DEEPSEEK_API_KEY`).
+Las API keys se guardan cifradas con DPAPI de Windows en `%LOCALAPPDATA%\pbravot\secrets\` (solo el
+mismo usuario en el mismo equipo puede leerlas). Se descifran solo al lanzar al Programador y
+solo viven en ese proceso; `claude-deep` las limpia al salir. Cambiar una key:
+`Set-PBravoTSecret DEEPSEEK_API_KEY`.
 Nunca se escriben en scripts, prompts, logs ni repos.
 
 ### Carpeta de trabajo `_dt`

@@ -54,8 +54,9 @@ powershell -ExecutionPolicy Bypass -File .\instalar-semilla.ps1
 El instalador:
 - Copia los protocolos a `~/.claude/` y los scripts del Modo PowerShell a `~/.claude/pbravot/`.
 - Retira archivos de versiones anteriores a `~/.claude/backups/`.
-- Pide la API key de DeepSeek y la guarda como variable de entorno de usuario
-  (`DEEPSEEK_API_KEY`). Nunca se escribe en archivos.
+- Pide la API key de DeepSeek y la guarda cifrada con DPAPI de Windows (solo tu usuario en tu
+  equipo puede leerla). Nunca queda en texto plano ni en variables de entorno globales.
+  Para cambiarla: `Set-PBravoTSecret DEEPSEEK_API_KEY`.
 - Engancha las funciones `claude-deep`, `claude-sonnet` y `claude-orig` en tus perfiles de
   PowerShell 5.1 y 7.
 - Fusiona en `~/.claude/settings.json` los permisos, plugins y ajustes de modelo de la metodología.
@@ -132,7 +133,7 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 - **El Programador nunca commitea** — el Director commitea tras verificar con evidencia propia.
 - **Sin tocar archivos fuera del contrato.**
 - **Toda feature nueva nace apagada** en `config/feature-flags.json`.
-- **Nada de secretos en archivos** — las API keys viven en variables de entorno de usuario.
+- **Nada de secretos en texto plano** — las API keys se guardan cifradas (DPAPI) y solo se descifran al lanzar al Programador.
 
 ---
 

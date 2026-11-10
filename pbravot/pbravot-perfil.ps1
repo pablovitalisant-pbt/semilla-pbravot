@@ -1,9 +1,63 @@
 # pbravot-perfil.ps1 - Funciones del Metodo pBravoT (Modo PowerShell).
 # Se carga desde $PROFILE (PowerShell 5.1 y 7) con:
 #   . "$HOME\.claude\pbravot\pbravot-perfil.ps1"
-# Las API keys NO viven en este archivo: se leen de la variable de entorno
-# de usuario DEEPSEEK_API_KEY (la crea instalar-semilla.ps1).
+#
+# Secretos (API keys): NUNCA en archivos de texto ni en variables de entorno globales.
+# Se guardan cifrados con DPAPI de Windows (solo este usuario en este equipo puede leerlos):
+#   %LOCALAPPDATA%\pbravot\secrets\<NOMBRE>.dpapi
+# Guardar o cambiar una key:  Set-PBravoTSecret DEEPSEEK_API_KEY
+# La key solo se descifra al lanzar al Programador y solo vive en ese proceso.
 
+function Get-PBravoTSecretPath {
+    param([Parameter(Mandatory = $true)][string]$Name)
+    Join-Path $env:LOCALAPPDATA "pbravot\secrets\$Name.dpapi"
+}
+
+function Test-PBravoTSecret {
+    param([Parameter(Mandatory = $true)][string]$Name)
+    Test-Path (Get-PBravoTSecretPath $Name)
+}
+
+# DPAPI via .NET (ProtectedData, alcance CurrentUser). No usa ConvertTo/From-SecureString:
+# esos cmdlets fallan en powershell.exe 5.1 lanzado desde PowerShell 7 (PSModulePath mezclado).
+function Initialize-PBravoTDpapi {
+    if (-not ('System.Security.Cryptography.ProtectedData' -as [type])) {
+        Add-Type -AssemblyName System.Security -ErrorAction SilentlyContinue
+    }
+}
+
+function Set-PBravoTSecret {
+    param([Parameter(Mandatory = $true)][string]$Name, [Security.SecureString]$Value)
+    if (-not $Value) { $Value = Read-Host "Valor para $Name" -AsSecureString }
+    if ($Value.Length -eq 0) { throw "Valor vacio para $Name" }
+    Initialize-PBravoTDpapi
+    $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Value)
+    try { $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }
+    $enc = [Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($plain), $null,
+        [Security.Cryptography.DataProtectionScope]::CurrentUser)
+    $p = Get-PBravoTSecretPath $Name
+    New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null
+    [IO.File]::WriteAllText($p, [Convert]::ToBase64String($enc))
+}
+
+function Get-PBravoTSecret {
+    param([Parameter(Mandatory = $true)][string]$Name)
+    $p = Get-PBravoTSecretPath $Name
+    if (-not (Test-Path $p)) { return $null }
+    Initialize-PBravoTDpapi
+    $dec = [Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String([IO.File]::ReadAllText($p).Trim()),
+        $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+    [Text.Encoding]::UTF8.GetString($dec)
+}
+
+# Convierte texto a SecureString sin depender de ConvertTo-SecureString
+function ConvertTo-PBravoTSecure {
+    param([Parameter(Mandatory = $true)][string]$Text)
+    $s = New-Object Security.SecureString
+    foreach ($c in $Text.ToCharArray()) { $s.AppendChar($c) }
+    $s.MakeReadOnly(); $s
+}
 function Get-PBravoTModelVars {
     @('ANTHROPIC_BASE_URL', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_MODEL',
       'ANTHROPIC_DEFAULT_OPUS_MODEL', 'ANTHROPIC_DEFAULT_SONNET_MODEL',
@@ -16,9 +70,8 @@ function Clear-PBravoTModelEnv {
 }
 
 function Set-PBravoTDeepEnv {
-    $key = $env:DEEPSEEK_API_KEY
-    if (-not $key) { $key = [Environment]::GetEnvironmentVariable('DEEPSEEK_API_KEY', 'User') }
-    if (-not $key) { throw 'Falta DEEPSEEK_API_KEY (variable de entorno de usuario). Ejecuta instalar-semilla.ps1.' }
+    $key = Get-PBravoTSecret 'DEEPSEEK_API_KEY'
+    if (-not $key) { throw 'Falta la key de DeepSeek. Guardala con: Set-PBravoTSecret DEEPSEEK_API_KEY' }
     Clear-PBravoTModelEnv
     $env:ANTHROPIC_BASE_URL = 'https://api.deepseek.com/anthropic'
     $env:ANTHROPIC_AUTH_TOKEN = $key
@@ -44,11 +97,12 @@ function Get-PBravoTProgramador {
     if (Test-DeepSeekPeak) { 'sonnet' } else { 'deep' }
 }
 
-# Programador DeepSeek, interactivo o con argumentos (ej: claude-deep -p "...")
+# Programador DeepSeek, interactivo o con argumentos (ej: claude-deep -p "...").
+# Al salir limpia las variables: la key no queda viva en esta terminal.
 function claude-deep {
     Set-PBravoTDeepEnv
     Write-Host '>>> pBravoT: Programador DeepSeek (deepseek-flash, effort low)' -ForegroundColor Cyan
-    claude @args
+    try { claude @args } finally { Clear-PBravoTModelEnv }
 }
 
 # Programador Anthropic para horario caro de DeepSeek

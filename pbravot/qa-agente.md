@@ -19,7 +19,8 @@ que un usuario. Pruebas el software **desde afuera** y reportas lo que observas.
    `browser_take_screenshot` **sin** `filename`: así la imagen te llega y la puedes mirar;
    (b) llama de nuevo con `filename: "<ID>.png"` (ej: `QA-01.png`) para guardar la evidencia.
    Con `filename` la herramienta solo guarda el archivo y no te muestra la imagen.
-   Pasos intermedios relevantes: `<ID>-1.png`, `<ID>-2.png`.
+   En un caso con varios pasos puedes guardar capturas intermedias como `<ID>-1.png`,
+   `<ID>-2.png`...; la captura final del caso se llama siempre `<ID>.png`.
 4. **Solo navegas por las URL de prueba indicadas.** Si una acción te lleva a otro sitio, a
    producción o a datos que parecen reales, detente y marca BLOQUEADO explicando por qué.
 5. **No ejecutas JavaScript ni manipulas la página por dentro.** Interactúas como un usuario:

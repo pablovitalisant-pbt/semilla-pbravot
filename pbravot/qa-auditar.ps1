@@ -32,9 +32,24 @@ foreach ($m in [regex]::Matches($inf, '(?m)^\|\s*\**(QA-[A-Za-z0-9_-]+)\**\s*\|[
 }
 foreach ($id in $casos.Keys) { if (-not $res.ContainsKey($id)) { $problemas.Add("falta el caso $id en el informe") } }
 
-# 3. Evidencia: cada caso PASA o FALLA debe tener su captura <ID>.png
+# 3. Evidencia: cada caso PASA/FALLA necesita una captura existente entre <ID>.png,
+#    <ID>-<sufijo>.png (numero o palabra) o los .png citados en la celda Evidencia.
+#    La revision visual se exige igual (paso 6).
+$filas = @{}; $colEv = -1
+foreach ($l in ($inf -split "`n")) {
+    $cs = $l.Split('|')
+    $i = [Array]::IndexOf(@($cs | ForEach-Object { $_.Trim() }), 'Evidencia')
+    if ($colEv -lt 0 -and $i -ge 0) { $colEv = $i }
+    $m = [regex]::Match($l, '^\|\s*\**(QA-[A-Za-z0-9_-]+)\**\s*\|[^|]*\|\s*\**\s*(PASA|FALLA|BLOQUEADO)')
+    if ($m.Success) { $filas[$m.Groups[1].Value] = $cs }
+}
 foreach ($id in $res.Keys) {
-    if ($res[$id] -ne 'BLOQUEADO' -and -not (Test-Path (Join-Path $Evidencia "$id.png"))) { $problemas.Add("sin captura $id.png para un caso $($res[$id])") }
+    if ($res[$id] -eq 'BLOQUEADO') { continue }
+    $cand = @("$id.png")
+    $cand += @(Get-ChildItem $Evidencia -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ('^' + [regex]::Escape($id) + '-[A-Za-z0-9_-]+\.png$') } | ForEach-Object { $_.Name })
+    $cs = $filas[$id]
+    if ($cs -and $colEv -ge 0 -and $colEv -lt $cs.Count) { $cand += @([regex]::Matches($cs[$colEv], '[A-Za-z0-9_.-]+\.png') | ForEach-Object { $_.Value }) }
+    if (@($cand | Where-Object { Test-Path (Join-Path $Evidencia $_) }).Count -eq 0) { $problemas.Add("sin captura $id.png, $id-<sufijo>.png ni .png citado en Evidencia para un caso $($res[$id])") }
 }
 
 # 4. Barrido y faltantes

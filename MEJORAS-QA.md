@@ -128,3 +128,16 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Evidencia: _dt-vida-digital/logs/hid*-*.txt, d4-base.*.txt, d4-head.*.txt.
 - Costo: 0 USD.
 - Correccion: PENDIENTE (opcional) — llevar el barrido de hidratacion a la semilla como herramienta (qa-hidratacion.ps1) para proyectos Next.js: entorno de pruebas con TZ desfasada + Playwright por rol, capturando console y pageerror.
+### 2026-11-11 — COSTO — Vida Digital / Fase E bug-d3 y release — INVALIDO porque un caso de varios pasos no tiene captura con el nombre exacto <ID>.png
+- Que paso: QA-D3-05 (dos roles, cuatro pantallas) tenia QA-D3-05-1..4.png pero no QA-D3-05.png; la auditoria marco INVALIDO con todos los casos en PASA. Paso 2 veces (bug-d3 intento1 y release-20261111 intento1).
+- Evidencia: logs/qa-bug-d3.intento1.done, logs/qa-release-20261111.intento1.done (problema=sin captura QA-D3-05.png para un caso PASA).
+- Causa: verificada — qa-auditar.ps1 exige <ID>.png exacto; el agente numera las capturas de los casos con varios pasos.
+- Costo: 2 corridas completas repetidas (0.61 + 1.28 USD).
+- Correccion: qa-auditar.ps1 acepta <ID>.png, <ID>-<sufijo>.png o cualquier .png citado en la celda Evidencia del caso, siempre que haya sido visto; qa-agente.md: la captura final se llama <ID>.png (MQ-S4). Verificado en real: re-auditar release-20261111 (ambos intentos) da PASA sin problemas.
+
+### 2026-11-11 — COSTO — Vida Digital / humo prod -ConIA — 156 pendientes, uno por cada imagen 404 de Cloudinary
+- Que paso: la pasada con IA de admin registro 156 pendientes "Failed to load resource ... 404 (/dxkidwxjl/image/upload/productos/<codigo>.jpg)", todos el mismo problema de datos (productos sin imagen).
+- Evidencia: vida-digital-api/QA-REGISTRO.md, bloque 2026-11-11 16:00 (cerrados como BACKLOG D11).
+- Causa: verificada — la regla de agrupado (MQ-S1) conserva el recurso en la clave para "Failed to load resource" (para no mezclar APIs distintas), asi que cada imagen es un pendiente.
+- Costo: ruido en QA-REGISTRO y cierre manual masivo.
+- Correccion: PENDIENTE — qa-registrar agrupa los "Failed to load resource" con el mismo status y el mismo host+carpeta (todo menos el ultimo segmento) cuando son recursos estaticos (.jpg/.png/.webp/.svg/.css/.js) en un solo pendiente "(N recursos: a, b, c +N)"; las rutas /api/ siguen una por una.

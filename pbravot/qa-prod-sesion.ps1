@@ -46,37 +46,87 @@ New-Item -ItemType Directory -Path $tmp | Out-Null
 $js = Join-Path $tmp 'sesion.js'
 @'
 const { chromium } = require(process.argv[2]);
-const fs = require('fs');
+const fs = require('fs'); const os = require('os'); const path = require('path');
 (async () => {
-  const [ , , core, channel, perfil, url, rol, importar, hostP ] = process.argv;
+  const [ , , core, channel, perfil, url, rol, importar, hostP, sesion ] = process.argv;
+  // Con sesionUrl (ej. /api/auth/session de next-auth) se pregunta a la app si hay usuario.
+  const logueado = async (pg) => {
+    if (sesion && sesion !== '-') { try { const r = await pg.context().request.get(sesion); const j = await r.json(); const sc = r.headersArray().filter(h => h.name.toLowerCase() === 'set-cookie').map(h => h.value.split(';')[0].split('=')[0] + (/max-age=0|expires=thu, 01 jan 1970/i.test(h.value) ? '(BORRADA)' : (/expires=/i.test(h.value) ? '(con vencimiento)' : '(SIN vencimiento)'))); console.log('  diag: /api/auth/session -> usuario=' + !!(j && j.user) + ' set-cookie=[' + sc.join(', ') + ']'); await fijar(pg.context()); return !!(j && j.user); } catch (e) { console.log('  diag: error ' + e.message); return false; } }
+    await pg.goto(url); return new URL(pg.url()).pathname !== new URL(url).pathname;
+  };
+  const delHost = (c) => (c.domain || '').replace(/^\./, '').endsWith(hostP);
+  // next-auth v4 reemite la cookie de sesion SIN vencimiento en cada consulta de sesion: se le vuelve a poner 30 dias
+  // para que sobreviva al cerrar el navegador (el servidor igual valida el vencimiento dentro del token).
+  const fijar = async (ctx) => { const e = Math.floor(Date.now() / 1000) + 30 * 24 * 3600; const s = (await ctx.cookies()).filter(c => delHost(c) && !(c.expires > 0)).map(c => ({ ...c, expires: e })); if (s.length) await ctx.addCookies(s); };
+  // El perfil de QA se usa SOLO en modo headless (como corre el humo): Chrome cifra distinto las cookies con
+  // ventana y sin ventana, y mezclar ambos modos en un mismo perfil las pierde.
   const auto = importar && importar !== '-';
-  const ctx = await chromium.launchPersistentContext(perfil, { channel, headless: !!auto });
+  let ck = [];
   if (auto) {
-    const s = JSON.parse(fs.readFileSync(importar, 'utf8'));
-    await ctx.addCookies((s.cookies || []).filter(c => (c.domain || '').replace(/^\./, '').endsWith(hostP)));
+    ck = (JSON.parse(fs.readFileSync(importar, 'utf8')).cookies || []).filter(delHost);
   } else {
-    const p = ctx.pages()[0] || await ctx.newPage();
+    const c0 = await chromium.launchPersistentContext(perfil, { channel, headless: true });
+    const ya = await logueado(c0.pages()[0] || await c0.newPage());
+    await c0.close();
+    if (ya) { console.log('Ya hay sesion iniciada en el navegador de QA para este rol (se verifica igual que se conserve).'); }
+    if (!ya) {
+    // Login con ventana en un perfil temporal desechable
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pbravot-login-'));
+    const cl = await chromium.launchPersistentContext(tmp, { channel, headless: false });
+    const p = cl.pages()[0] || await cl.newPage();
     await p.goto(url);
-    if (new URL(p.url()).pathname !== new URL(url).pathname) {
-      console.log('Ya hay sesion iniciada en el navegador de QA para este rol (' + p.url() + ').');
-    } else {
-      console.log('Inicia sesion en la ventana con una cuenta del rol: ' + rol);
-      console.log('Cuando veas la app ya dentro, vuelve aqui y presiona Enter.');
-      await new Promise(r => process.stdin.once('data', r));
+    console.log('Inicia sesion en la ventana con una cuenta del rol: ' + rol);
+    console.log('Cuando veas la app ya dentro, vuelve aqui y presiona Enter.');
+    await new Promise(r => process.stdin.once('data', r));
+    ck = (await cl.cookies()).filter(delHost);
+    await cl.close();
+    try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { }
     }
   }
-  const p2 = ctx.pages()[0] || await ctx.newPage();
-  await p2.goto(url);
-  const dentro = new URL(p2.url()).pathname !== new URL(url).pathname;
-  console.log('dentro=' + dentro + ' url=' + p2.url());
-  await ctx.close();
-  process.exit(dentro ? 0 : 3);
+  // Cookies sin vencimiento (de sesion) se pierden al cerrar: se guardan con 30 dias (el servidor igual
+  // valida el vencimiento que va dentro del token).
+  const exp30 = Math.floor(Date.now() / 1000) + 30 * 24 * 3600;
+  ck = ck.map(c => (c.expires > 0 ? c : { ...c, expires: exp30 }));
+  const c2 = await chromium.launchPersistentContext(perfil, { channel, headless: true });
+  if (ck.length) await c2.addCookies(ck);
+  const dentro = await logueado(c2.pages()[0] || await c2.newPage());
+  console.log('dentro=' + dentro + ' (verificado en modo headless, como corre el humo; cookies del dominio: ' + ck.length + ')');
+  await c2.close();
+  // Prueba de persistencia: se reabre el perfil (como hara el humo) y se vuelve a comprobar
+  const c3 = await chromium.launchPersistentContext(perfil, { channel, headless: true });
+  const lista = (await c3.cookies()).filter(delHost).map(c => c.name + '=' + (c.expires > 0 ? new Date(c.expires * 1000).toISOString().slice(0, 10) : 'SIN-VENCIMIENTO')).join(', ');
+  const persiste = await logueado(c3.pages()[0] || await c3.newPage());
+  await c3.close();
+  console.log('persiste_al_reabrir=' + persiste + ' | cookies: ' + (lista || '(ninguna)'));
+  // Cuarta comprobacion, igual a la del humo (qa-prod-renovar.js) en un proceso nuevo
+  const c4 = await chromium.launchPersistentContext(perfil, { channel, headless: true });
+  const r4 = await c4.request.get(sesion, { headers: { 'cache-control': 'no-cache' } }); const j4 = await r4.json().catch(() => ({}));
+  console.log('como_el_humo=' + !!(j4 && j4.user) + ' | cookies: ' + (await c4.cookies()).filter(delHost).map(c => c.name).join(', '));
+  // Copia de la sesion para el humo: Chrome cifra las cookies amarradas al proceso que las guardo, y el humo lo lanza
+  // otro proceso (el Director). qa-prod.ps1 la inyecta desde este archivo cifrado con DPAPI (solo este usuario).
+  const todas = (await c4.cookies()).filter(delHost).map(c => (c.expires > 0 ? c : { ...c, expires: Math.floor(Date.now() / 1000) + 30 * 24 * 3600 }));
+  console.log('COOKIES_B64=' + Buffer.from(JSON.stringify(todas)).toString('base64'));
+  await c4.close();
+  process.exit(dentro && persiste ? 0 : 3);
 })().catch(e => { console.error(e.message); process.exit(1); });
 '@ | Set-Content -Path $js -Encoding ASCII
 try {
     $imp = '-'
     if ($Importar) { $imp = Join-Path $tmp 'importar.json'; Copy-Item $Importar $imp }
-    & node $js $core $browser $perfil ($base + $Ruta) $Rol $imp $hostP
+    $su = '-'; if ($cfg.humoProd.sesionUrl) { $su = if (([string]$cfg.humoProd.sesionUrl).StartsWith('http')) { [string]$cfg.humoProd.sesionUrl } else { $base + $cfg.humoProd.sesionUrl } }
+    $salida = @(& node $js $core $browser $perfil ($base + $Ruta) $Rol $imp $hostP $su)
+    $rc = $LASTEXITCODE
+    $b64 = ($salida | Where-Object { $_ -like 'COOKIES_B64=*' } | Select-Object -Last 1)
+    $salida | Where-Object { $_ -notlike 'COOKIES_B64=*' }
+    if ($b64) {
+        . (Join-Path $PSScriptRoot 'pbravot-perfil.ps1'); Initialize-PBravoTDpapi
+        $nombre = 'PBRAVOT_QA_SESION_' + (($hostP + '_' + $Rol) -replace '[^A-Za-z0-9]', '_').ToUpper()
+        $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64.Substring(12)))
+        $enc = [Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($json), $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+        $p = Get-PBravoTSecretPath $nombre; New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null
+        [IO.File]::WriteAllText($p, [Convert]::ToBase64String($enc))
+        "sesion guardada (cifrada con DPAPI) para el humo: $p"
+    }
     $rc = $LASTEXITCODE
     if ($rc -eq 0) {
         $apps = @(); if (Test-Path $marca) { $apps = @(Get-Content $marca) }

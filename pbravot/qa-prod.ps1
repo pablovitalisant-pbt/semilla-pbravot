@@ -288,7 +288,8 @@ foreach ($rol in $roles) {
     $tag = ($rol -replace '[^A-Za-z0-9]', '').ToLower()
     $perfil = Join-Path $env:LOCALAPPDATA ('pbravot\navegador-qa\' + (($rol -replace '[^A-Za-z0-9]', '_').ToLower()))
     $marca = Join-Path $perfil 'pbravot-apps.txt'
-    if (-not ((Test-Path $marca) -and (@(Get-Content $marca) -contains $prodHost))) {
+    $secRol = 'PBRAVOT_QA_SESION_' + (($prodHost + '_' + $rol) -replace '[^A-Za-z0-9]', '_').ToUpper()
+    if (-not (((Test-Path $marca) -and (@(Get-Content $marca) -contains $prodHost)) -or (Test-PBravoTSecret $secRol))) {
         $resultados += [pscustomobject]@{ tag = $tag; veredicto = 'BLOQUEADO'; motivo = "el navegador de QA del rol '$rol' no tiene sesion en esta app: Pablo corre qa-prod-sesion.ps1 -Repo `"$Repo`" -Rol $rol (una vez)"; costo = 0 }
         continue
     }
@@ -297,7 +298,23 @@ foreach ($rol in $roles) {
         $su = if (([string]$h.sesionUrl).StartsWith('http')) { [string]$h.sesionUrl } else { $prodUrl + $h.sesionUrl }
         $campo = if ($h.rolCampo) { [string]$h.rolCampo } else { '-' }
         $prevE = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-        $sj = (& node (Join-Path $PSScriptRoot 'qa-prod-renovar.js') $pwCore $canal $perfil $su $campo $rol 2>$null | Select-Object -Last 1)
+        # Sesion guardada por qa-prod-sesion.ps1 (DPAPI): se inyecta y se guarda renovada. Asi no depende de que este
+        # proceso pueda descifrar las cookies que Chrome guardo en el proceso de Pablo.
+        $secNombre = 'PBRAVOT_QA_SESION_' + (($prodHost + '_' + $rol) -replace '[^A-Za-z0-9]', '_').ToUpper()
+        $ckTmp = '-'
+        $secJson = Get-PBravoTSecret $secNombre
+        if ($secJson) { $ckTmp = Join-Path $env:TEMP ("pbravot-ck-" + [guid]::NewGuid().ToString('N') + '.json'); [IO.File]::WriteAllText($ckTmp, $secJson, $utf8) }
+        try {
+            $sj = (& node (Join-Path $PSScriptRoot 'qa-prod-renovar.js') $pwCore $canal $perfil $su $campo $rol $ckTmp 2>$null | Select-Object -Last 1)
+            if ($ckTmp -ne '-' -and (Test-Path $ckTmp)) {
+                $nuevo = [IO.File]::ReadAllText($ckTmp)
+                if ($nuevo -and $nuevo -ne $secJson) {
+                    Initialize-PBravoTDpapi
+                    $enc = [Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($nuevo), $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+                    [IO.File]::WriteAllText((Get-PBravoTSecretPath $secNombre), [Convert]::ToBase64String($enc))
+                }
+            }
+        } finally { if ($ckTmp -ne '-') { Remove-Item $ckTmp -Force -ErrorAction SilentlyContinue } }
         $ErrorActionPreference = $prevE
         $s = $null; try { $s = $sj | ConvertFrom-Json } catch { }
         if (-not $s -or -not $s.ok) {

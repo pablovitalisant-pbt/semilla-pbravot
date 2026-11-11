@@ -21,7 +21,7 @@ $backup = Join-Path $dest "backups\semilla-$stamp"
 
 $md = @('CLAUDE.md', 'PBRAVOT-MODO-POWERSHELL.md', 'PBRAVOT-DEBUGGING.md',
         'PBRAVOT-PUNTOS-REVISION.md', 'PBRAVOT-FASE-B.md', 'PBRAVOT-SESION-0.md', 'PBRAVOT-QA.md')
-$ps = @('deep.ps1', 'verificar.ps1', 'qa.ps1', 'qa-ciclo.ps1', 'qa-entorno.ps1', 'qa-auditar.ps1', 'qa-cobertura.ps1', 'qa-registrar.ps1', 'qa-continuar.ps1','qa-prod.ps1','qa-prod-sesion.ps1','qa-prod-guardia.ps1','qa-prod-solo-lectura.js','qa-prod-agente.md','qa-prod-renovar.js', 'qa-prod-mecanico.js', 'qa-agente.md', 'pbravot-perfil.ps1', 'settings-pbravot.json')
+$ps = @('deep.ps1', 'verificar.ps1', 'qa.ps1', 'qa-ciclo.ps1', 'qa-entorno.ps1', 'qa-auditar.ps1', 'qa-cobertura.ps1', 'qa-registrar.ps1', 'qa-continuar.ps1','qa-env-prueba.ps1','qa-prod.ps1','qa-prod-sesion.ps1','qa-prod-guardia.ps1','qa-prod-solo-lectura.js','qa-prod-agente.md','qa-prod-renovar.js', 'qa-prod-mecanico.js', 'qa-agente.md', 'pbravot-perfil.ps1', 'settings-pbravot.json')
 $legacy = @('PBT-IA-AUTO.md', 'PBT-IA-AUTO.md.bak', 'PBT-IA-DEBUGGING.md', 'PBT-IA-PUNTOS-REVISION.md',
             'FASE-B-REFORMULADA.md', 'SESION-0-ACTUALIZACIONES-DEBUGGING.md')
 

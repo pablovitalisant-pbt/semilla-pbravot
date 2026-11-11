@@ -32,6 +32,12 @@ if ($Detach) {
 $Scripts = @($Scripts | ForEach-Object { $_ -split ',' } | Where-Object { $_ -ne '' })
 Set-Location $Repo
 $env:CI = 'true'
+# Test y build NUNCA contra la base de produccion: aplica el entorno de prueba del repo.
+. (Join-Path $PSScriptRoot 'qa-env-prueba.ps1')
+try { $envResumen = Set-PBravoTEnvPrueba -Repo $Repo }
+catch { $envResumen = "env_prueba=ERROR $($_.Exception.Message)" }
+$envResumen | Add-Content $log
+if ($envResumen -like 'env_prueba=ERROR*') { 'FIN' | Add-Content $log; exit 1 }
 $pkg = Get-Content (Join-Path $Repo 'package.json') -Raw | ConvertFrom-Json
 $disponibles = @()
 if ($pkg.scripts) { $disponibles = $pkg.scripts.PSObject.Properties.Name }

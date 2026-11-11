@@ -48,6 +48,7 @@ Notas:
 |---------|----------|
 | `deep.ps1` | Ejecuta al Programador en modo headless sobre un repo |
 | `verificar.ps1` | Verificación independiente del Director (typecheck, lint, test, build) |
+| `qa-env-prueba.ps1` | `Set-PBravoTEnvPrueba`: aplica `envDesde` + guardas de `.pbravot/qa-entorno.json` (DATABASE_URL de pruebas). Lo usan `verificar.ps1` y `deep.ps1` (BCD/DEBUG): tests y build nunca contra producción |
 | `qa-entorno.ps1` | Fase E: levanta / detiene la app de pruebas con guardas anti-producción |
 | `qa-ciclo.ps1` | Fase E en un comando: entorno, encargo, agente, re-prueba, registro y apagado |
 | `qa.ps1` | Una corrida del agente de QA (la usa `qa-ciclo.ps1`) |

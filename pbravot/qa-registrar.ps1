@@ -63,15 +63,34 @@ foreach ($m in [regex]::Matches((Get-Seccion 'Hallazgos de exploraci'), '(?m)^-\
     if ($sev -eq 'ninguna') { continue }
     $items += [pscustomobject]@{ sev = $sev; tipo = 'HALLAZGO'; texto = (Limpia ($m.Groups[1].Value + ' - ' + $m.Groups[3].Value)) }
 }
-# Errores de consola (bloque agregado por la auditoria)
+# Errores de consola (bloque agregado por la auditoria). Se agrupan por mensaje: un pendiente
+# por error, con todas las pantallas donde aparece. La ruta final "(/...)" se separa del mensaje
+# salvo en "Failed to load resource", donde la ruta ES el recurso que fallo.
 $ic = $inf.IndexOf('## Errores de consola')
 if ($ic -ge 0) {
+    $rank = @{ baja = 1; media = 2; alta = 3; critica = 4 }
+    $grupos = [ordered]@{}
     foreach ($l in ($inf.Substring($ic) -split "`n")) {
         if ($l -notmatch '^-\s+(.+)$') { continue }
         # Sin el numero de linea/columna final, para que el mismo error cuente una sola vez
         $e = (Limpia $Matches[1]) -replace '\s+\d+(:\d+)*$', '' -replace '\?[^)\s]*\)', ')'
+        $pantalla = ''
+        if ($e -notmatch '^Failed to load resource') {
+            $rm = [regex]::Match($e, '\s+\((/[^)]*)\)$')
+            if ($rm.Success) { $pantalla = $rm.Groups[1].Value; $e = $e.Substring(0, $rm.Index).Trim() }
+        }
         $sev = if ($e -match 'status of 5\d\d') { $SevFalla } elseif ($e -match 'status of 404') { 'media' } elseif ($e -match 'status of 40[13]') { 'baja' } else { 'media' }
-        $items += [pscustomobject]@{ sev = $sev; tipo = 'CONSOLA'; texto = $e }
+        if (-not $grupos.Contains($e)) { $grupos[$e] = @{ sev = $sev; pantallas = New-Object Collections.ArrayList } }
+        $g = $grupos[$e]
+        if ($rank[$sev] -gt $rank[$g.sev]) { $g.sev = $sev }
+        if ($pantalla -and -not ($g.pantallas -contains $pantalla)) { [void]$g.pantallas.Add($pantalla) }
+    }
+    foreach ($msg in $grupos.Keys) {
+        $g = $grupos[$msg]
+        $texto = $msg
+        if ($g.pantallas.Count -eq 1) { $texto = "$msg ($($g.pantallas[0]))" }
+        elseif ($g.pantallas.Count -gt 1) { $texto = "$msg (en $($g.pantallas.Count) pantallas: $($g.pantallas -join ', '))" }
+        $items += [pscustomobject]@{ sev = $g.sev; tipo = 'CONSOLA'; texto = $texto; clave = "CONSOLA: $msg" }
     }
 }
 
@@ -82,12 +101,16 @@ $nuevos = @()
 $n = 0
 $vistos = @{}
 foreach ($it in $items) {
-    $clave = "$($it.tipo): $($it.texto)"
+    $texto = "$($it.tipo): $($it.texto)"
+    # CONSOLA se deduplica por mensaje (sin la lista de pantallas); el resto, por texto completo.
+    $clave = if ($it.clave) { $it.clave } else { $texto }
     if ($vistos.ContainsKey($clave)) { continue }
     $vistos[$clave] = $true
-    if ($previo -match ('(?m)^- \[ \] [^\n]*' + [regex]::Escape($clave))) { continue }
+    $dup = '(?m)^- \[ \] [^\n]*' + [regex]::Escape($clave)
+    if ($it.clave) { $dup += '(?= \(|$)' }
+    if ($previo -match $dup) { continue }
     $n++
-    $nuevos += "- [ ] P-$stamp-$n ($($it.sev)) $clave"
+    $nuevos += "- [ ] P-$stamp-$n ($($it.sev)) $texto"
 }
 
 if (-not $previo) {

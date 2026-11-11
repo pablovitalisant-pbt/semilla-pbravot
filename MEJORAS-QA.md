@@ -47,7 +47,7 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Evidencia: vida-digital-api/QA-REGISTRO.md, pendientes P-20261111-1108-*.
 - Causa: verificada — qa-registrar.ps1 registra cada (mensaje, pantalla) por separado.
 - Costo: ruido; cerrar pendientes uno por uno.
-- Corrección: PENDIENTE — agrupar errores de consola iguales en un solo pendiente con la lista de pantallas.
+- Corrección: qa-registrar.ps1 agrupa por mensaje: un pendiente "CONSOLA: <msg> (en N pantallas: ...)" y no duplica uno abierto (MQ-S1, commit "fix(qa): MQ-S1"; pruebas en pbravot/pruebas/probar-qa-registrar.ps1).
 
 ### 2026-11-11 — ACIERTO — Vida Digital / humo-4roles — bodeguero entra a /catalogo/admin
 - Qué pasó: la revisión mecánica (sin IA, 0 USD) detectó que el rol bodeguero ve la pantalla de catálogos de admin.
@@ -67,3 +67,30 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Causa: verificada — Playwright MCP solo acepta subir archivos de su carpeta de trabajo (la evidencia de la corrida), que qa.ps1 borra y recrea en cada corrida.
 - Costo: una corrida del agente sin resultado.
 - Corrección: archivos en <DtDir>\qa\archivos\, qa.ps1 los copia a la evidencia y le pasa las rutas al agente (PBRAVOT-QA.md sección 4).
+### 2026-11-11 — FRIC — Vida Digital / debugging D1 — la base de pruebas estaba vacia y ninguna guarda lo detecto
+- Que paso: la rama Neon de pruebas respondia pero tenia 0 tablas (prod 143). qa-entorno.ps1 solo valida host distinto; el fallo habria aparecido tarde, en qa-preparar ("relation usuarios does not exist") o como BLOQUEADO del agente.
+- Evidencia: _dt-vida-digital/db-check.mjs (salida: esquemas null); reset de la rama development desde production el 2026-11-11 ~11:50.
+- Causa: verificada — las guardas no comprueban que la base de pruebas tenga el esquema esperado.
+- Costo: un gate humano (login en Neon) y ~20 min.
+- Correccion: PENDIENTE — qa-entorno.ps1: chequeo previo opcional squemaMinimo en qa-entorno.json (lista de tablas que deben existir) con mensaje claro "base de pruebas vacia: resetear rama desde el padre".
+
+### 2026-11-11 — ESC — Vida Digital / debugging D1 — verificar.ps1 / npm test pueden escribir en la base de produccion
+- Que paso: un test preexistente (__tests__/catalogo-precio-override.test.ts) usa sql real; next/jest carga .env y DATABASE_URL es produccion. El Programador corrio jest completo en Fase D y escribio/borro filas en produccion (sin residuos, verificado).
+- Evidencia: logs/bug-d1-1.md (informe del Programador); _dt-vida-digital/db-check3.mjs (solo lectura).
+- Causa: verificada — ni verificar.ps1 ni el prompt del Programador fuerzan DATABASE_URL de pruebas al correr tests; la regla "los tests nunca tocan produccion" depende de la memoria.
+- Costo: riesgo de corromper datos reales; 0 USD.
+- Correccion: qa-env-prueba.ps1 (Set-PBravoTEnvPrueba: envDesde + guardas de qa-entorno.json), usado por verificar.ps1 y deep.ps1 en BCD/DEBUG; guarda rota = no corre nada (MQ-S1, commit "fix(qa): MQ-S1"; pruebas en pbravot/pruebas/probar-env-prueba.ps1). Bug de la app: D6 en vida-digital-api.
+
+### 2026-11-11 — FRIC — Vida Digital / Fase E bug-d1 — las cuentas sinteticas no pueden iniciar sesion (BLOQUEADO x2)
+- Que paso: qa-ciclo dio BLOQUEADO en las 2 corridas: "Credenciales invalidas o usuario inactivo" (401 en /api/auth/callback/credentials) con las cuentas recien creadas.
+- Evidencia: _dt-vida-digital/qa/bug-d1/evidencia/console-*.log y page-*.yml; lib/utils.ts formatRut.
+- Causa: verificada — el campo RUT del login aplica formatRut (borra todo lo que no es digito o K); "qa-bodeguero" llega vacio. La plantilla de qa-preparar usa ids tipo qa-<rol> sin mirar el formato del login.
+- Costo: 2 corridas del agente (~3 min, costo en logs/qa-bug-d1.done) + un pendiente falso registrado (P-20261111-1153-1, descartado).
+- Correccion: proyecto — qa-preparar.mjs con RUTs sinteticos 99.999.99x-x y qa-datos.md (commit del slice D1). Semilla PENDIENTE: PBRAVOT-QA.md seccion 1 / PBRAVOT-SESION-0.md: "el identificador de las cuentas sinteticas debe pasar la validacion/formato del login de la app; probar un login con cada cuenta al crear preparar". Y qa-ciclo: si el veredicto es BLOQUEADO por login, no reintentar igual (gasta otra corrida sin cambio posible).
+
+### 2026-11-11 — FRIC — semilla / qa-entorno.ps1 — levantar.ps1 deja la URL de la base de pruebas con contrasena en texto plano
+- Que paso: _dt-vida-digital/qa/entorno/levantar.ps1 contiene $env:DATABASE_URL = 'postgresql://...:<password>@...'.
+- Evidencia: lectura del archivo durante el diagnostico de bug-d1.
+- Causa: verificada — qa-entorno.ps1 genera el script hijo con los valores resueltos.
+- Costo: secreto (de la base de pruebas, no produccion) fuera de .env; contradice "nunca se escriben en scripts, prompts, logs".
+- Correccion: PENDIENTE — pasar las variables al proceso hijo por entorno (Start-Process hereda) o leerlas en el hijo desde .env + envDesde, y borrar levantar.ps1 al detener.

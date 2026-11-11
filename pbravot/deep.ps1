@@ -81,6 +81,20 @@ $OutputEncoding = $utf8
 [Console]::OutputEncoding = $utf8
 $ErrorActionPreference = 'Continue'
 Set-Location $Repo
+# BCD y DEBUG editan y corren tests/build: el Programador hereda el entorno de prueba, nunca
+# el de produccion. En Fase A (solo lectura) no se toca nada.
+$envPrueba = 'env_prueba=no_aplica'
+if ($Fase -ne 'A') {
+    . (Join-Path $PSScriptRoot 'qa-env-prueba.ps1')
+    try { $envPrueba = Set-PBravoTEnvPrueba -Repo $Repo }
+    catch {
+        [IO.File]::WriteAllText($done, (@(
+            'exit=1', "programador=$Programador", "fase=$Fase",
+            "error=env_prueba $($_.Exception.Message)"
+        ) -join "`r`n"), $utf8)
+        exit 1
+    }
+}
 $inicio = Get-Date
 $raw = ($prompt | & claude @cliArgs 2> $err | Out-String)
 $code = $LASTEXITCODE
@@ -101,6 +115,7 @@ $estado = @(
     "model=$model",
     "effort=$effort",
     "fase=$Fase",
+    $envPrueba,
     "inicio=$($inicio.ToString('s'))",
     "fin=$($fin.ToString('s'))",
     "segundos=$([int]($fin - $inicio).TotalSeconds)",

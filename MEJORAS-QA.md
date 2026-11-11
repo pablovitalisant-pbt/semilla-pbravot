@@ -60,4 +60,10 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Evidencia: app-arjun-v2/_dt/logs/qa-animacion-identificar.md y qa-ciclo-animacion-identificar.log (11:32).
 - Causa: verificada — qa.ps1 no distingue fallas de autenticación del agente de un informe inválido.
 - Costo: un reintento inútil; el Director tuvo que verificar con un script propio de Playwright.
-- Corrección: PENDIENTE — detectar el error de autenticación en qa.ps1, veredicto BLOQUEADO con "inicia sesión en Claude Code (claude /login)", sin reintento.
+- Corrección: qa.ps1 detecta el error de autenticación → BLOQUEADO, causa=autenticacion, mensaje "claude /login"; qa-ciclo no reintenta.
+### 2026-11-11 — FRIC — Arjun / qa-ciclo animacion-identificar-2 — el agente no podía subir archivos
+- Qué pasó: un caso pedía subir una foto; el navegador de QA rechazó la ruta y el caso quedó BLOQUEADO.
+- Evidencia: app-arjun-v2/_dt/logs/qa-animacion-identificar-2.md (QA-01).
+- Causa: verificada — Playwright MCP solo acepta subir archivos de su carpeta de trabajo (la evidencia de la corrida), que qa.ps1 borra y recrea en cada corrida.
+- Costo: una corrida del agente sin resultado.
+- Corrección: archivos en <DtDir>\qa\archivos\, qa.ps1 los copia a la evidencia y le pasa las rutas al agente (PBRAVOT-QA.md sección 4).

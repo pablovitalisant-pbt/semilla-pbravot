@@ -150,7 +150,8 @@ try {
     $kv = Correr $Name; $corridas += $Name
     $mdN = Join-Path $logDir "qa-$Name.md"
 
-    if ($kv['veredicto_final'] -in 'BLOQUEADO', 'INVALIDO' -or (ServidorCaido $mdN)) {
+    if ($kv['causa'] -eq 'autenticacion') { Log 'agente sin sesion de Claude Code: claude /login (no se reintenta)' | Out-Null }
+    elseif ($kv['veredicto_final'] -in 'BLOQUEADO', 'INVALIDO' -or (ServidorCaido $mdN)) {
         if (ServidorCaido $mdN) { Log 'servidor de pruebas caido: se levanta de nuevo' | Out-Null; [void](Levantar); [IO.File]::WriteAllText($enc, (Cabecera) + (Cuerpo), $utf8) }
         Log "repitiendo una vez por $($kv['veredicto_final'])" | Out-Null
         $kv = Correr $Name

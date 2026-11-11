@@ -151,6 +151,8 @@ Archivos fijos del proyecto (se escriben una vez, en Sesion 0 o en el primer sli
 
 Uso manual (solo para depurar el tooling): `qa-entorno.ps1 -Accion levantar`, `qa.ps1`, `qa-entorno.ps1 -Accion detener`.
 
+**Archivos para subir** (fotos, PDFs, planillas que un caso pide cargar): se dejan en `<DtDir>\qa\archivos\`. `qa.ps1` los copia a la carpeta de evidencia de cada corrida (el navegador de QA solo acepta subir archivos de ahi) y le pasa al agente la lista de rutas. En el caso se nombra solo el archivo (ej. `foto-prueba.jpg`).
+
 ### Lo que `qa.ps1` hace solo (cada corrida del agente)
 1. **Valida el encargo antes de gastar nada:** la URL debe ser local (`localhost`, `127.0.0.1`,
    `*.localhost`, `*.test`) o un `preview` declarado, y nunca un dominio de `produccion`; cada

@@ -50,7 +50,7 @@ function Stop-Rechazo([string]$motivo) {
 $cfg = $null
 $cfgPath = Join-Path $Repo '.pbravot\qa-entorno.json'
 if (Test-Path $cfgPath) { $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json }
-$textoEnc = [IO.File]::ReadAllText($encargo, [Text.Encoding]::UTF8)
+$textoEnc = [IO.File]::ReadAllText($encargo, [Text.Encoding]::UTF8) + $notaArch
 $mu = [regex]::Match($textoEnc, 'URL de pruebas:\s*(https?://[^\s)]+)')
 if (-not $mu.Success) { Stop-Rechazo 'el encargo no declara "URL de pruebas: http..."' }
 $hostQa = ([Uri]$mu.Groups[1].Value).Host.ToLower()
@@ -78,6 +78,15 @@ if ($Detach) {
 
 if (Test-Path $evid) { Remove-Item $evid -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $evid | Out-Null
+# Archivos que los casos pueden pedir subir (<DtDir>\qa\archivos): el navegador de QA solo acepta
+# subir archivos de su carpeta de evidencia, por eso se copian ahi.
+$notaArch = ''
+$archDir = Join-Path $qaDir 'archivos'
+if (Test-Path $archDir) {
+    Copy-Item $archDir (Join-Path $evid 'archivos') -Recurse -Force
+    $lista = @(Get-ChildItem (Join-Path $evid 'archivos') -File -Recurse | ForEach-Object { '- ' + $_.FullName })
+    if ($lista.Count) { $notaArch = "`n`n## Archivos para subir`nCuando un caso pida subir un archivo, usa SOLO estas rutas (la herramienta de subida solo acepta archivos de tu carpeta de evidencia):`n" + ($lista -join "`n") + "`n" }
+}
 
 . (Join-Path $PSScriptRoot 'pbravot-perfil.ps1')
 if ($Programador -eq 'deep') { Set-PBravoTDeepEnv; $model = 'deepseek-flash' }
@@ -103,7 +112,7 @@ $cliArgs = @('-p', '--output-format', 'json', '--model', $model, '--effort', $Ef
     '--disallowedTools', 'mcp__qa__browser_evaluate,mcp__qa__browser_run_code,mcp__qa__browser_run_code_unsafe,mcp__qa__browser_network_requests,mcp__qa__browser_install')
 
 $protocolo = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'qa-agente.md'), [Text.Encoding]::UTF8)
-$prompt = $protocolo + "`n`n---`n`n# Encargo de esta corrida`n`n" + [IO.File]::ReadAllText($encargo, [Text.Encoding]::UTF8)
+$prompt = $protocolo + "`n`n---`n`n# Encargo de esta corrida`n`n" + [IO.File]::ReadAllText($encargo, [Text.Encoding]::UTF8) + $notaArch
 
 $commit = ''
 try { $commit = (git -C $Repo rev-parse --short HEAD 2>$null) } catch { }
@@ -117,6 +126,14 @@ $raw = ($prompt | & claude @cliArgs 2> $err | Out-String)
 $code = $LASTEXITCODE
 $fin = Get-Date
 [IO.File]::WriteAllText($out, $raw, $utf8)
+# Sesion de Claude Code vencida o invalida: no es un informe INVALIDO, es BLOQUEADO con causa clara.
+$errTxt = if (Test-Path $err) { [IO.File]::ReadAllText($err) } else { '' }
+if (($raw + $errTxt) -match 'Failed to authenticate|OAuth session expired|Invalid API key|Please run /login|Not logged in') {
+    $msg = "VEREDICTO: BLOQUEADO`n`nEl Agente de QA no pudo iniciar: la sesion de Claude Code no es valida (vencida o sin login).`nSolucion: en PowerShell escribe ``claude`` y luego ``/login`` con la cuenta de siempre; despues repite la corrida.`n"
+    [IO.File]::WriteAllText($md, $msg, $utf8)
+    [IO.File]::WriteAllText($done, (@("exit=$code", 'veredicto=BLOQUEADO', 'veredicto_final=BLOQUEADO', 'causa=autenticacion', 'motivo=sesion de Claude Code vencida o sin login: claude /login', "agente=$Programador", "model=$model") -join "`r`n"), $utf8)
+    exit 0
+}
 
 $res = $null
 $line = ($raw -split "`n" | Where-Object { $_.TrimStart().StartsWith('{') -and $_ -match '"session_id"' } | Select-Object -Last 1)

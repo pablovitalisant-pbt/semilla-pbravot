@@ -55,3 +55,9 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Causa: verificada — matcher del middleware excluye todo `catalogo`; la página solo exige sesión.
 - Costo: 0 USD.
 - Corrección: no aplica (bug de la app, va en BACKLOG-DEBUGGING.md D1 de Vida Digital).
+### 2026-11-11 — FRIC — Arjun / qa-ciclo animacion-identificar — sesión de Claude vencida se informa como INVALIDO
+- Qué pasó: el Agente de QA no arrancó ("Failed to authenticate: OAuth session expired and could not be refreshed"); qa-ciclo lo reportó como INVALIDO y lo reintentó, en vez de decir BLOQUEADO con la causa.
+- Evidencia: app-arjun-v2/_dt/logs/qa-animacion-identificar.md y qa-ciclo-animacion-identificar.log (11:32).
+- Causa: verificada — qa.ps1 no distingue fallas de autenticación del agente de un informe inválido.
+- Costo: un reintento inútil; el Director tuvo que verificar con un script propio de Playwright.
+- Corrección: PENDIENTE — detectar el error de autenticación en qa.ps1, veredicto BLOQUEADO con "inicia sesión en Claude Code (claude /login)", sin reintento.

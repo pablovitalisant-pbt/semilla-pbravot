@@ -244,7 +244,7 @@ function Invoke-Pasada([string]$tag, [string]$perfilDir, [string]$titulo, $casos
     [IO.File]::AppendAllText($md, "`n`n---`n" + ($consola -join "`n") + "`n", $utf8)
 
     $vFinal = (($clave | Where-Object { $_ -match '^veredicto_final=' }) -replace '^veredicto_final=', '')
-    $registro = @(& (Join-Path $PSScriptRoot 'qa-registrar.ps1') -Repo $Repo -Name $pn -Informe $md -Veredicto "PRODUCCION $vFinal" -Commit $commit -Evidencia $runDir -SevFalla 'critica')
+    $registro = @(& (Join-Path $PSScriptRoot 'qa-registrar.ps1') -Repo $Repo -Name $pn -Informe $md -Veredicto "PRODUCCION $vFinal" -Commit $commit -Evidencia $runDir -SevFalla 'critica' -SoloNuevos)
     $clave = @($clave) + @($registro | Where-Object { $_ -match '^(pendientes_|hook_precommit|registro=)' })
     $estado = @("exit=$code", ($clave -join "`r`n"), "pasada=$titulo", "url=$prodUrl", "commit=$commit", "evidencia=$evid",
         "inicio=$($inicio.ToString('s'))", "fin=$($fin.ToString('s'))", "session_id=$(if ($res) { $res.session_id })", "cost_usd=$(if ($res) { $res.total_cost_usd })")

@@ -54,7 +54,7 @@ foreach ($b in ([regex]::Split((Get-Seccion 'Faltantes'), '(?m)^(?=###\s)') | Wh
 # Hallazgos de exploracion (salvo severidad "ninguna")
 foreach ($b in ([regex]::Split((Get-Seccion 'Hallazgos de exploraci'), '(?m)^(?=###\s)') | Where-Object { $_ -match '^###\s' })) {
     $sev = Get-Sev $b 'media'
-    if ($sev -eq 'ninguna' -or $b -match '(?i)\(sin defecto\)|comportamiento correcto') { continue }
+    if ($sev -eq 'ninguna' -or $b -match '(?i)\(sin (defecto|hallazgo)\)|comportamiento correcto') { continue }
     $items += [pscustomobject]@{ sev = $sev; tipo = 'HALLAZGO'; texto = (Limpia ([regex]::Match($b, '^###\s+(.+)').Groups[1].Value)) }
 }
 # Hallazgos escritos como vinetas: "- **EXP-1 (baja):** texto"

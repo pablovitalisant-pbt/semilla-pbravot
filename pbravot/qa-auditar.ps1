@@ -27,7 +27,7 @@ if ($casos.Count -eq 0 -and -not $esBarrido) { $problemas.Add('encargo sin casos
 
 # 2. Resultados del informe: filas "| QA-01 | Si | PASA | ..."
 $res = @{}
-foreach ($m in [regex]::Matches($inf, '(?m)^\|\s*(QA-[A-Za-z0-9_-]+)\s*\|[^|]*\|\s*(PASA|FALLA|BLOQUEADO)')) {
+foreach ($m in [regex]::Matches($inf, '(?m)^\|\s*\**(QA-[A-Za-z0-9_-]+)\**\s*\|[^|]*\|\s*\**\s*(PASA|FALLA|BLOQUEADO)')) {
     $res[$m.Groups[1].Value] = $m.Groups[2].Value
 }
 foreach ($id in $casos.Keys) { if (-not $res.ContainsKey($id)) { $problemas.Add("falta el caso $id en el informe") } }

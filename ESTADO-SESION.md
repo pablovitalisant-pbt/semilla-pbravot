@@ -23,7 +23,7 @@ Nuevo diseno aprobado:
 - DE PABLO: (1) UAT y aprobar el push a main (Senal 3; despues correr qa-prod.ps1 -EsperarDeploy, que
   deberia dar PASA en las 3 pasadas). (2) BACKLOG por decidir: columnas Entro/Salida/Saldo sin
   ajustes ni transferencias; imagenes faltantes en Cloudinary; medir lentitud de busqueda en produccion.
-- Pendiente viejo sin tocar: propuesta de qa.ps1 "un solo comando" (NO aprobada; preguntar).
+- HECHO 2026-11-11 (aprobado por Pablo): qa-ciclo.ps1 = Fase E en un comando (entorno, encargo con cuentas nuevas, agente, re-prueba de fallas -> INESTABLE si no se repite, registro solo de lo confirmado, apagado). Probado en Arjun: falla provocada confirmada por re-prueba y registrada; entorno apagado. Docs: PBRAVOT-QA 4 y 6, MODO-POWERSHELL paso 6, PUNTOS-REVISION Senal 3, README, instrucciones-claude-chat.md (CAMBIO: Pablo debe actualizar sus instrucciones). Sin probar todavia: rama INESTABLE y -Requisitos con un PRD que tenga bloques R<n>.
 ## ARJUN 01:50 — bugs de QA arreglados SIN commit (falta Fase E)
 
 Arbol de trabajo de app-arjun-v2 con 3 lotes del Programador (deep), verificados por el Director:

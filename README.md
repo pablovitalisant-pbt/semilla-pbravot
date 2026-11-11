@@ -158,7 +158,8 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `PBRAVOT-SESION-0.md` | Reglas de los artefactos de proyecto nuevo |
 | `PBRAVOT-QA.md` | QA: plan en Fase A, Fase E desde afuera, gate y release |
 | `pbravot/qa-entorno.ps1` | Levanta / detiene la app de pruebas con guardas anti-producción |
-| `pbravot/qa.ps1` | Valida el encargo, ejecuta al Agente de QA (Fase E) y audita el informe |
+| `pbravot/qa-ciclo.ps1` | Fase E en un comando (entorno, encargo, agente, re-prueba, registro, apagado) |
+| `pbravot/qa.ps1` | Una corrida del Agente de QA (la usa qa-ciclo.ps1) |
 | `pbravot/qa-auditar.ps1` | Auditoría automática del informe de QA |
 | `pbravot/qa-cobertura.ps1` | Inventario real de la UI y cobertura del barrido |
 | `pbravot/qa-registrar.ps1` | Pendientes de QA en el repo + bloqueo de commit |

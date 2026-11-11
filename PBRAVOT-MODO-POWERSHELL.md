@@ -49,7 +49,8 @@ Notas:
 | `deep.ps1` | Ejecuta al Programador en modo headless sobre un repo |
 | `verificar.ps1` | Verificación independiente del Director (typecheck, lint, test, build) |
 | `qa-entorno.ps1` | Fase E: levanta / detiene la app de pruebas con guardas anti-producción |
-| `qa.ps1` | Fase E: valida el encargo, ejecuta al Agente de QA y audita el informe |
+| `qa-ciclo.ps1` | Fase E en un comando: entorno, encargo, agente, re-prueba, registro y apagado |
+| `qa.ps1` | Una corrida del agente de QA (la usa `qa-ciclo.ps1`) |
 | `qa-auditar.ps1` | Auditoría mecánica del informe de QA (la llama `qa.ps1`) |
 | `qa-cobertura.ps1` | Inventario real de la UI y cobertura del barrido |
 | `qa-registrar.ps1` | Pendientes de QA en `QA-REGISTRO.md` del repo + hook pre-commit |
@@ -114,15 +115,16 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    - Confirma que los tests nuevos de verdad intentan romper el slice (Fase B), no solo confirman.
    - Revisa `logs\<nombre>.git.txt`: ningún archivo fuera del scope.
    - Comprueba que no quedaron procesos vivos (`next dev`, puertos ocupados).
-6. **Fase E — QA desde afuera:** el Director levanta el entorno de pruebas (con guardas),
-   escribe el encargo `_dt\qa\s<N>.md` con el plan QA aprobado en Fase A y lanza al Agente de QA:
+6. **Fase E — QA desde afuera (un comando):** el Director escribe los casos del plan QA aprobado en
+   Fase A en `_dt\qa\s<N>.casos.md` (o usa los criterios R<n> del PRD) y lanza:
    ```powershell
-   & "$HOME\.claude\pbravot\qa-entorno.ps1" -Repo <repo> -Accion levantar
-   & "$HOME\.claude\pbravot\qa.ps1" -Repo <repo> -Name s<N> -Detach
+   & "$HOME\.claude\pbravot\qa-ciclo.ps1" -Repo <repo> -Name s<N> -Casos ..\_dt\qa\s<N>.casos.md -Detach
    ```
-   Fin: `logs\qa-s<N>.done` con `veredicto_final` (ya auditado). El Director reproduce él mismo
-   cada FALLA y al menos el caso de mayor riesgo de un PASA, revisa los errores de consola, decide
-   el gate según PBRAVOT-QA.md y apaga el entorno (`-Accion detener`).
+   `qa-ciclo.ps1` levanta el entorno, arma el encargo con las cuentas nuevas, corre al agente,
+   re-prueba cada falla, registra solo lo confirmado y apaga el entorno (PBRAVOT-QA.md seccion 4).
+   Fin: `logs\qa-ciclo-s<N>.done`. El Director reproduce el mismo cada FALLA confirmada (mira la
+   captura) y al menos el caso de mayor riesgo de un PASA, y decide el gate. INESTABLE = fallo una vez
+   y no se repitio: el Director decide si es real.
 7. **Commit y push:** si todo está verde con evidencia propia, QA pasó y `QA-REGISTRO.md` no tiene
    pendientes altos o críticos abiertos (el hook pre-commit lo exige), el Director hace el commit
    (mensaje descriptivo + atribución) y el push. Si el repo despliega solo (ej: Vercel desde

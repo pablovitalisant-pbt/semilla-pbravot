@@ -37,7 +37,8 @@ acotada** para encontrar lo que nadie anticipó.
 | Script | Qué hace |
 |--------|----------|
 | `qa-entorno.ps1` | Levanta / detiene la app de pruebas del proyecto con guardas anti-producción |
-| `qa.ps1` | Valida el encargo, lanza al Agente de QA y audita el informe |
+| `qa-ciclo.ps1` | **Fase E en un comando**: entorno, encargo, agente, re-prueba de fallas, registro y apagado |
+| `qa.ps1` | Una corrida del agente: valida el encargo, lanza al Agente de QA y audita el informe (la usa `qa-ciclo.ps1`) |
 | `qa-auditar.ps1` | Auditoría mecánica del informe (la llama `qa.ps1`; también se puede correr sola) |
 | `qa-cobertura.ps1` | Inventario real de la UI (lo que el navegador vio) y cobertura del barrido |
 | `qa-registrar.ps1` | Escribe cada hallazgo como pendiente en `QA-REGISTRO.md` del repo e instala el hook pre-commit |
@@ -118,16 +119,39 @@ El Director aprueba el contrato junto con su **plan QA**, que redacta él desde 
 
 ## 4. Fase E — QA desde afuera (después de Fase D, antes del commit)
 
+**Un solo comando** (desde 2026-11-11). El Director solo escribe el plan QA del slice (los casos):
+
 ```powershell
-$p = "$HOME\.claude\pbravot"
-& "$p\qa-entorno.ps1" -Repo <repo> -Accion levantar       # guardas + preparar
-# escribir _dt\qa\<nombre>.md con el plan QA (cuentas desde _dt\qa\cuentas.json)
-& "$p\qa.ps1" -Repo <repo> -Name <nombre> -Detach          # esperar logs\qa-<nombre>.done
-# revisar informe + auditoria, verificar por cuenta propia
-& "$p\qa-entorno.ps1" -Repo <repo> -Accion detener        # apaga y restaura autogenerados
+& "$HOME\.claude\pbravot\qa-ciclo.ps1" -Repo <repo> -Name s<N> -Casos _dt\qa\s<N>.casos.md -Detach
+#   o con los criterios del PRD:   -Requisitos R3,R5      (o -Requisitos todos para regresion)
+#   barrido de toda la UI:          -Barrido               (usa <repo>\.pbravot\qa-barrido.md)
+# esperar _dt\logs\qa-ciclo-s<N>.done
 ```
 
-### Lo que `qa.ps1` hace solo
+`qa-ciclo.ps1` hace solo, en orden:
+1. Levanta el entorno de pruebas (`qa-entorno.ps1`, con sus guardas y `preparar`).
+2. Arma el encargo `_dt\qa\<nombre>.md`: cabecera Entorno (URL, version, **cuentas recien creadas**
+   de `cuentas.json`, reglas de datos de `<repo>\.pbravot\qa-datos.md`) + casos (archivo y/o bloques
+   `### R<n> — <flujo> (riesgo: x)` del PRD) + `## Barrido` si se pide.
+3. Corre al agente (`qa.ps1 -SinRegistro`). Si el servidor de pruebas se cayo (por ejemplo el PC se
+   suspendio) lo levanta y repite una vez; si la auditoria da INVALIDO o BLOQUEADO, repite una vez.
+4. Barrido: encadena corridas de continuacion (`qa-continuar.ps1`) hasta cubrir todo o `-MaxCorridas`.
+5. **Re-prueba cada caso que fallo** en una corrida aparte. Solo lo que vuelve a fallar es FALLA;
+   lo que no se repite queda como `INESTABLE` (el Director decide si es real).
+6. Registra en `QA-REGISTRO.md` solo los defectos confirmados.
+7. Apaga el entorno siempre, aunque algo falle.
+
+Salida: `_dt\logs\qa-ciclo-<nombre>.done` con `veredicto_final` (PASA, FALLA, INESTABLE,
+INCOMPLETO, INVALIDO, BLOQUEADO, RECHAZADO), `casos_falla`, `casos_inestables`, las corridas y el log.
+El Director sigue reproduciendo cada FALLA confirmada (mirando la captura) antes de decidir.
+
+Archivos fijos del proyecto (se escriben una vez, en Sesion 0 o en el primer slice con UI):
+`<repo>\.pbravot\qa-datos.md` (reglas de datos de prueba, lineas `- ...`) y
+`<repo>\.pbravot\qa-barrido.md` (seccion `## Barrido`: rol, exclusiones, capacidades esperadas del PRD).
+
+Uso manual (solo para depurar el tooling): `qa-entorno.ps1 -Accion levantar`, `qa.ps1`, `qa-entorno.ps1 -Accion detener`.
+
+### Lo que `qa.ps1` hace solo (cada corrida del agente)
 1. **Valida el encargo antes de gastar nada:** la URL debe ser local (`localhost`, `127.0.0.1`,
    `*.localhost`, `*.test`) o un `preview` declarado, y nunca un dominio de `produccion`; cada
    caso debe tener `(obligatorio|no obligatorio)`, `Dado:`, `Cuando:` y `Entonces:`. Si no →
@@ -235,6 +259,7 @@ barrido **completo** de todas las pantallas con cada rol que tenga menú distint
 Antes de cada deploy a producción (Señal 3 de PBRAVOT-PUNTOS-REVISION.md):
 1. Fase E de **regresión completa** (todos los flujos críticos del PRD) y **barrido total** de la
    UI, sobre el build que se va a desplegar, en el entorno de pruebas o un preview declarado.
+   Un comando: `qa-ciclo.ps1 -Repo <repo> -Name release-<fecha> -Requisitos todos -Barrido -Detach`.
    `QA-REGISTRO.md` sin pendientes altos o críticos abiertos.
 2. El informe queda como evidencia para la **UAT de Pablo** (gate humano).
 3. **Después** del deploy: humo de solo lectura en producción (sección 7).

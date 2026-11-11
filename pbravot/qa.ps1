@@ -20,6 +20,7 @@ param(
     [ValidateSet('low', 'medium', 'high')][string]$Effort = 'medium',
     [string]$DtDir = '',
     [switch]$Visible,
+    [switch]$SinRegistro,   # qa-ciclo.ps1 registra despues de re-probar las fallas
     [switch]$Detach
 )
 $ErrorActionPreference = 'Stop'
@@ -69,7 +70,7 @@ foreach ($b in $bloques) {
 
 if ($Detach) {
     $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -Programador $Programador -Effort $Effort -DtDir `"$DtDir`""
-    if ($Visible) { $a += ' -Visible' }
+    if ($Visible) { $a += ' -Visible' }; if ($SinRegistro) { $a += ' -SinRegistro' }
     Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
     "lanzado: QA $Name. Senal de fin: $done"
     exit 0
@@ -141,7 +142,7 @@ $consola = if ($corte -ge 0) { $audit[($corte + 1)..($audit.Count - 1)] } else {
 
 # --- Registro automatico de pendientes en el repo (QA-REGISTRO.md) + hook pre-commit
 $vFinal = (($clave | Where-Object { $_ -match '^veredicto_final=' }) -replace '^veredicto_final=', '')
-$registro = @(& (Join-Path $PSScriptRoot 'qa-registrar.ps1') -Repo $Repo -Name $Name -Informe $md -Veredicto $vFinal -Commit $commit -Evidencia $runDir)
+$registro = if ($SinRegistro) { @('registro=omitido (qa-ciclo registra tras re-probar)') } else { @(& (Join-Path $PSScriptRoot 'qa-registrar.ps1') -Repo $Repo -Name $Name -Informe $md -Veredicto $vFinal -Commit $commit -Evidencia $runDir) }
 $clave = @($clave) + @($registro | Where-Object { $_ -match '^(pendientes_|hook_precommit|registro=)' })
 
 $estado = @(

@@ -67,9 +67,9 @@ Protocolo completo: ~/.claude/PBRAVOT-MODO-POWERSHELL.md
   (elige solo el Programador según la hora; prompts y logs en `..\_dt\`, fuera del repo)
 - Verificación independiente: `& "$HOME\.claude\pbravot\verificar.ps1" -Repo <repo> -Name <nombre> -Detach`
   más la revisión propia del diff y de los tests.
-- QA desde afuera (Fase E): `qa-entorno.ps1 -Accion levantar` (app de pruebas con guardas anti-producción),
-  `qa.ps1 -Repo <repo> -Name <nombre> -Detach` (valida el encargo, lanza al agente y audita el informe),
-  `qa-entorno.ps1 -Accion detener`. Encargo en `..\_dt\qa\<nombre>.md`; protocolo en ~/.claude/PBRAVOT-QA.md.
+- QA desde afuera (Fase E), un solo comando: `qa-ciclo.ps1 -Repo <repo> -Name <nombre> -Casos <casos.md> -Detach`
+  (o `-Requisitos R1,R3` del PRD; `-Barrido` para toda la UI). Levanta el entorno con guardas, arma el encargo,
+  corre al agente, re-prueba cada falla, registra solo lo confirmado y apaga todo. Protocolo en ~/.claude/PBRAVOT-QA.md.
 - Después de cada deploy: humo de solo lectura en producción, `qa-prod.ps1 -Repo <repo> -EsperarDeploy -Detach`.
   FALLA o BLOQUEADO → notificación push a Pablo de inmediato.
 - Registro de cada slice en AUTO-LOG.md del proyecto.

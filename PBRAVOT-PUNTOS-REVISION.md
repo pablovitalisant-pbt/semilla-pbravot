@@ -68,7 +68,7 @@ cuando el Director Técnico o Pablo deciden deployar (incluye push a una rama qu
    confirmar que cada zona frágil tiene test que la cubre
 4. Verificar variables de entorno prod vs dev (prevención bug tipo E)
 5. npm run build en modo producción — cero errores, cero warnings
-6. Fase E de regresión completa (todos los flujos críticos del PRD) y barrido total de la UI
+6. Fase E de regresión completa (todos los flujos críticos del PRD) y barrido total de la UI (un comando: qa-ciclo.ps1 -Repo <repo> -Name release-<fecha> -Requisitos todos -Barrido -Detach)
    sobre el build a desplegar, en entorno de pruebas o preview — ver PBRAVOT-QA.md.
    `QA-REGISTRO.md` sin pendientes altos o críticos abiertos
 7. UAT de Pablo con el informe de QA como evidencia (gate humano: decide si está listo)

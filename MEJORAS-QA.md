@@ -127,7 +127,7 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Que paso: hidratacion-barrido.cjs (Playwright, 0 tokens, servidor TZ=Asia/Tokyo) dio por pantalla el texto exacto del desajuste y el componente; tambien reprodujo #329 en build de produccion.
 - Evidencia: _dt-vida-digital/logs/hid*-*.txt, d4-base.*.txt, d4-head.*.txt.
 - Costo: 0 USD.
-- Correccion: PENDIENTE (opcional) — llevar el barrido de hidratacion a la semilla como herramienta (qa-hidratacion.ps1) para proyectos Next.js: entorno de pruebas con TZ desfasada + Playwright por rol, capturando console y pageerror.
+- Correccion: DESCARTADO por Pablo (2026-11-11): no se agrega a la semilla. El script queda solo como herramienta de diagnostico en _dt-vida-digital (hidratacion-barrido.cjs).
 ### 2026-11-11 — COSTO — Vida Digital / Fase E bug-d3 y release — INVALIDO porque un caso de varios pasos no tiene captura con el nombre exacto <ID>.png
 - Que paso: QA-D3-05 (dos roles, cuatro pantallas) tenia QA-D3-05-1..4.png pero no QA-D3-05.png; la auditoria marco INVALIDO con todos los casos en PASA. Paso 2 veces (bug-d3 intento1 y release-20261111 intento1).
 - Evidencia: logs/qa-bug-d3.intento1.done, logs/qa-release-20261111.intento1.done (problema=sin captura QA-D3-05.png para un caso PASA).

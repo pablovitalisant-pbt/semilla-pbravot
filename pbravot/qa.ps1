@@ -99,7 +99,7 @@ $cliArgs = @('-p', '--output-format', 'json', '--model', $model, '--effort', $Ef
     '--strict-mcp-config', '--mcp-config', $mcpFile,
     '--setting-sources', 'project',
     '--allowedTools', 'mcp__qa',
-    '--disallowedTools', 'mcp__qa__browser_evaluate,mcp__qa__browser_run_code,mcp__qa__browser_network_requests,mcp__qa__browser_install')
+    '--disallowedTools', 'mcp__qa__browser_evaluate,mcp__qa__browser_run_code,mcp__qa__browser_run_code_unsafe,mcp__qa__browser_network_requests,mcp__qa__browser_install')
 
 $protocolo = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'qa-agente.md'), [Text.Encoding]::UTF8)
 $prompt = $protocolo + "`n`n---`n`n# Encargo de esta corrida`n`n" + [IO.File]::ReadAllText($encargo, [Text.Encoding]::UTF8)

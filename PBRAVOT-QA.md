@@ -11,7 +11,9 @@
 El software se prueba como lo usaría una persona: mirando la pantalla, haciendo clics y
 escribiendo. Quien prueba no es quien construyó. Nadie confía a ciegas en el informe de nadie:
 el informe pasa por una **auditoría automática** y el Director verifica por su cuenta antes de
-cerrar un slice. Y QA **nunca** toca producción: lo impiden guardas automáticas, no la memoria.
+cerrar un slice. Y QA **nunca** modifica producción: lo impiden guardas automáticas, no la
+memoria. La única visita a producción es el **humo de solo lectura** después de cada deploy
+(sección 7): mira, no toca.
 
 Enfoque: **pruebas basadas en riesgo** para elegir qué probar, **ejemplos Dado / Cuando /
 Entonces** para definir qué es "funciona", **regresión** de lo que ya existía y **exploración
@@ -41,6 +43,9 @@ acotada** para encontrar lo que nadie anticipó.
 | `qa-registrar.ps1` | Escribe cada hallazgo como pendiente en `QA-REGISTRO.md` del repo e instala el hook pre-commit |
 | `qa-continuar.ps1` | Arma el encargo de continuación de un barrido INCOMPLETO con solo lo pendiente |
 | `qa-agente.md` | Protocolo del Agente de QA |
+| `qa-prod.ps1` | Humo de **solo lectura** en producción después de cada deploy (sección 7) |
+| `qa-prod-sesion.ps1` | Pablo guarda una vez, cifrada con DPAPI, la sesión de una cuenta de solo lectura de producción |
+| `qa-prod-guardia.ps1` / `qa-prod-solo-lectura.js` / `qa-prod-agente.md` | Barreras de solo lectura y protocolo del humo |
 
 ---
 
@@ -232,13 +237,73 @@ Antes de cada deploy a producción (Señal 3 de PBRAVOT-PUNTOS-REVISION.md):
    UI, sobre el build que se va a desplegar, en el entorno de pruebas o un preview declarado.
    `QA-REGISTRO.md` sin pendientes altos o críticos abiertos.
 2. El informe queda como evidencia para la **UAT de Pablo** (gate humano).
+3. **Después** del deploy: humo de solo lectura en producción (sección 7).
+
+---
+
+## 7. Humo en producción después de cada deploy (solo lectura)
+
+Objetivo: que Pablo no sea quien descubra que producción quedó rota. Después de **cada** deploy
+(incluye cada push a una rama que despliega sola) el Director lanza:
+
+```powershell
+& "$HOME\.claude\pbravot\qa-prod.ps1" -Repo <repo> -EsperarDeploy -Detach   # esperar logs\qa-prod-*.done
+```
+
+Revisa cada pantalla declarada: que cargue, se vea bien, muestre lo que debe (`debeVerse`), y que
+no haya errores en pantalla, consola ni red (5xx). Sin sesión, revisa además que las pantallas
+privadas **redirijan al login** sin mostrar datos.
+
+**Tres barreras de solo lectura, ninguna depende del agente:**
+1. El agente solo tiene herramientas de lectura: navegar, ver, captura, consola y red. No tiene
+   clic, teclado, formularios, JavaScript ni subida de archivos.
+2. `qa-prod-solo-lectura.js` se inyecta en cada página y corta todo POST/PUT/PATCH/DELETE,
+   `sendBeacon` y envío de formularios.
+3. `qa-prod-guardia.ps1` (hook de Claude Code) bloquea navegar fuera del host de producción, por
+   http, y a rutas con posible efecto por GET (logout, borrar, confirmar, pagar, `/api/...`) o
+   excluidas por el proyecto.
+
+**Config** en `.pbravot/qa-entorno.json` (el host debe estar también en `produccion`):
+
+```json
+"humoProd": {
+  "url": "https://miapp.vercel.app",
+  "publicas": [ { "ruta": "/login", "debeVerse": ["Iniciar sesión"] } ],
+  "privadas": [ { "ruta": "/", "debeVerse": ["Dashboard"] } ],
+  "excluir": "^/usuarios",
+  "enlacesExtra": 8,
+  "versionUrl": "/version.txt",
+  "esperaSeg": 240
+}
+```
+
+- `versionUrl` (opcional): una URL que responde con el commit desplegado; con ella `-EsperarDeploy`
+  espera hasta que producción sirva **este** commit. Sin ella, espera `esperaSeg` segundos.
+- **Con sesión** (recomendado): Pablo crea en producción una cuenta dedicada con el rol de menos
+  permisos (crearla es gate humano: toca producción) y corre una vez
+  `qa-prod-sesion.ps1 -Repo <repo>`. Inicia sesión él mismo en la ventana que se abre: la
+  contraseña no pasa por la IA ni queda en archivos; solo se guardan las cookies, cifradas con
+  DPAPI. Si la sesión vence, el humo da BLOQUEADO y se repite el comando.
+
+**Resultado:**
+
+| `veredicto_final` | Qué hace el Director |
+|-------------------|----------------------|
+| **PASA** | Anota en AUTO-LOG.md. Listo. |
+| **FALLA** | Producción está rota: **notificación push a Pablo de inmediato** con qué falla. Cada defecto queda en `QA-REGISTRO.md` como `(critica)` (bloquea commits que no lo arreglen). El Director lo verifica, decide revertir el deploy (si el defecto es grave y el anterior estaba bien) o corregir con un slice de debugging, y repite el humo. |
+| **BLOQUEADO** | Producción no sirvió el commit a tiempo, o la sesión venció: notificación a Pablo con el motivo. |
+| **INVALIDO** | Se repite el humo. |
+
+Límite honesto: el humo prueba que todo **carga y se ve** con datos reales; no ejecuta acciones
+(guardar, borrar). Las acciones se prueban antes, en el entorno de pruebas (Fase E y barrido).
 
 ---
 
 ## Reglas de seguridad de QA
 
 - Solo entornos de prueba. **Nunca producción** ni datos reales: lo impiden las guardas de
-  `qa-entorno.ps1` y la validación de URL de `qa.ps1`.
+  `qa-entorno.ps1` y la validación de URL de `qa.ps1`. Única excepción: `qa-prod.ps1`, que
+  solo lee (sección 7).
 - Solo **cuentas de prueba sintéticas**, creadas por `preparar` en la base de pruebas. Nunca
   credenciales reales ni API keys en el encargo.
 - El navegador de QA es aislado: no usa el Chrome ni las sesiones de nadie.
@@ -269,3 +334,9 @@ destacó errores 500 en `/salidas` y `/retornos` que el agente no reportó.
 RECHAZADO; caso sin "Entonces" → RECHAZADO; base de pruebas = producción → no arranca; falta la
 variable de pruebas → no arranca; dominio de producción en una variable → no arranca; informe
 sin una captura, sin un caso, con veredicto alterado o sin revisión visual → INVALIDO.
+
+**Humo en producción** (app-arjun-v2, sin sesión): PASA, 11/11 casos, 47 s, 0,26 USD; el agente
+solo usó navegar, captura, consola y red. Pruebas de las barreras: navegar a otro host →
+bloqueado por la guardia; navegar a `/api/auth/signout` → bloqueado; desde la página real,
+`fetch` POST, XHR DELETE, `sendBeacon` y envío de formulario → los cuatro cortados, **ninguna
+petición que no fuera GET salió del navegador**.

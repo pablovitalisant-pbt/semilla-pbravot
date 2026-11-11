@@ -70,6 +70,8 @@ Protocolo completo: ~/.claude/PBRAVOT-MODO-POWERSHELL.md
 - QA desde afuera (Fase E): `qa-entorno.ps1 -Accion levantar` (app de pruebas con guardas anti-producción),
   `qa.ps1 -Repo <repo> -Name <nombre> -Detach` (valida el encargo, lanza al agente y audita el informe),
   `qa-entorno.ps1 -Accion detener`. Encargo en `..\_dt\qa\<nombre>.md`; protocolo en ~/.claude/PBRAVOT-QA.md.
+- Después de cada deploy: humo de solo lectura en producción, `qa-prod.ps1 -Repo <repo> -EsperarDeploy -Detach`.
+  FALLA o BLOQUEADO → notificación push a Pablo de inmediato.
 - Registro de cada slice en AUTO-LOG.md del proyecto.
 - Modo manual (Pablo aprueba cada fase): solo si Pablo dice "modo manual".
 
@@ -190,7 +192,7 @@ Detalle: ~/.claude/PBRAVOT-PUNTOS-REVISION.md. Se activan por señales; los ejec
 
 - Señal 1: el slice toca un archivo con entrada en BUGS.md o en "Zonas de riesgo conocidas" → leer la entrada, confirmar que el fix sigue intacto, declararlo en el contrato.
 - Señal 2: más de 5 slices sin ponytail audit → correr /ponytail-audit y decidir slice de limpieza. Contador en CONTEXT-CLAUDE-CHAT.md.
-- Señal 3: antes de cada deploy a producción (incluye push a una rama que despliega sola) → /ponytail-audit verde, smoke E2E completo, zonas de riesgo cubiertas, diff de variables de entorno prod vs dev, build sin errores ni warnings, Fase E de regresión completa de los flujos críticos y UAT de Pablo (gate humano).
+- Señal 3: antes de cada deploy a producción (incluye push a una rama que despliega sola) → /ponytail-audit verde, smoke E2E completo, zonas de riesgo cubiertas, diff de variables de entorno prod vs dev, build sin errores ni warnings, Fase E de regresión completa de los flujos críticos y UAT de Pablo (gate humano). Después del deploy: humo de solo lectura en producción (qa-prod.ps1).
 
 ---
 

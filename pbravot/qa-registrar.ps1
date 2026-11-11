@@ -12,7 +12,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Informe,
     [Parameter(Mandatory = $true)][string]$Veredicto,
     [string]$Commit = '',
-    [string]$Evidencia = ''
+    [string]$Evidencia = '',
+    [ValidateSet('alta', 'critica')][string]$SevFalla = 'alta'
 )
 $utf8 = New-Object Text.UTF8Encoding $false
 $reg = Join-Path $Repo 'QA-REGISTRO.md'
@@ -36,7 +37,9 @@ $items = @()
 # Defectos de casos: "### QA-02 - sintoma"
 foreach ($b in ([regex]::Split((Get-Seccion 'Defectos'), '(?m)^(?=###\s)') | Where-Object { $_ -match '^###\s' })) {
     $t = Limpia ([regex]::Match($b, '^###\s+(.+)').Groups[1].Value)
-    $items += [pscustomobject]@{ sev = (Get-Sev $b 'alta'); tipo = 'FALLA'; texto = $t }
+    $sev = Get-Sev $b $SevFalla
+    if ($SevFalla -eq 'critica') { $sev = 'critica' }   # en produccion toda falla es critica
+    $items += [pscustomobject]@{ sev = $sev; tipo = 'FALLA'; texto = $t }
 }
 # ROTO del barrido: filas "| ruta | elemento | accion | ROTO ..."
 foreach ($m in [regex]::Matches((Get-Seccion 'Barrido'), '(?m)^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|\s*\**\s*ROTO\**:?\s*([^|]*)')) {
@@ -66,7 +69,7 @@ if ($ic -ge 0) {
         if ($l -notmatch '^-\s+(.+)$') { continue }
         # Sin el numero de linea/columna final, para que el mismo error cuente una sola vez
         $e = (Limpia $Matches[1]) -replace '\s+\d+(:\d+)*$', ''
-        $sev = if ($e -match 'status of 5\d\d') { 'alta' } elseif ($e -match 'status of 404') { 'media' } elseif ($e -match 'status of 40[13]') { 'baja' } else { 'media' }
+        $sev = if ($e -match 'status of 5\d\d') { $SevFalla } elseif ($e -match 'status of 404') { 'media' } elseif ($e -match 'status of 40[13]') { 'baja' } else { 'media' }
         $items += [pscustomobject]@{ sev = $sev; tipo = 'CONSOLA'; texto = $e }
     }
 }
@@ -107,8 +110,8 @@ if (Test-Path $hooks) {
         '#!/bin/sh',
         $marca,
         '# Bloquea el commit si QA-REGISTRO.md tiene pendientes (alta) o (critica) abiertos.',
-        '# Se permiten commits que solo tocan QA-REGISTRO.md o BUGS.md (registrar y cerrar pendientes).',
-        'otros=$(git diff --cached --name-only | grep -vE "^(QA-REGISTRO|BUGS)\.md$")',
+        '# Se permiten commits que solo tocan QA-REGISTRO.md, BUGS.md o la config de QA (.pbravot/).',
+        'otros=$(git diff --cached --name-only | grep -vE "^((QA-REGISTRO|BUGS)\.md|\.pbravot/.*)$")',
         '[ -z "$otros" ] && exit 0',
         'if [ -f QA-REGISTRO.md ] && grep -qE "^- \[ \] [^ ]+ \((alta|critica)\)" QA-REGISTRO.md; then',
         '  echo "pBravoT: hay pendientes de QA (alta/critica) abiertos en QA-REGISTRO.md. Cierralos antes de commitear:"',

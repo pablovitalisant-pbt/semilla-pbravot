@@ -69,6 +69,7 @@ feature flags, tests existentes, y cualquier otro archivo que referencie lo que 
 - **Fase D:** Verificación + Feature Flag (flag nuevo en `config/feature-flags.json` con valor `false`).
 - **Fase E:** QA desde afuera por el Agente de QA; el Director verifica y decide el gate (~/.claude/PBRAVOT-QA.md).
   Los hallazgos quedan en `QA-REGISTRO.md`; con pendientes altos o críticos abiertos no se puede commitear.
+  Después de cada deploy, el Director corre el humo de solo lectura en producción (`qa-prod.ps1`).
 - **Cierre:** resumen con evidencia, `git status --short` y `git diff --stat`.
 
 ## Debugging

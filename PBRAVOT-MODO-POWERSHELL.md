@@ -54,6 +54,8 @@ Notas:
 | `qa-cobertura.ps1` | Inventario real de la UI y cobertura del barrido |
 | `qa-registrar.ps1` | Pendientes de QA en `QA-REGISTRO.md` del repo + hook pre-commit |
 | `qa-agente.md` | Protocolo del Agente de QA (se antepone a cada encargo) |
+| `qa-prod.ps1` | Humo de solo lectura en producción después de cada deploy |
+| `qa-prod-sesion.ps1` | Pablo guarda (cifrada) la sesión de una cuenta de solo lectura de producción |
 | `pbravot-perfil.ps1` | Funciones `claude-deep`, `claude-sonnet`, `claude-orig`, `Get-PBravoTProgramador` |
 
 Las API keys se guardan cifradas con DPAPI de Windows en `%LOCALAPPDATA%\pbravot\secrets\` (solo el
@@ -125,6 +127,9 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    pendientes altos o críticos abiertos (el hook pre-commit lo exige), el Director hace el commit
    (mensaje descriptivo + atribución) y el push. Si el repo despliega solo (ej: Vercel desde
    `main`), aplica primero la Señal 3 de Puntos de Revisión.
+   **Después de cada push que despliega:** humo de solo lectura en producción
+   (`qa-prod.ps1 -Repo <repo> -EsperarDeploy -Detach`, PBRAVOT-QA.md sección 7). FALLA o
+   BLOQUEADO → notificación push a Pablo de inmediato.
 8. **Registro:** entrada en `AUTO-LOG.md` del proyecto y actualización de CONTEXT-CLAUDE-CHAT.md
    (último slice, contador ponytail). Siguiente slice.
 

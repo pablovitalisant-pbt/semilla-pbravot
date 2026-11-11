@@ -54,8 +54,8 @@ Notas:
 | `qa-cobertura.ps1` | Inventario real de la UI y cobertura del barrido |
 | `qa-registrar.ps1` | Pendientes de QA en `QA-REGISTRO.md` del repo + hook pre-commit |
 | `qa-agente.md` | Protocolo del Agente de QA (se antepone a cada encargo) |
-| `qa-prod.ps1` | Humo de solo lectura en producción después de cada deploy |
-| `qa-prod-sesion.ps1` | Pablo guarda (cifrada) la sesión de una cuenta de solo lectura de producción |
+| `qa-prod.ps1` | Humo de solo lectura en producción después de cada deploy (sin IA; IA solo en pantallas cambiadas; `-ConIA` en release) |
+| `qa-prod-sesion.ps1` | Pablo inicia sesión una vez por app y rol en el navegador de QA (perfil propio por rol) |
 | `pbravot-perfil.ps1` | Funciones `claude-deep`, `claude-sonnet`, `claude-orig`, `Get-PBravoTProgramador` |
 
 Las API keys se guardan cifradas con DPAPI de Windows en `%LOCALAPPDATA%\pbravot\secrets\` (solo el

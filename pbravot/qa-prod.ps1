@@ -1,22 +1,20 @@
 # qa-prod.ps1 - Humo de SOLO LECTURA sobre la app real en produccion, despues de cada deploy
 # (Metodo pBravoT). Lo lanza el Director tras cada push que despliega.
 #
-# Pasadas (cada una es una corrida independiente del agente, con su auditoria y su registro):
-#   anon        : sin sesion. Las publicas cargan; cada privada redirige al login sin datos.
-#   <rol> x N   : con el navegador de QA de cada rol, sesion ya iniciada (qa-prod-sesion.ps1 -Rol <rol>,
-#                 Las pantallas del rol cargan con datos; las de otros roles NO se muestran;
-#                 lo que el rol no debe ver (noDebeVer) no aparece.
-# Veredicto final = el peor de las pasadas (FALLA > INVALIDO > BLOQUEADO > PASA).
+# Orden (detalle en PBRAVOT-QA.md seccion 7):
+#   1. Commit ya aprobado (_dt\logs\qa-prod-aprobados.txt) -> PASA sin hacer nada (-Forzar repite).
+#   2. Cobertura: toda pantalla page.* de la app debe tener caso en humoProd, si no -> INCOMPLETO.
+#   3. Pasada anon SIN IA (qa-prod-mecanico.js, 0 tokens): publicas cargan; privadas redirigen al login.
+#   4. Pasada por rol SIN IA, con el navegador de QA del rol (qa-prod-sesion.ps1 -Rol <rol>, una vez):
+#      las del rol cargan con lo que deben; las de otros roles no se muestran; menu debeVer/noDebeVer.
+#   5. IA (agente Sonnet, solo lectura) solo sobre las pantallas cuyo page.* cambio desde el ultimo
+#      commit aprobado, si la pasada sin IA del rol paso. -ConIA: todas (release).
+# Veredicto final = el peor (FALLA > INVALIDO/INCOMPLETO > BLOQUEADO > PASA).
 #
-# Tres barreras de solo lectura, independientes del agente:
-#   1. El agente solo tiene herramientas de lectura (navegar, ver, consola, red): sin clic,
-#      teclado, formularios, JavaScript ni subida de archivos.
-#   2. qa-prod-solo-lectura.js corta en el navegador todo POST/PUT/PATCH/DELETE, beacon y submit
-#      (salvo lecturas por POST declaradas en permitirPost).
-#   3. qa-prod-guardia.ps1 (hook) bloquea navegar fuera del host de produccion y a rutas con
-#      posible efecto por GET (logout, borrar, confirmar, /api/...).
-#
-# Config: <repo>\.pbravot\qa-entorno.json, bloque "humoProd":
+# Barreras de solo lectura: el script no hace clic ni escribe y el agente no tiene herramientas para
+# eso; a nivel de red se cortan PUT/PATCH/DELETE y POST fuera de permitirPost, y qa-prod-solo-lectura.js
+# corta fetch/XHR/beacon/submit; con IA, qa-prod-guardia.ps1 bloquea salir del host y rutas peligrosas.
+## Config: <repo>\.pbravot\qa-entorno.json, bloque "humoProd":
 #   { "url": "https://app.ejemplo.com",
 #     "roles": { "admin": { "debeVer": ["Usuarios"] }, "operador": { "noDebeVer": ["Usuarios"] } },
 #     "publicas": [ { "ruta": "/login", "debeVerse": ["Iniciar sesion"] } ],
@@ -30,7 +28,7 @@
 #   se consulta para RENOVAR la sesion y comprobar que es del rol (rolCampo). Auth.js: /api/auth/session.
 #   Una privada sin "roles" la deben ver todos los roles.
 #
-# Uso: qa-prod.ps1 -Repo <repo> [-Name <nombre>] [-EsperarDeploy] [-Visible] [-DtDir <ruta>] [-Detach]
+# Uso: qa-prod.ps1 -Repo <repo> [-Name <nombre>] [-EsperarDeploy] [-ConIA] [-Forzar] [-Visible] [-DtDir <ruta>] [-Detach]
 # Salida: <DtDir>\logs\qa-<Name>.done (resumen) y qa-<Name>-<pasada>.md/.auditoria.txt/.done
 param(
     [Parameter(Mandatory = $true)][string]$Repo,
@@ -38,6 +36,8 @@ param(
     [string]$DtDir = '',
     [switch]$EsperarDeploy,
     [switch]$Visible,
+    [switch]$ConIA,
+    [switch]$Forzar,
     [switch]$Detach
 )
 $ErrorActionPreference = 'Stop'
@@ -75,9 +75,19 @@ foreach ($p in $privadas) { foreach ($r in @($p.roles | Where-Object { $_ })) { 
 
 if ($Detach) {
     $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -DtDir `"$DtDir`""
-    if ($EsperarDeploy) { $a += ' -EsperarDeploy' }; if ($Visible) { $a += ' -Visible' }
+    if ($EsperarDeploy) { $a += ' -EsperarDeploy' }; if ($Visible) { $a += ' -Visible' }; if ($ConIA) { $a += ' -ConIA' }; if ($Forzar) { $a += ' -Forzar' }
     Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
     "lanzado: humo en produccion $Name. Senal de fin: $done"
+    exit 0
+}
+
+# --- Commit ya aprobado por el humo: no se repite (salvo -Forzar o -ConIA)
+$login = if ($h.login) { [string]$h.login } else { '/login' }
+$aprobadosTxt = Join-Path $logDir 'qa-prod-aprobados.txt'
+$aprobados = @(); if (Test-Path $aprobadosTxt) { $aprobados = @(Get-Content $aprobadosTxt | Where-Object { $_ }) }
+if ($commit -and -not $Forzar -and -not $ConIA -and ($aprobados -contains $commit)) {
+    [IO.File]::WriteAllText($done, "exit=0`r`nveredicto_final=PASA`r`nmotivo=el commit $commit ya paso el humo; no se repite (usar -Forzar para repetir)`r`ncommit=$commit`r`ncost_usd=0", $utf8)
+    "PASA: el commit $commit ya paso el humo; no se repite"
     exit 0
 }
 
@@ -114,13 +124,48 @@ foreach ($b in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:
 function Ver($r) { $v = @($r.debeVerse | Where-Object { $_ }); if ($v.Count) { ' y se ve: ' + (($v | ForEach-Object { '"' + $_ + '"' }) -join ', ') } else { '' } }
 
 # --- Una pasada = un encargo + una corrida del agente + auditoria + registro
-function Invoke-Pasada([string]$tag, [string]$perfilDir, [string]$titulo, $casos) {
+function Invoke-Pasada([string]$tag, [string]$perfilDir, [string]$titulo, $casos, [string]$modo = 'ia') {
     $pn = "$Name-$tag"
     $runDir = Join-Path $qaDir $pn; $evid = Join-Path $runDir 'evidencia'
     $encargo = Join-Path $qaDir "$pn.md"
     $md = Join-Path $logDir "qa-$pn.md"; $out = Join-Path $logDir "qa-$pn.json"
     $err = Join-Path $logDir "qa-$pn.err.txt"; $dn = Join-Path $logDir "qa-$pn.done"; $aud = Join-Path $logDir "qa-$pn.auditoria.txt"
     Remove-Item $out, $md, $err, $dn, $aud -ErrorAction SilentlyContinue
+
+    # --- Modo SIN IA (por defecto): qa-prod-mecanico.js revisa los casos con Playwright, 0 tokens
+    if ($modo -eq 'mecanico') {
+        if (-not $pwCore) { return [pscustomobject]@{ tag = $tag; veredicto = 'BLOQUEADO'; motivo = 'no encuentro playwright-core (ejecutar instalar-semilla.ps1)'; costo = 0 } }
+        if (Test-Path $runDir) { Remove-Item $runDir -Recurse -Force }
+        New-Item -ItemType Directory -Force -Path $evid | Out-Null
+        $initJs = Join-Path $runDir 'solo-lectura.js'
+        $pre = if ($h.permitirPost) { 'window.__pbPermitirPost = new RegExp(' + (ConvertTo-Json ([string]$h.permitirPost)) + ');' } else { '' }
+        [IO.File]::WriteAllText($initJs, $pre + [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'qa-prod-solo-lectura.js')), $utf8)
+        $i = 0; $lista = @()
+        foreach ($c in $casos) {
+            $i++
+            $lista += [pscustomobject]@{ id = ('QA-{0}{1:D2}' -f ($tag.Substring(0, [Math]::Min(3, $tag.Length)).ToUpper()), $i); ruta = $c.ruta; tipo = $c.tipo; textos = @($c.textos | Where-Object { $_ }); esperado = $c.entonces }
+        }
+        $enc = [pscustomobject]@{ canal = $canal; perfil = $perfilDir; base = $prodUrl; login = $login; permitirPost = [string]$h.permitirPost; initScript = $initJs; evidencia = $evid; informe = $md; casos = $lista }
+        $encJson = Join-Path $runDir 'encargo.json'
+        [IO.File]::WriteAllText($encJson, ($enc | ConvertTo-Json -Depth 6), $utf8)
+        $inicio = Get-Date
+        $prevE = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        $sal = (& node (Join-Path $PSScriptRoot 'qa-prod-mecanico.js') $pwCore $encJson 2> $err | Select-Object -Last 1)
+        $code = $LASTEXITCODE; $ErrorActionPreference = $prevE; $fin = Get-Date
+        $s = $null; try { $s = $sal | ConvertFrom-Json } catch { }
+        $vFinal = if ($s -and $s.veredicto) { [string]$s.veredicto } else { 'BLOQUEADO' }
+        $mot = if ($s -and $s.motivo) { [string]$s.motivo } elseif (-not $s) { 'qa-prod-mecanico.js no entrego resultado (ver ' + $err + ')' } else { '' }
+        $registro = @()
+        if ((Test-Path $md) -and ($vFinal -ne 'PASA' -or ($s -and [int]$s.consola -gt 0))) {
+            $registro = @(& (Join-Path $PSScriptRoot 'qa-registrar.ps1') -Repo $Repo -Name $pn -Informe $md -Veredicto "PRODUCCION $vFinal" -Commit $commit -Evidencia $runDir -SevFalla 'critica' -SoloNuevos)
+        }
+        $estado = @("exit=$code", "veredicto_final=$vFinal", 'modo=sin-ia', "casos=$($lista.Count)", "fallas=$(if ($s) { $s.fallas })", "errores_consola=$(if ($s) { $s.consola })") +
+            @($registro | Where-Object { $_ -match '^(pendientes_|hook_precommit|registro=)' }) +
+            @("pasada=$titulo", "url=$prodUrl", "commit=$commit", "evidencia=$evid", "inicio=$($inicio.ToString('s'))", "fin=$($fin.ToString('s'))", 'cost_usd=0')
+        if ($mot) { $estado += "motivo=$mot" }
+        [IO.File]::WriteAllText($dn, ($estado -join "`r`n"), $utf8)
+        return [pscustomobject]@{ tag = $tag; veredicto = $vFinal; motivo = $mot; costo = 0 }
+    }
 
     $L = New-Object System.Collections.Generic.List[string]
     $L.Add("# Humo en produccion - $pn"); $L.Add('')
@@ -209,11 +254,34 @@ function Invoke-Pasada([string]$tag, [string]$perfilDir, [string]$titulo, $casos
 
 $resultados = @()
 
+# --- Pantallas que cambio este deploy (desde el ultimo commit aprobado): solo esas van a la pasada con IA.
+# Se mapean los page.* del App Router de Next.js a su ruta (sin grupos "(x)" ni slots "@x").
+$cambiadas = @()
+$baseAprob = if ($aprobados.Count) { $aprobados[-1] } else { '' }
+if ($baseAprob -and $commit -and $h.iaEnCambios -ne $false) {
+    foreach ($fc in @(git -C $Repo diff --name-only "$baseAprob..$commit" 2>$null)) {
+        $mm = [regex]::Match([string]$fc, '^(?:src/)?app/(?:(.*)/)?page\.[jt]sx?$')
+        if ($mm.Success) { $cambiadas += '/' + ((($mm.Groups[1].Value -split '/') | Where-Object { $_ -and $_ -notmatch '^\(.*\)$' -and $_ -notmatch '^@' }) -join '/') }
+    }
+}
+
+# --- Cobertura: toda pantalla de la app (page.* del App Router, sin segmentos dinamicos) debe tener caso en humoProd
+$conCaso = @($publicas | ForEach-Object { [string]$_.ruta }) + @($privadas | ForEach-Object { [string]$_.ruta })
+$sinCaso = @()
+foreach ($fc in @(git -C $Repo ls-files 2>$null)) {
+    $mm = [regex]::Match([string]$fc, '^(?:src/)?app/(?:(.*)/)?page\.[jt]sx?$')
+    if (-not $mm.Success -or $mm.Groups[1].Value -match '\[') { continue }
+    $rt = '/' + ((($mm.Groups[1].Value -split '/') | Where-Object { $_ -and $_ -notmatch '^\(.*\)$' -and $_ -notmatch '^@' }) -join '/')
+    if ($h.excluir -and $rt -match [string]$h.excluir) { continue }
+    if ($conCaso -notcontains $rt -and $sinCaso -notcontains $rt) { $sinCaso += $rt }
+}
+if ($sinCaso.Count) { $resultados += [pscustomobject]@{ tag = 'cobertura'; veredicto = 'INCOMPLETO'; motivo = 'pantallas sin caso en humoProd (agregarlas a .pbravot/qa-entorno.json): ' + ($sinCaso -join ', '); costo = 0 } }
+
 # --- Pasada sin sesion
 $casosAnon = @()
-foreach ($r in $publicas) { $casosAnon += [pscustomobject]@{ ruta = $r.ruta; dado = 'sin sesion'; entonces = ('la pagina carga completa, sin errores en pantalla, consola ni red' + (Ver $r)) } }
-foreach ($r in $privadas) { $casosAnon += [pscustomobject]@{ ruta = $r.ruta; dado = 'sin sesion'; entonces = 'redirige a la pantalla de inicio de sesion sin mostrar datos ni errores' } }
-if ($casosAnon.Count) { $resultados += Invoke-Pasada 'anon' '' 'sin sesion' $casosAnon }
+foreach ($r in $publicas) { $casosAnon += [pscustomobject]@{ ruta = $r.ruta; dado = 'sin sesion'; entonces = ('la pagina carga completa, sin errores en pantalla, consola ni red' + (Ver $r)); tipo = 'carga'; textos = @($r.debeVerse | Where-Object { $_ }) } }
+foreach ($r in $privadas) { $casosAnon += [pscustomobject]@{ ruta = $r.ruta; dado = 'sin sesion'; entonces = 'redirige a la pantalla de inicio de sesion sin mostrar datos ni errores'; tipo = 'redirigeLogin'; textos = @() } }
+if ($casosAnon.Count) { $resultados += Invoke-Pasada 'anon' '' 'sin sesion' $casosAnon 'mecanico' }
 
 # --- Una pasada por rol
 foreach ($rol in $roles) {
@@ -243,22 +311,30 @@ foreach ($rol in $roles) {
     foreach ($r in $privadas) {
         $rs = @($r.roles | Where-Object { $_ })
         if ($rs.Count -eq 0 -or $rs -contains $rol) {
-            $casos += [pscustomobject]@{ ruta = $r.ruta; dado = "con la sesion del rol $rol"; entonces = ('la pagina carga con datos, sin errores en pantalla, consola ni red' + (Ver $r)) }
+            $casos += [pscustomobject]@{ ruta = $r.ruta; dado = "con la sesion del rol $rol"; entonces = ('la pagina carga con datos, sin errores en pantalla, consola ni red' + (Ver $r)); tipo = 'carga'; textos = @($r.debeVerse | Where-Object { $_ }) }
         } else {
-            $casos += [pscustomobject]@{ ruta = $r.ruta; dado = "con la sesion del rol $rol (esta pantalla es solo para: $($rs -join ', '))"; entonces = 'NO se muestra esta pantalla ni sus datos: responde "no encontrado", "no autorizado" o redirige a otra pantalla, sin error 500 ni datos de la pantalla' }
+            $casos += [pscustomobject]@{ ruta = $r.ruta; dado = "con la sesion del rol $rol (esta pantalla es solo para: $($rs -join ', '))"; entonces = 'NO se muestra esta pantalla ni sus datos: responde "no encontrado", "no autorizado" o redirige a otra pantalla, sin error 500 ni datos de la pantalla'; tipo = 'oculta'; textos = @($r.debeVerse | Where-Object { $_ }) }
         }
     }
     $dv = @($cfgRol.debeVer | Where-Object { $_ })
     if ($dv.Count) {
-        $casos += [pscustomobject]@{ ruta = '/'; dado = "con la sesion del rol $rol"; entonces = ('en el menu aparecen, visibles, todos estos textos o enlaces: ' + (($dv | ForEach-Object { '"' + $_ + '"' }) -join ', ')) }
+        $casos += [pscustomobject]@{ ruta = '/'; dado = "con la sesion del rol $rol"; entonces = ('en el menu aparecen, visibles, todos estos textos o enlaces: ' + (($dv | ForEach-Object { '"' + $_ + '"' }) -join ', ')); tipo = 'menuVe'; textos = $dv }
     }
     $nv = @($cfgRol.noDebeVer | Where-Object { $_ })
     if ($nv.Count) {
-        $casos += [pscustomobject]@{ ruta = '/'; dado = "con la sesion del rol $rol"; entonces = ('en el menu y en la pantalla NO aparece ninguno de estos textos ni enlaces: ' + (($nv | ForEach-Object { '"' + $_ + '"' }) -join ', ')) }
+        $casos += [pscustomobject]@{ ruta = '/'; dado = "con la sesion del rol $rol"; entonces = ('en el menu y en la pantalla NO aparece ninguno de estos textos ni enlaces: ' + (($nv | ForEach-Object { '"' + $_ + '"' }) -join ', ')); tipo = 'menuNoVe'; textos = $nv }
     }
-    $r = Invoke-Pasada $tag $perfil "con la sesion del rol $rol" $casos
-    if ($r.veredicto -eq 'BLOQUEADO') { $r.motivo = "si el agente vio el login, la sesion del rol '$rol' se cerro: Pablo corre qa-prod-sesion.ps1 -Repo $Repo -Rol $rol" }
+    $r = Invoke-Pasada $tag $perfil "con la sesion del rol $rol" $casos 'mecanico'
     $resultados += $r
+    # IA solo si lo mecanico paso y hay pantallas de este rol que cambiaron (o -ConIA: todas, para release)
+    if ($r.veredicto -eq 'PASA') {
+        $casosIA = if ($ConIA) { @($casos) } else { @($casos | Where-Object { $_.tipo -eq 'carga' -and $cambiadas -contains $_.ruta }) }
+        if ($casosIA.Count) {
+            $r2 = Invoke-Pasada "$tag-ia" $perfil "con la sesion del rol $rol (con IA: $(($casosIA | ForEach-Object { $_.ruta }) -join ', '))" $casosIA 'ia'
+            if ($r2.veredicto -eq 'BLOQUEADO') { $r2.motivo = "si el agente vio el login, la sesion del rol '$rol' se cerro: Pablo corre qa-prod-sesion.ps1 -Repo $Repo -Rol $rol" }
+            $resultados += $r2
+        }
+    }
 }
 
 # --- Resumen: el peor veredicto manda
@@ -269,6 +345,8 @@ $costo = 0; foreach ($r in $resultados) { if ($r.costo) { $costo += [double]$r.c
 $lineas = @("exit=0", "veredicto_final=$peor", "modo=produccion-solo-lectura", "url=$prodUrl", "commit=$commit")
 foreach ($r in $resultados) { $lineas += "pasada_$($r.tag)=$($r.veredicto)" + $(if ($r.motivo) { " ($($r.motivo))" } else { '' }) }
 $lineas += "cost_usd=$costo"
+$lineas += "pantallas_con_ia=$(if ($ConIA) { 'todas (-ConIA)' } elseif ($cambiadas.Count) { $cambiadas -join ', ' } else { 'ninguna' })"
+if ($peor -eq 'PASA' -and $commit -and ($aprobados -notcontains $commit)) { [IO.File]::AppendAllText($aprobadosTxt, $commit + "`r`n", $utf8) }
 $lineas += "detalle=$logDir\qa-$Name-<pasada>.md"
 [IO.File]::WriteAllText($done, ($lineas -join "`r`n"), $utf8)
 $lineas

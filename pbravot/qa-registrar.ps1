@@ -13,7 +13,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Veredicto,
     [string]$Commit = '',
     [string]$Evidencia = '',
-    [ValidateSet('alta', 'critica')][string]$SevFalla = 'alta'
+    [ValidateSet('alta', 'critica')][string]$SevFalla = 'alta',
+    [switch]$SoloNuevos   # no escribir nada si no hay pendientes nuevos (humo en produccion)
 )
 $utf8 = New-Object Text.UTF8Encoding $false
 $reg = Join-Path $Repo 'QA-REGISTRO.md'
@@ -99,7 +100,7 @@ $hora = Get-Date -Format 'yyyy-MM-dd HH:mm'
 $entrada = "`n## $hora - $Name - commit $Commit - $Veredicto`n"
 if ($Evidencia) { $entrada += "- Evidencia: $Evidencia`n" }
 if ($nuevos.Count -eq 0) { $entrada += "- Sin pendientes nuevos.`n" } else { $entrada += ($nuevos -join "`n") + "`n" }
-[IO.File]::WriteAllText($reg, $previo.TrimEnd() + "`n" + $entrada, $utf8)
+if (-not ($SoloNuevos -and $nuevos.Count -eq 0)) { [IO.File]::WriteAllText($reg, $previo.TrimEnd() + "`n" + $entrada, $utf8) }
 
 # Hook pre-commit: bloquea con pendientes alta/critica abiertos (solo si no hay otro hook propio)
 $hooks = Join-Path $Repo '.git\hooks'

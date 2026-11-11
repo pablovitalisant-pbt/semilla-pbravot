@@ -241,78 +241,100 @@ Antes de cada deploy a producción (Señal 3 de PBRAVOT-PUNTOS-REVISION.md):
 
 ---
 
-## 7. Humo en producción después de cada deploy (solo lectura)
+## 7. Humo en producción después de cada deploy (solo lectura, sin IA)
 
-Objetivo: que Pablo no sea quien descubra que producción quedó rota. Después de **cada** deploy
-(incluye cada push a una rama que despliega sola) el Director lanza:
+Objetivo: que Pablo no sea quien descubra que producción quedó rota (variables de entorno que
+faltan, migraciones sin aplicar, sesión mal configurada, deploy a medias). Después de **cada**
+deploy (incluye cada push a una rama que despliega sola) el Director lanza:
 
 ```powershell
 & "$HOME\.claude\pbravot\qa-prod.ps1" -Repo <repo> -EsperarDeploy -Detach   # esperar logs\qa-prod-*.done
 ```
 
-Hace una pasada **sin sesión** (las públicas cargan; cada privada redirige al login sin datos) y
-una pasada **por cada rol** de `roles`: las pantallas del rol cargan con datos y muestran lo que
-deben (`debeVerse`); las de otros roles **no** se muestran; el menú muestra lo que el rol debe
-ver (`debeVer`) y no lo que no (`noDebeVer`). Sin errores en pantalla, consola ni red (5xx).
-Veredicto final = el peor de las pasadas.
+**Cómo trabaja (en este orden):**
+1. Si este commit ya pasó el humo (`_dt\logs\qa-prod-aprobados.txt`), no hace nada: PASA en 1 s.
+   `-Forzar` lo repite.
+2. **Cobertura:** toda pantalla de la app (`page.*` del App Router, sin segmentos dinámicos) debe
+   tener caso en `humoProd`. Si falta alguna → **INCOMPLETO** con la lista. Así una pantalla nueva
+   no puede quedar sin revisar porque nadie la anotó.
+3. **Pasada sin sesión, sin IA** (`qa-prod-mecanico.js`, Playwright, **0 tokens**, ~15 s): las
+   públicas cargan y muestran lo que deben; cada privada redirige al login.
+4. **Una pasada por rol, sin IA** (~40 s cada una), con el navegador de QA del rol (antes
+   `qa-prod-renovar.js` consulta `sesionUrl`, renueva la sesión y comprueba que es del rol): las
+   pantallas del rol cargan y muestran lo que deben (`debeVerse`); las de otros roles **no** se
+   muestran (se juzga por lo que se ve: un 404/no autorizado en pantalla cuenta, aunque el
+   servidor responda 200); el menú muestra `debeVer` y no muestra `noDebeVer`; sin 5xx ni errores
+   de JavaScript.
+5. **IA solo donde cambió algo:** si la pasada sin IA de un rol pasó, el agente de QA (Sonnet,
+   solo lectura) revisa **solo las pantallas cuyo `page.*` cambió** desde el último commit
+   aprobado. Si no cambió ninguna, la IA no corre. `-ConIA` hace la pasada con IA de todas las
+   pantallas (para el release, Señal 3).
+6. Veredicto final = el peor de las pasadas. Si es PASA, el commit queda en `qa-prod-aprobados.txt`.
 
-**Tres barreras de solo lectura, ninguna depende del agente:**
-1. El agente solo tiene herramientas de lectura: navegar, ver, captura, consola y red. No tiene
-   clic, teclado, formularios, JavaScript ni subida de archivos.
-2. `qa-prod-solo-lectura.js` se inyecta en cada página y corta todo POST/PUT/PATCH/DELETE,
-   `sendBeacon` y envío de formularios.
-3. `qa-prod-guardia.ps1` (hook de Claude Code) bloquea navegar fuera del host de producción, por
-   http, y a rutas con posible efecto por GET (logout, borrar, confirmar, pagar, `/api/...`) o
-   excluidas por el proyecto.
+`QA-REGISTRO.md` solo se toca cuando aparece un pendiente **nuevo** (`qa-registrar.ps1
+-SoloNuevos`); un defecto ya abierto no se duplica en cada deploy. El título de cada defecto no
+lleva el ID del caso (ruta + tipo + lo observado), para que sea estable entre corridas.
+
+**Barreras de solo lectura (no dependen de nadie):**
+1. Sin IA: el script solo navega a las rutas configuradas y mira; no hace clic ni escribe. Con
+   IA: el agente solo tiene herramientas de lectura (navegar, ver, captura, consola, red).
+2. A nivel de red se cortan PUT/PATCH/DELETE y todo POST que no esté en `permitirPost`, y
+   `qa-prod-solo-lectura.js` corta en la página fetch/XHR/`sendBeacon`/envío de formularios. Lo
+   que se corta se lista en el informe ("no son errores de la app").
+3. Con IA, `qa-prod-guardia.ps1` (hook) bloquea navegar fuera del host de producción y a rutas con
+   posible efecto por GET (logout, borrar, confirmar, pagar, `/api/...`).
 
 **Config** en `.pbravot/qa-entorno.json` (el host debe estar también en `produccion`):
 
 ```json
 "humoProd": {
   "url": "https://miapp.vercel.app",
+  "login": "/login",
   "roles": { "admin": { "debeVer": ["Usuarios"] }, "operador": { "noDebeVer": ["Usuarios"] } },
   "publicas": [ { "ruta": "/login", "debeVerse": ["Iniciar sesión"] } ],
   "privadas": [ { "ruta": "/", "debeVerse": ["Dashboard"] },
                 { "ruta": "/usuarios", "roles": ["admin"], "debeVerse": ["Usuarios"] } ],
   "excluir": "^/configuracion-peligrosa",
-  "permitirPost": "^/(movimientos|bodegas/\\d+)$",
-  "enlacesExtra": 8,
-  "versionUrl": "/version.txt",
-  "esperaSeg": 240
+  "permitirPost": "^/(movimientos|usuarios|bodegas/\\d+)$",
+  "sesionUrl": "/api/auth/session", "rolCampo": "user.role",
+  "iaEnCambios": true, "enlacesExtra": 8,
+  "versionUrl": "/version.txt", "esperaSeg": 240
 }
 ```
 
-- `privadas`: **todas** las pantallas de la app. Sin `roles`, la deben ver todos los roles; con
-  `roles`, solo esos (y para los demás se comprueba que no se muestre).
-- `permitirPost` (opcional): rutas cuyas **lecturas** usan POST al abrir la página (ej: server
-  actions de Next.js que cargan una tabla). Sin esto, la barrera corta esa carga y la pantalla se
-  ve vacía. Solo POST y solo esas rutas; PUT/PATCH/DELETE siempre se cortan. Como el agente no
-  puede hacer clic ni escribir, lo que pasa ahí es lo mismo que pasa cuando cualquier persona
-  abre la página.
-- `versionUrl` (opcional): una URL que responde con el commit desplegado; con ella `-EsperarDeploy`
-  espera hasta que producción sirva **este** commit. Sin ella, espera `esperaSeg` segundos.
+- `privadas`: **todas** las pantallas de la app (lo exige el paso 2). Sin `roles`, la deben ver
+  todos los roles; con `roles`, solo esos, y para los demás se comprueba que no se muestre.
+  `debeVerse`: un texto que solo aparece cuando la pantalla cargó bien (su título).
+- **Regla del ciclo:** el slice que agrega, renombra o cambia el título de una pantalla actualiza
+  `humoProd` en la misma Revisión de impacto lateral (Fase A). Si se olvida, el humo da INCOMPLETO.
+- `permitirPost`: rutas cuyas **lecturas** usan POST al abrir la página (server actions de Next.js
+  que cargan una tabla). Sin esto la pantalla se ve vacía. Solo POST y solo esas rutas.
+- `sesionUrl` + `rolCampo` (opcional, recomendado): GET de solo lectura que devuelve la sesión
+  (Auth.js: `/api/auth/session`, campo `user.role`). Antes de cada pasada por rol se consulta:
+  renueva la sesión (+30 días) y comprueba que el navegador de QA es del rol correcto.
+- `iaEnCambios: false` apaga la pasada con IA en cada deploy (queda solo `-ConIA`).
+- `versionUrl` (opcional): responde con el commit desplegado; con ella `-EsperarDeploy` espera
+  hasta que producción sirva **este** commit. Sin ella, espera `esperaSeg` segundos.
 - **Navegador de QA (una vez por app y rol):** `qa-prod-sesion.ps1 -Repo <repo> -Rol <rol>` abre
-  el navegador de QA de ese rol y Pablo inicia sesión él mismo, con su propia cuenta o la que
-  tenga ese rol (la contraseña no pasa por la IA). El navegador de QA tiene perfil propio por rol
-  (`%LOCALAPPDATA%\pbravot\navegador-qa\<rol>`) y funciona como el de Pablo: la sesión queda
-  iniciada y la app la renueva en cada pasada. Es aparte del Chrome de Pablo para que el agente no
-  tenga acceso a sus otras cuentas. Si alguna vez la sesión se cierra, la pasada de ese rol da
-  BLOQUEADO con el comando a repetir.
+  el navegador de QA de ese rol y Pablo inicia sesión él mismo (la contraseña no pasa por la IA).
+  Perfil propio por rol en `%LOCALAPPDATA%\pbravot\navegador-qa\<rol>`, aparte del Chrome de
+  Pablo. Si la sesión se cierra, la pasada de ese rol da BLOQUEADO con el comando a repetir.
 
 **Resultado:**
 
 | `veredicto_final` | Qué hace el Director |
 |-------------------|----------------------|
 | **PASA** | Anota en AUTO-LOG.md. Listo. |
-| **FALLA** | Producción está rota: **notificación push a Pablo de inmediato** con qué falla. Cada defecto queda en `QA-REGISTRO.md` como `(critica)` (bloquea commits que no lo arreglen). El Director lo verifica, decide revertir el deploy (si el defecto es grave y el anterior estaba bien) o corregir con un slice de debugging, y repite el humo. |
-| **BLOQUEADO** | Producción no sirvió el commit a tiempo, o la sesión venció: notificación a Pablo con el motivo. |
-| **INVALIDO** | Se repite el humo. |
+| **FALLA** | **Notificación push a Pablo de inmediato.** Cada defecto nuevo queda en `QA-REGISTRO.md` como `(critica)`. El Director mira la captura y lo verifica antes de creerlo (ajusta la severidad con causa), decide revertir el deploy o corregir con un slice de debugging, y repite el humo. |
+| **INCOMPLETO** | Hay pantallas sin caso: el Director las agrega a `humoProd` y repite. |
+| **BLOQUEADO** | Producción no sirvió el commit a tiempo, o la sesión de un rol venció: notificación a Pablo con el motivo. |
+| **INVALIDO** | (solo en la pasada con IA) Se repite. |
 
-Límite honesto: el humo prueba que todo **carga y se ve** con datos reales; no ejecuta acciones
-(guardar, borrar). Las acciones se prueban antes, en el entorno de pruebas (Fase E y barrido).
+Límite honesto: el humo prueba que todo **carga y se ve** con datos reales y que cada rol ve lo
+suyo; no ejecuta acciones (guardar, borrar). Las acciones se prueban antes, en el entorno de
+pruebas (Fase E y barrido).
 
 ---
-
 ## Reglas de seguridad de QA
 
 - Solo entornos de prueba. **Nunca producción** ni datos reales: lo impiden las guardas de
@@ -360,3 +382,11 @@ solo para admin y tablas vacías por lecturas vía POST cortadas) → por eso ex
 la regla de `privadas` por rol. La segunda: 10 pantallas con datos y un defecto real que el
 barrido local no había marcado como falla: el menú muestra "Usuarios" al operador y cada
 pantalla dispara un 403 (verificado en `DashboardShell.tsx` y `proxy.ts`).
+
+**Humo sin IA** (2026-11-11, app-arjun-v2): rediseñado porque revisar con IA las mismas pantallas
+en cada deploy gastaba tokens sin aportar (todos los casos son mecánicos). Mismos casos, 0 tokens,
+~100 s las 3 pasadas (sin sesión, admin, operador). Primeras corridas: dos falsos positivos
+corregidos en el script (contaba como error de la app los cortes de su propia barrera; juzgaba una
+pantalla oculta por el status 200 aunque mostraba "404") y un hueco real encontrado por la regla de
+cobertura (`/entradas/identificar` no tenía caso). Resultado verificado: anon y admin PASA; operador
+FALLA solo por el defecto real del menú "Usuarios". Commit ya aprobado → 1 s, 0 tokens.

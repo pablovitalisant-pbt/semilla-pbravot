@@ -78,7 +78,7 @@ Si alguno falla: no se deploya. Se abre el protocolo PBRAVOT-DEBUGGING.md.
 
 **Acción obligatoria después de cada deploy:**
 ```
-8. Humo de solo lectura en producción: qa-prod.ps1 -Repo <repo> -EsperarDeploy -Detach
+8. Humo de solo lectura en producción: qa-prod.ps1 -Repo <repo> -EsperarDeploy -Detach (en un release: agregar -ConIA)
    (PBRAVOT-QA.md sección 7). FALLA o BLOQUEADO → notificación push a Pablo de inmediato.
 ```
 

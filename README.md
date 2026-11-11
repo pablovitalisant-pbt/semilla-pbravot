@@ -164,9 +164,9 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `pbravot/qa-registrar.ps1` | Pendientes de QA en el repo + bloqueo de commit |
 | `pbravot/qa-agente.md` | Protocolo del Agente de QA |
 | `pbravot/qa-continuar.ps1` | Encargo de continuación de un barrido incompleto |
-| `pbravot/qa-prod.ps1` | Humo de solo lectura en producción después de cada deploy |
-| `pbravot/qa-prod-sesion.ps1` | Guarda cifrada la sesión de una cuenta de solo lectura de producción |
-| `pbravot/qa-prod-guardia.ps1`, `qa-prod-solo-lectura.js`, `qa-prod-agente.md` | Barreras de solo lectura y protocolo del humo |
+| `pbravot/qa-prod.ps1` | Humo de solo lectura en producción después de cada deploy (sin IA; IA solo en pantallas cambiadas) |
+| `pbravot/qa-prod-sesion.ps1` | Inicio de sesión una vez por app y rol en el navegador de QA |
+| `pbravot/qa-prod-mecanico.js` | Revisión del humo sin IA (Playwright, 0 tokens) |
 | `pbravot/deep.ps1` | Ejecuta al Programador en modo headless |
 | `pbravot/verificar.ps1` | Verificación independiente del Director |
 | `pbravot/pbravot-perfil.ps1` | Funciones de PowerShell de la metodología |

@@ -1,10 +1,32 @@
 # Estado del trabajo — Método pBravoT (QA)
 
-> Traspaso para la siguiente sesión de Claude. Actualizado: 2026-11-10 23:50 (Chile).
+> Traspaso para la siguiente sesión de Claude. Actualizado: 2026-11-10 23:58 (Chile).
 > Fuente de la verdad: esta carpeta en el PC de Pablo (`C:\Users\pablo\Documents\METODOLOGIAS\semilla-pbravot`).
 > GitHub (`pablovitalisant-pbt/semilla-pbravot`, privado) debe quedar SIEMPRE igual a local.
 > Instalación en `~/.claude` con `instalar-semilla.ps1 -Force` (sin `-Force` pregunta y se cancela).
 
+## DECISION 00:14 (Pablo) - rediseno del humo en produccion
+
+Pablo: revisar lo mismo con IA en cada deploy es gasto inutil de tokens. Cancelado el relanzamiento de prod-roles1/2.
+Nuevo diseno aprobado:
+1. Cada deploy: script SIN IA (Playwright determinista, 0 tokens) revisa todas las pantallas por rol con los mismos casos de humoProd.
+2. Agente IA solo sobre pantallas que cambio el deploy (diff desde el ultimo humo que paso); si el commit ya paso, no corre nada.
+3. Revision completa con IA solo antes de release (Senal 3).
+## AVANCE 00:45 (leer primero)
+
+Humo sin IA HECHO y probado en Arjun (commit fa063d3, 3 pasadas reales en produccion):
+- `pbravot/qa-prod-mecanico.js` (nuevo) + `qa-prod.ps1` reescrito: commit aprobado no se repite (1 s);
+  cobertura (toda page.* sin caso -> INCOMPLETO); anon + roles sin IA (0 tokens, ~100 s total);
+  IA solo en pantallas cuyo page.* cambio desde el ultimo aprobado (o -ConIA en release).
+- `qa-registrar.ps1 -SoloNuevos`: el humo solo escribe QA-REGISTRO.md si hay pendiente nuevo.
+- Resultado en Arjun: anon PASA, admin PASA, operador FALLA solo por el bug real del menu "Usuarios"
+  (P-20261111-0039-1, media). Falsos positivos corregidos en el script y cerrados en el registro.
+- Probado: salto por commit aprobado (1 s), mapeo diff -> pantallas, cobertura (encontro
+  /entradas/identificar sin caso; ya agregado).
+- FALTA probar: la pasada con IA en pantallas cambiadas (necesita cuota Sonnet, despues de 02:30).
+- Docs: PBRAVOT-QA.md seccion 7 reescrita; README, MODO-POWERSHELL y PUNTOS-REVISION actualizados.
+  instrucciones-claude-chat.md NO cambio (no hay que avisar a Pablo).
+- Sesion admin y operador en el navegador de QA: listas. Los .dpapi viejos de sesion se pueden borrar.
 ## Lo que Pablo quiere (en sus palabras, resumido)
 
 Un agente que revise la UI y asegure que **todo está y todo funciona**, para que cuando Pablo abra

@@ -108,6 +108,7 @@ El Director aprueba el contrato junto con su **plan QA**, que redacta él desde 
 - **Casos de aceptación** del slice: ID, `(obligatorio)` o `(no obligatorio)`, rol, Dado / Cuando
   / Entonces con resultado **visible**. Si el "Entonces" es ambiguo y el PRD no lo resuelve, es
   una decisión de producto → gate humano.
+- **Solo lo observable:** el "Entonces" se juzga con lo que el agente puede ver (pantalla, URL, consola). Si depende de algo que no ve (la hora del equipo, un dato de la base), el Director escribe ese dato en el caso ("la corrida empieza ~12:50 hora Chile: debe decir Buenas tardes").
 - **Valores relativos:** los datos de prueba cambian entre corridas. Escribir "el saldo sube en
   3 respecto al que se ve antes de registrar", no "el saldo es 43" (salvo que `preparar` fije
   ese valor en cada corrida).

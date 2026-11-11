@@ -87,6 +87,65 @@ function Get-MotivoLevantar([string[]]$o) {
     return 'no se pudo levantar el entorno de pruebas (ver log)'
 }
 
+# Pendientes abiertos o cerrados como BACKLOG del QA-REGISTRO, en una linea corta y sin ID.
+# El agente de QA los lee para no gastar acciones re-descubriendo lo ya conocido.
+function Get-ProblemasConocidos([string]$rutaReg) {
+    if (-not (Test-Path $rutaReg)) { return @() }
+    $rank = @{ critica = 0; alta = 1; media = 2; baja = 3 }
+    $vistos = @{}; $consolas = [ordered]@{}; $items = @()
+    foreach ($l in [IO.File]::ReadAllLines($rutaReg, [Text.Encoding]::UTF8)) {
+        $m = [regex]::Match($l, '^\s*-\s*\[([ xX])\]\s+P-\S+\s+\((critica|alta|media|baja)\)\s+([A-Za-z]+):\s*(.+)$', 'IgnoreCase')
+        if (-not $m.Success) { continue }
+        if ($m.Groups[1].Value -ne ' ' -and $m.Groups[4].Value -notmatch '(?i)->\s*BACKLOG\b') { continue }
+        $sev = $m.Groups[2].Value.ToLower(); $tipo = $m.Groups[3].Value.ToUpper()
+        $texto = ($m.Groups[4].Value -replace '(?i)\s*->\s*BACKLOG.*$', '' -replace '\s+', ' ').Trim()
+        if ($tipo -eq 'CONSOLA') {
+            # Misma regla que qa-registrar (MQ-S1): agrupar por mensaje y juntar las pantallas.
+            $msg = $texto; $pantallas = @()
+            $mg = [regex]::Match($texto, '^(.*?)\s+\(en \d+ pantallas?:\s*(.*)\)$')
+            $mp = [regex]::Match($texto, '^(.*?)\s+\((/[^)]*)\)$')
+            if ($mg.Success) { $msg = $mg.Groups[1].Value; $pantallas = @($mg.Groups[2].Value -split ',\s*' | Where-Object { $_ }) }
+            elseif ($mp.Success -and $texto -notmatch '^Failed to load resource') { $msg = $mp.Groups[1].Value; $pantallas = @($mp.Groups[2].Value) }
+            # Los React minificados solo cambian en el numero: el resto del texto es identico.
+            $mr = [regex]::Match($msg, '(?i)^(JS:\s*)?Minified React error #(\d+)\b.*$')
+            if ($mr.Success) { $msg = (($mr.Groups[1].Value.Trim() + ' Minified React error #' + $mr.Groups[2].Value)).Trim() }
+            if ($msg.Length -gt 110) { $msg = $msg.Substring(0, 110).TrimEnd() }
+            if (-not $consolas.Contains($msg)) { $consolas[$msg] = @{ sev = $sev; pantallas = New-Object Collections.ArrayList } }
+            $g = $consolas[$msg]
+            if ($rank[$sev] -lt $rank[$g.sev]) { $g.sev = $sev }
+            foreach ($p in $pantallas) { if (-not ($g.pantallas -contains $p)) { [void]$g.pantallas.Add($p) } }
+            continue
+        }
+        if ($texto.Length -gt 110) { $texto = $texto.Substring(0, 110).TrimEnd() }
+        $clave = ("$tipo|$texto").ToLowerInvariant()
+        if ($vistos.ContainsKey($clave)) { continue }
+        $vistos[$clave] = $true
+        $items += [pscustomobject]@{ sev = $sev; linea = "- ${tipo}: $texto" }
+    }
+    foreach ($msg in $consolas.Keys) {
+        $g = $consolas[$msg]; $texto = $msg
+        if ($g.pantallas.Count -eq 1) { $texto = "$msg ($($g.pantallas[0]))" }
+        elseif ($g.pantallas.Count -gt 1) {
+            $lista = @($g.pantallas)
+            $corto = if ($lista.Count -gt 6) { ($lista[0..5] -join ', ') + " +$($lista.Count - 6)" } else { $lista -join ', ' }
+            $texto = "$msg (en $($lista.Count) pantallas: $corto)"
+        }
+        $items += [pscustomobject]@{ sev = $g.sev; linea = "- CONSOLA: $texto" }
+    }
+    if (-not $items.Count) { return @() }
+    $items = @($items | Sort-Object { $rank[$_.sev] })
+    $out = @($items | Select-Object -First 40 | ForEach-Object { $_.linea })
+    if ($items.Count -gt 40) { $out += "- (y $($items.Count - 40) mas)" }
+    return $out
+}
+
+# Seccion del encargo con los problemas ya conocidos; vacia si no hay ninguno.
+function Get-SeccionConocidos([string]$rutaReg) {
+    $l = @(Get-ProblemasConocidos $rutaReg)
+    if (-not $l.Count) { return '' }
+    return "## Problemas ya conocidos (no reportar)`n" + ($l -join "`n") + "`n`n"
+}
+
 # Suma el costo de todas las corridas e intentos (los intentos son qa-<n>.intentoN.done).
 function Get-CostoTotal([string[]]$nombres) {
     $sum = 0.0
@@ -176,6 +235,8 @@ function Cuerpo {
         $i = $t.IndexOf('## Exploraci'); if ($i -ge 0) { $explor = $t.Substring($i); $t = $t.Substring(0, $i) }
         $casosTxt = ($t -replace '(?m)^## Casos\s*\n', '').Trim()
     }
+    $conocidos = Get-SeccionConocidos (Join-Path $Repo 'QA-REGISTRO.md')
+    if ($conocidos) { $partes += $conocidos }
     $partes += "## Casos`n"
     if ($bloquesPrd.Count) { $partes += ($bloquesPrd -join "`n") }
     if ($casosTxt) { $partes += $casosTxt + "`n" }

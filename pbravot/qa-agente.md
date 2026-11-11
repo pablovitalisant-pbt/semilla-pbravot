@@ -48,6 +48,10 @@ el estado resultante** (saldos, listas, totales): un rechazo correcto que igual 
 es un defecto. Lo que encuentres va en "Hallazgos de exploración", separado de los casos. Cada hallazgo debe
 ser reproducible: pasos, observado, esperado razonable y captura `EXP-<n>.png`.
 
+Si ves algo que ya está en "Problemas ya conocidos", no gastes acciones en investigarlo ni lo
+reportes como hallazgo; si cambia (empeora o aparece en otra pantalla) repórtalo indicando que es
+una variante de uno conocido.
+
 ## Modo barrido (si el encargo tiene una sección "## Barrido")
 
 Objetivo: que **todo lo que la app muestra funcione** y que **no falte nada** para usarla.

@@ -27,6 +27,21 @@ Assert ($txt -match '\(/api/alertas-stock\)' -and $txt -match '\(/api/otra\)') '
 Assert ($txt -match 'CONSOLA: Warning: Function components cannot be given refs\.') 'warning sin ruta queda como CONSOLA: <mensaje>'
 $n2 = & $run
 Assert ($n2 -eq 0) "segunda corrida: 0 pendientes nuevos (fue $n2)"
+
+# Un BACKLOG sigue vigente (no se repite); un ARREGLADO puede volver (regresion).
+$reg = Join-Path $repo 'QA-REGISTRO.md'
+$t = [IO.File]::ReadAllText($reg, [Text.Encoding]::UTF8)
+$t = $t -replace '(?m)^- \[ \] (\S+ \(media\) CONSOLA: JS: Minified React error #418[^\n]*)$', '- [x] $1 -> ARREGLADO abc1234'
+$t = $t -replace '(?m)^- \[ \] (\S+ \(media\) CONSOLA: Warning: Function components[^\n]*)$', '- [x] $1 -> BACKLOG D8'
+[IO.File]::WriteAllText($reg, $t, $utf8)
+Assert (([regex]::Matches($t, '(?m)^- \[x\] \S+ \(media\) CONSOLA: JS: Minified React error #418')).Count -eq 1) 'React #418 cerrado como ARREGLADO'
+Assert (([regex]::Matches($t, '(?m)^- \[x\] \S+ \(media\) CONSOLA: Warning: Function components')).Count -eq 1) 'warning cerrado como BACKLOG'
+$n3 = & $run
+Assert ($n3 -eq 1) "BACKLOG no se repite; ARREGLADO si se vuelve a registrar: 1 nuevo (fue $n3)"
+$txt = [IO.File]::ReadAllText($reg, [Text.Encoding]::UTF8)
+Assert (([regex]::Matches($txt, '(?m)^- \[ \] \S+ \(media\) CONSOLA: Warning: Function components')).Count -eq 0) 'el warning en BACKLOG no vuelve abierto'
+Assert (([regex]::Matches($txt, '(?m)^- \[ \] \S+ \(media\) CONSOLA: JS: Minified React error #418')).Count -eq 1) 'el React ARREGLADO se volvio a registrar'
+Assert (([regex]::Matches($txt, '(?m)^- \[x\] \S+ \(media\) CONSOLA: JS: Minified React error #418[^\n]*-> ARREGLADO')).Count -eq 1) 'el ARREGLADO anterior se conserva'
 Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host 'RESULTADO: qa-registrar OK'
 exit 0

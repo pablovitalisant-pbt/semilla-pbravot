@@ -21,6 +21,7 @@ param(
     [string]$DtDir = '',
     [switch]$Visible,
     [switch]$SinRegistro,   # qa-ciclo.ps1 registra despues de re-probar las fallas
+    [switch]$SoloValidar,   # valida el encargo y termina (pruebas de la semilla)
     [switch]$Detach
 )
 $ErrorActionPreference = 'Stop'
@@ -66,6 +67,11 @@ foreach ($b in $bloques) {
     $id = [regex]::Match($b, '^###\s+(QA-[A-Za-z0-9_-]+)').Groups[1].Value
     if ($b -notmatch '\((no\s+)?obligatorio\)') { Stop-Rechazo "el caso $id no dice (obligatorio) o (no obligatorio)" }
     foreach ($k in 'Dado:', 'Cuando:', 'Entonces:') { if ($b -notmatch [regex]::Escape($k)) { Stop-Rechazo "al caso $id le falta $k" } }
+}
+
+if ($SoloValidar) {
+    [IO.File]::WriteAllText($done, "veredicto=VALIDO`r`nveredicto_final=VALIDO", $utf8)
+    'VALIDO'; exit 0
 }
 
 if ($Detach) {

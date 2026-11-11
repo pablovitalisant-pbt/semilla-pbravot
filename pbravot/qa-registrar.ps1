@@ -106,8 +106,15 @@ foreach ($it in $items) {
     $clave = if ($it.clave) { $it.clave } else { $texto }
     if ($vistos.ContainsKey($clave)) { continue }
     $vistos[$clave] = $true
-    $dup = '(?m)^- \[ \] [^\n]*' + [regex]::Escape($clave)
+    $dupe = [regex]::Escape($clave)
+    $dup = '(?m)^- \[ \] [^\n]*' + $dupe
     if ($it.clave) { $dup += '(?= \(|$)' }
+    if ($previo -match $dup) { continue }
+    # Un BACKLOG sigue vigente y tampoco se vuelve a registrar. ARREGLADO/DESCARTADO si
+    # (regresion o falso descarte): solo se excluyen los cerrados como BACKLOG.
+    $dup = '(?m)^- \[[xX]\] [^\n]*' + $dupe
+    if ($it.clave) { $dup += '(?: \((?:en \d+ pantallas?: [^\n]*|/[^()\n]*)\))?' }
+    $dup += '(?=\s*->\s*BACKLOG\b)'
     if ($previo -match $dup) { continue }
     $n++
     $nuevos += "- [ ] P-$stamp-$n ($($it.sev)) $texto"

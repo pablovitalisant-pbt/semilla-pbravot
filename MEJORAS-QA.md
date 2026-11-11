@@ -107,7 +107,7 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Evidencia: QA-REGISTRO.md de vida-digital-api, bloque 2026-11-11 12:11.
 - Causa: verificada — el encargo no lista los problemas ya conocidos; la deduplicacion es por texto exacto.
 - Costo: ~3 de 12 acciones de exploracion y cierre manual de 4 pendientes.
-- Correccion: PENDIENTE — qa-ciclo agrega al encargo una seccion "## Problemas ya conocidos (no reportar)" con los pendientes abiertos y BACKLOG del QA-REGISTRO (solo titulo corto), y qa-agente.md indica no gastar acciones en ellos.
+- Correccion: qa-ciclo agrega "## Problemas ya conocidos (no reportar)" (abiertos + BACKLOG, agrupados por mensaje, tope 40) y qa-agente.md no gasta acciones en ellos; qa-registrar no reabre lo cerrado como BACKLOG (MQ-S3; probado en real con el QA-REGISTRO de vida-digital-api: 16 lineas).
 
 ### 2026-11-11 — FRIC — semilla / MQ-S2 — el chequeo esquemaMinimo paso sus pruebas y fallo en el primer uso real
 - Que paso: las pruebas de MQ-S2 inyectaban el resultado del chequeo sin red; en real, @neondatabase/serverless 1.x rechaza sql("...", [params]) y el catch lo reporto como "error=conexion": el entorno de Vida Digital no levantaba.
@@ -115,3 +115,16 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Causa: verificada — prueba de una funcion separable, nunca del script node real contra un driver; catch generico que oculta el mensaje.
 - Costo: una vuelta extra del Programador (mq-s2-fix).
 - Correccion: mq-s2-fix (q.query en 1.x, error con mensaje sin URL, prueba con modulos falsos 0.x/1.x). Regla para slices de la semilla: toda herramienta nueva de QA se prueba ademas una vez en real sobre un repo de proyecto antes del commit (lo hace el Director).
+
+### 2026-11-11 — FRIC — Vida Digital / Fase E bug-d3 — caso con un "Entonces" que el agente no puede observar
+- Que paso: QA-D3-04 pedia comparar el saludo con la hora del navegador; el agente no tiene reloj ni JS: intento1 BLOQUEADO (+ INVALIDO por una captura faltante), intento2 PASA por inferencia de las marcas de hora de sus herramientas.
+- Evidencia: _dt-vida-digital/logs/qa-bug-d3.intento1.md (MQ-S2 lo conservo).
+- Causa: verificada — caso mal redactado por el Director; la validacion de qa.ps1 no puede detectarlo.
+- Costo: una corrida extra (0.61 USD).
+- Correccion: PBRAVOT-QA.md seccion 3, regla "Solo lo observable" (el Director pone en el caso el dato que el agente no ve).
+
+### 2026-11-11 — ACIERTO — Vida Digital / debugging D3 — barrido mecanico con servidor desfasado (TZ) encontro 4 fuentes de hidratacion que ni el humo ni el agente distinguian
+- Que paso: hidratacion-barrido.cjs (Playwright, 0 tokens, servidor TZ=Asia/Tokyo) dio por pantalla el texto exacto del desajuste y el componente; tambien reprodujo #329 en build de produccion.
+- Evidencia: _dt-vida-digital/logs/hid*-*.txt, d4-base.*.txt, d4-head.*.txt.
+- Costo: 0 USD.
+- Correccion: PENDIENTE (opcional) — llevar el barrido de hidratacion a la semilla como herramienta (qa-hidratacion.ps1) para proyectos Next.js: entorno de pruebas con TZ desfasada + Playwright por rol, capturando console y pageerror.

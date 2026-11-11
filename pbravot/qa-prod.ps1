@@ -13,6 +13,7 @@
 #     "publicas": [ { "ruta": "/login", "debeVerse": ["Iniciar sesion"] } ],
 #     "privadas": [ { "ruta": "/", "debeVerse": ["Inicio"] } ],
 #     "excluir": "regex de rutas a no visitar", "enlacesExtra": 10,
+#     "permitirPost": "regex de rutas cuyas lecturas usan POST al abrir la pagina (server actions)",
 #     "versionUrl": "/version.txt (opcional: responde con el commit desplegado)", "esperaSeg": 300 }
 # Sesion (opcional): qa-prod-sesion.ps1 guarda cifrada con DPAPI la sesion de una cuenta de
 # solo lectura; sin sesion se revisan las publicas y que las privadas redirijan al login.
@@ -109,7 +110,11 @@ function Add-Caso([string]$ruta, [string]$dado, [string]$entonces) {
     $script:L.Add("- Cuando: navego a $prodUrl$ruta"); $script:L.Add("- Entonces: $entonces"); $script:L.Add('')
 }
 function Ver($r) { $v = @($r.debeVerse | Where-Object { $_ }); if ($v.Count) { ' y se ve: ' + (($v | ForEach-Object { '"' + $_ + '"' }) -join ', ') } else { '' } }
-foreach ($r in @($h.publicas)) { if ($r) { Add-Caso $r.ruta 'sin sesion' ("la pagina carga completa, sin errores en pantalla, consola ni red" + (Ver $r)) } }
+foreach ($r in @($h.publicas)) {
+    if (-not $r) { continue }
+    if ($conSesion) { Add-Caso $r.ruta 'con la sesion de solo lectura' 'carga sin errores en pantalla, consola ni red; si redirige dentro de la app porque ya hay sesion, tambien es correcto' }
+    else { Add-Caso $r.ruta 'sin sesion' ("la pagina carga completa, sin errores en pantalla, consola ni red" + (Ver $r)) }
+}
 foreach ($r in @($h.privadas)) {
     if (-not $r) { continue }
     if ($conSesion) { Add-Caso $r.ruta 'con la sesion de solo lectura' ("la pagina carga con datos, sin errores en pantalla, consola ni red" + (Ver $r)) }
@@ -131,11 +136,15 @@ try {
     $env:PBRAVOT_PROD_HOST = $prodHost
     $env:PBRAVOT_PROD_EXCLUIR = [string]$h.excluir
 
+    # init-script de esta corrida: regex de POST permitidos + barrera de solo lectura
+    $initJs = Join-Path $runDir 'solo-lectura.js'
+    $pre = if ($h.permitirPost) { 'window.__pbPermitirPost = new RegExp(' + (ConvertTo-Json ([string]$h.permitirPost)) + ');' } else { '' }
+    [IO.File]::WriteAllText($initJs, $pre + [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'qa-prod-solo-lectura.js')), $utf8)
     $browser = 'msedge'
     foreach ($c in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") { if (Test-Path $c) { $browser = 'chrome'; break } }
     $pw = @('/c', 'npx', '-y', '@playwright/mcp@0.0.85', '--browser', $browser, '--isolated',
             '--caps', 'vision', '--console-level', 'warning', '--output-dir', $evid,
-            '--init-script', (Join-Path $PSScriptRoot 'qa-prod-solo-lectura.js'), '--block-service-workers')
+            '--init-script', $initJs, '--block-service-workers')
     if ($conSesion) { [IO.File]::WriteAllText($sesionFile, (Get-PBravoTSecret $secName), $utf8); $pw += @('--storage-state', $sesionFile) }
     if (-not $Visible) { $pw += '--headless' }
     $mcpFile = Join-Path $runDir 'mcp.json'

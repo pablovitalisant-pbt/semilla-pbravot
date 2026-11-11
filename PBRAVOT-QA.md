@@ -271,12 +271,20 @@ privadas **redirijan al login** sin mostrar datos.
   "publicas": [ { "ruta": "/login", "debeVerse": ["Iniciar sesión"] } ],
   "privadas": [ { "ruta": "/", "debeVerse": ["Dashboard"] } ],
   "excluir": "^/usuarios",
+  "permitirPost": "^/(movimientos|bodegas/\\d+)$",
   "enlacesExtra": 8,
   "versionUrl": "/version.txt",
   "esperaSeg": 240
 }
 ```
 
+- `privadas`: solo pantallas que **el rol de la cuenta de QA** puede ver. Las de otros roles van en
+  `excluir` (si no, dan 404/403 por diseño y el humo falla en falso).
+- `permitirPost` (opcional): rutas cuyas **lecturas** usan POST al abrir la página (ej: server
+  actions de Next.js que cargan una tabla). Sin esto, la barrera corta esa carga y la pantalla se
+  ve vacía. Solo POST y solo esas rutas; PUT/PATCH/DELETE siempre se cortan. Como el agente no
+  puede hacer clic ni escribir, lo que pasa ahí es lo mismo que pasa cuando cualquier persona
+  abre la página.
 - `versionUrl` (opcional): una URL que responde con el commit desplegado; con ella `-EsperarDeploy`
   espera hasta que producción sirva **este** commit. Sin ella, espera `esperaSeg` segundos.
 - **Con sesión** (recomendado): Pablo crea en producción una cuenta dedicada con el rol de menos
@@ -340,3 +348,9 @@ solo usó navegar, captura, consola y red. Pruebas de las barreras: navegar a ot
 bloqueado por la guardia; navegar a `/api/auth/signout` → bloqueado; desde la página real,
 `fetch` POST, XHR DELETE, `sendBeacon` y envío de formulario → los cuatro cortados, **ninguna
 petición que no fuera GET salió del navegador**.
+
+**Humo con sesión** (cuenta operador): la primera corrida falló en falso por la config (una pantalla
+solo para admin y tablas vacías por lecturas vía POST cortadas) → por eso existen `permitirPost` y
+la regla de `privadas` por rol. La segunda: 10 pantallas con datos y un defecto real que el
+barrido local no había marcado como falla: el menú muestra "Usuarios" al operador y cada
+pantalla dispara un 403 (verificado en `DashboardShell.tsx` y `proxy.ts`).

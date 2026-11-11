@@ -6,14 +6,22 @@
 (function () {
   var TAG = '[pbravot-solo-lectura] bloqueado';
   var OK = { GET: 1, HEAD: 1, OPTIONS: 1 };
+  // Lecturas por POST que la pagina hace sola al abrirse (ej: server actions de Next.js), declaradas
+  // por el proyecto en humoProd.permitirPost. Solo POST y solo esas rutas; PUT/PATCH/DELETE nunca.
+  var PERMITIR = window.__pbPermitirPost || null;
+  function permitido(m, u) {
+    if (OK[m]) return true;
+    if (m !== 'POST' || !PERMITIR) return false;
+    try { return PERMITIR.test(new URL(u, location.href).pathname); } catch (e) { return false; }
+  }
   function aviso(m, u) { try { console.warn(TAG + ' ' + m + ' ' + u); } catch (e) {} }
 
   var f = window.fetch;
   if (f) {
     window.fetch = function (input, init) {
       var m = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-      if (!OK[m]) {
-        var u = typeof input === 'string' ? input : (input && input.url) || '';
+      var u = typeof input === 'string' ? input : (input && input.url) || '';
+      if (!permitido(m, u)) {
         aviso(m, u);
         return Promise.reject(new TypeError('pbravot: solo lectura'));
       }
@@ -27,7 +35,7 @@
     return open.apply(this, arguments);
   };
   XMLHttpRequest.prototype.send = function () {
-    if (!OK[this.__pbm]) { aviso(this.__pbm, this.__pbu); throw new Error('pbravot: solo lectura'); }
+    if (!permitido(this.__pbm, this.__pbu)) { aviso(this.__pbm, this.__pbu); throw new Error('pbravot: solo lectura'); }
     return send.apply(this, arguments);
   };
 

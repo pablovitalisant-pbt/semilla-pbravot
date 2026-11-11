@@ -68,7 +68,7 @@ if ($ic -ge 0) {
     foreach ($l in ($inf.Substring($ic) -split "`n")) {
         if ($l -notmatch '^-\s+(.+)$') { continue }
         # Sin el numero de linea/columna final, para que el mismo error cuente una sola vez
-        $e = (Limpia $Matches[1]) -replace '\s+\d+(:\d+)*$', ''
+        $e = (Limpia $Matches[1]) -replace '\s+\d+(:\d+)*$', '' -replace '\?[^)\s]*\)', ')'
         $sev = if ($e -match 'status of 5\d\d') { $SevFalla } elseif ($e -match 'status of 404') { 'media' } elseif ($e -match 'status of 40[13]') { 'baja' } else { 'media' }
         $items += [pscustomobject]@{ sev = $sev; tipo = 'CONSOLA'; texto = $e }
     }

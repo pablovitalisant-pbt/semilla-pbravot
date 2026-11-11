@@ -192,3 +192,7 @@ Un interruptor en `config/feature-flags.json`. Lo nuevo nace en `false` (apagado
 
 **¿Y si cambio de máquina?**
 Clona el repo, corre `instalar-semilla.ps1` y pega `instrucciones-claude-chat.md` en claude.ai.
+
+## Mejora continua de QA
+
+`MEJORAS-QA.md`: bitácora de falsos positivos, bugs escapados, fricciones, costos y aciertos de QA. Se corrige al cerrar cada slice (PBRAVOT-QA.md sección 8).

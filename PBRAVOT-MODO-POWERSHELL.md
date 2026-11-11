@@ -133,7 +133,8 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    (`qa-prod.ps1 -Repo <repo> -EsperarDeploy -Detach`, PBRAVOT-QA.md sección 7). FALLA o
    BLOQUEADO → notificación push a Pablo de inmediato.
 8. **Registro:** entrada en `AUTO-LOG.md` del proyecto y actualización de CONTEXT-CLAUDE-CHAT.md
-   (último slice, contador ponytail). Siguiente slice.
+   (último slice, contador ponytail). Fallas de QA del slice → MEJORAS-QA.md de la semilla y se
+   corrigen antes del slice siguiente (PBRAVOT-QA.md sección 8). Siguiente slice.
 
 ### Desvíos conocidos del Programador (revisar siempre)
 
@@ -184,6 +185,7 @@ Una entrada por slice en la raíz del proyecto:
 - Gates disparados: [ninguno / cuál y por qué]
 - QA (Fase E): [PASA/FALLA/BLOQUEADO], [casos pasados/total], [hallazgos y qué se hizo]
 - Desvíos del Programador: [ninguno / cuál y cómo se corrigió]
+- QA métricas: FP [n], ESC [n], ACIERTOS [n], costo [USD]; mejoras de QA aplicadas: [commit semilla / ninguna]
 ```
 
 ---

@@ -360,6 +360,23 @@ suyo; no ejecuta acciones (guardar, borrar). Las acciones se prueban antes, en e
 pruebas (Fase E y barrido).
 
 ---
+## 8. Mejora continua de QA (bitácora MEJORAS-QA.md)
+
+QA se afina con evidencia mientras se construye, no con impresiones.
+
+- **Bitácora:** `C:\Users\pablo\Documents\METODOLOGIAS\semilla-pbravot\MEJORAS-QA.md`. El Director anota
+  cada FP (falso positivo), ESC (bug escapado), FRIC (fricción), COSTO (gasto sin aporte) y ACIERTO
+  (bug real que solo QA vio), con evidencia y costo.
+- **Todo lo que Pablo encuentre en su UAT o en producción que QA no vio es un ESC.** Se anota siempre.
+- **No se corrige QA en medio de un slice.** Si QA falla, el slice se cierra con verificación propia
+  del Director y la falla queda PENDIENTE en la bitácora.
+- **Al cerrar cada slice:** el Director resuelve las entradas PENDIENTE (cambio en la semilla → commit →
+  push → `instalar-semilla.ps1 -Force` → hashes iguales repo/GitHub/~/.claude). El slice siguiente ya
+  corre con QA mejorado.
+- **Métricas por slice** en AUTO-LOG.md (línea "QA métricas"): FP, ESC, ACIERTOS y costo (USD/tokens).
+  Si FP o ESC no bajan entre slices, se revisa el diseño, no solo el caso puntual.
+
+---
 ## Reglas de seguridad de QA
 
 - Solo entornos de prueba. **Nunca producción** ni datos reales: lo impiden las guardas de

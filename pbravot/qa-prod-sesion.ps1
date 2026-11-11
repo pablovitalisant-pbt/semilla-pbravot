@@ -114,10 +114,10 @@ try {
     $imp = '-'
     if ($Importar) { $imp = Join-Path $tmp 'importar.json'; Copy-Item $Importar $imp }
     $su = '-'; if ($cfg.humoProd.sesionUrl) { $su = if (([string]$cfg.humoProd.sesionUrl).StartsWith('http')) { [string]$cfg.humoProd.sesionUrl } else { $base + $cfg.humoProd.sesionUrl } }
-    $salida = @(& node $js $core $browser $perfil ($base + $Ruta) $Rol $imp $hostP $su)
+    # La salida se muestra en vivo (incluye la instruccion "presiona Enter"); solo se retiene la linea COOKIES_B64.
+    $b64 = $null
+    & node $js $core $browser $perfil ($base + $Ruta) $Rol $imp $hostP $su | ForEach-Object { if ($_ -like 'COOKIES_B64=*') { $b64 = $_ } else { Write-Host $_ } }
     $rc = $LASTEXITCODE
-    $b64 = ($salida | Where-Object { $_ -like 'COOKIES_B64=*' } | Select-Object -Last 1)
-    $salida | Where-Object { $_ -notlike 'COOKIES_B64=*' }
     if ($b64) {
         . (Join-Path $PSScriptRoot 'pbravot-perfil.ps1'); Initialize-PBravoTDpapi
         $nombre = 'PBRAVOT_QA_SESION_' + (($hostP + '_' + $Rol) -replace '[^A-Za-z0-9]', '_').ToUpper()
@@ -127,7 +127,6 @@ try {
         [IO.File]::WriteAllText($p, [Convert]::ToBase64String($enc))
         "sesion guardada (cifrada con DPAPI) para el humo: $p"
     }
-    $rc = $LASTEXITCODE
     if ($rc -eq 0) {
         $apps = @(); if (Test-Path $marca) { $apps = @(Get-Content $marca) }
         if ($apps -notcontains $hostP) { ($apps + $hostP) | Set-Content $marca -Encoding ASCII }

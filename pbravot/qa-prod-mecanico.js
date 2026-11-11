@@ -52,6 +52,7 @@ const IGNORAR = /favicon\.ico|pbravot-solo-lectura|pbravot: solo lectura/;
   const filas = [], defectos = [];
   for (const c of E.casos) {
     const n = consola.size;
+    const antes = new Set(consola);
     const a = await abrir(c.tipo.startsWith('menu') ? '/' : c.ruta);
     let ok = false, obs = '';
     if (a.error) obs = 'no cargo: ' + a.error;
@@ -70,6 +71,8 @@ const IGNORAR = /favicon\.ico|pbravot-solo-lectura|pbravot: solo lectura/;
       ok = faltan.length === 0 && sobran.length === 0 && (c.tipo !== 'carga' || a.ruta === c.ruta);
       obs = 'termino en ' + a.ruta + ' (status ' + a.status + ')' + (faltan.length ? '; no se ve: ' + faltan.join(', ') : '') + (sobran.length ? '; SE VE: ' + sobran.join(', ') : '');
     }
+    // En una pantalla que debe quedar oculta, el 401/403/404 es lo esperado: no es un error de la app
+    if (c.tipo === 'oculta') for (const e of [...consola]) if (!antes.has(e)) consola.delete(e);
     if (consola.size > n && c.tipo === 'carga') obs += '; errores nuevos en consola: ' + (consola.size - n);
     const img = c.id + '.png';
     await page.screenshot({ path: path.join(E.evidencia, img) }).catch(() => { });

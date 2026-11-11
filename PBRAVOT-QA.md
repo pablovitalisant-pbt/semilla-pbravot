@@ -250,9 +250,11 @@ Objetivo: que Pablo no sea quien descubra que producción quedó rota. Después 
 & "$HOME\.claude\pbravot\qa-prod.ps1" -Repo <repo> -EsperarDeploy -Detach   # esperar logs\qa-prod-*.done
 ```
 
-Revisa cada pantalla declarada: que cargue, se vea bien, muestre lo que debe (`debeVerse`), y que
-no haya errores en pantalla, consola ni red (5xx). Sin sesión, revisa además que las pantallas
-privadas **redirijan al login** sin mostrar datos.
+Hace una pasada **sin sesión** (las públicas cargan; cada privada redirige al login sin datos) y
+una pasada **por cada rol** de `roles`: las pantallas del rol cargan con datos y muestran lo que
+deben (`debeVerse`); las de otros roles **no** se muestran; el menú muestra lo que el rol debe
+ver (`debeVer`) y no lo que no (`noDebeVer`). Sin errores en pantalla, consola ni red (5xx).
+Veredicto final = el peor de las pasadas.
 
 **Tres barreras de solo lectura, ninguna depende del agente:**
 1. El agente solo tiene herramientas de lectura: navegar, ver, captura, consola y red. No tiene
@@ -268,9 +270,11 @@ privadas **redirijan al login** sin mostrar datos.
 ```json
 "humoProd": {
   "url": "https://miapp.vercel.app",
+  "roles": { "admin": { "debeVer": ["Usuarios"] }, "operador": { "noDebeVer": ["Usuarios"] } },
   "publicas": [ { "ruta": "/login", "debeVerse": ["Iniciar sesión"] } ],
-  "privadas": [ { "ruta": "/", "debeVerse": ["Dashboard"] } ],
-  "excluir": "^/usuarios",
+  "privadas": [ { "ruta": "/", "debeVerse": ["Dashboard"] },
+                { "ruta": "/usuarios", "roles": ["admin"], "debeVerse": ["Usuarios"] } ],
+  "excluir": "^/configuracion-peligrosa",
   "permitirPost": "^/(movimientos|bodegas/\\d+)$",
   "enlacesExtra": 8,
   "versionUrl": "/version.txt",
@@ -278,8 +282,8 @@ privadas **redirijan al login** sin mostrar datos.
 }
 ```
 
-- `privadas`: solo pantallas que **el rol de la cuenta de QA** puede ver. Las de otros roles van en
-  `excluir` (si no, dan 404/403 por diseño y el humo falla en falso).
+- `privadas`: **todas** las pantallas de la app. Sin `roles`, la deben ver todos los roles; con
+  `roles`, solo esos (y para los demás se comprueba que no se muestre).
 - `permitirPost` (opcional): rutas cuyas **lecturas** usan POST al abrir la página (ej: server
   actions de Next.js que cargan una tabla). Sin esto, la barrera corta esa carga y la pantalla se
   ve vacía. Solo POST y solo esas rutas; PUT/PATCH/DELETE siempre se cortan. Como el agente no
@@ -287,11 +291,13 @@ privadas **redirijan al login** sin mostrar datos.
   abre la página.
 - `versionUrl` (opcional): una URL que responde con el commit desplegado; con ella `-EsperarDeploy`
   espera hasta que producción sirva **este** commit. Sin ella, espera `esperaSeg` segundos.
-- **Con sesión** (recomendado): Pablo crea en producción una cuenta dedicada con el rol de menos
-  permisos (crearla es gate humano: toca producción) y corre una vez
-  `qa-prod-sesion.ps1 -Repo <repo>`. Inicia sesión él mismo en la ventana que se abre: la
-  contraseña no pasa por la IA ni queda en archivos; solo se guardan las cookies, cifradas con
-  DPAPI. Si la sesión vence, el humo da BLOQUEADO y se repite el comando.
+- **Navegador de QA (una vez por app y rol):** `qa-prod-sesion.ps1 -Repo <repo> -Rol <rol>` abre
+  el navegador de QA de ese rol y Pablo inicia sesión él mismo, con su propia cuenta o la que
+  tenga ese rol (la contraseña no pasa por la IA). El navegador de QA tiene perfil propio por rol
+  (`%LOCALAPPDATA%\pbravot\navegador-qa\<rol>`) y funciona como el de Pablo: la sesión queda
+  iniciada y la app la renueva en cada pasada. Es aparte del Chrome de Pablo para que el agente no
+  tenga acceso a sus otras cuentas. Si alguna vez la sesión se cierra, la pasada de ese rol da
+  BLOQUEADO con el comando a repetir.
 
 **Resultado:**
 

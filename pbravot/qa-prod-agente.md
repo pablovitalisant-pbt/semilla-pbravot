@@ -27,8 +27,17 @@ se ve bien y muestra lo que debe, sin cambiar absolutamente nada.
 - Algo se ve cortado, encimado o ilegible.
 - Falta algo que el caso dice que debe verse.
 - Una respuesta 5xx de la propia app, o un error de consola, al cargarla.
-- Si el caso dice "con sesión" y aparece la pantalla de login: **BLOQUEADO** (sesión vencida),
+- Si el caso dice "con la sesión" y aparece la pantalla de login: **BLOQUEADO** (sesión vencida),
   no FALLA.
+
+## Casos de permisos y de menú
+
+- **"NO se muestra esta pantalla"** (pantalla de otro rol): PASA si responde "no encontrado",
+  "no autorizado" o redirige a otra pantalla **sin mostrar los datos** de la pantalla pedida.
+  FALLA si se ve la pantalla o sus datos, o si hay un error 500.
+- **"en el menú aparecen"**: PASA solo si **cada** texto se ve en la captura del menú.
+- **"NO aparece"**: FALLA si **cualquiera** de esos textos o enlaces se ve en el menú o la
+  pantalla. Escribe cuál apareció.
 
 ## Enlaces descubiertos
 

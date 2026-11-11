@@ -72,7 +72,7 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Evidencia: _dt-vida-digital/db-check.mjs (salida: esquemas null); reset de la rama development desde production el 2026-11-11 ~11:50.
 - Causa: verificada — las guardas no comprueban que la base de pruebas tenga el esquema esperado.
 - Costo: un gate humano (login en Neon) y ~20 min.
-- Correccion: PENDIENTE — qa-entorno.ps1: chequeo previo opcional squemaMinimo en qa-entorno.json (lista de tablas que deben existir) con mensaje claro "base de pruebas vacia: resetear rama desde el padre".
+- Correccion: qa-entorno.ps1 esquemaMinimo (tablas que deben existir; si faltan: levantado=NO y qa-ciclo BLOQUEADO sin correr al agente). MQ-S2 + mq-s2-fix, probado en real en vida-digital-api (esquema=ok).
 
 ### 2026-11-11 — ESC — Vida Digital / debugging D1 — verificar.ps1 / npm test pueden escribir en la base de produccion
 - Que paso: un test preexistente (__tests__/catalogo-precio-override.test.ts) usa sql real; next/jest carga .env y DATABASE_URL es produccion. El Programador corrio jest completo en Fase D y escribio/borro filas en produccion (sin residuos, verificado).
@@ -86,11 +86,32 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Evidencia: _dt-vida-digital/qa/bug-d1/evidencia/console-*.log y page-*.yml; lib/utils.ts formatRut.
 - Causa: verificada — el campo RUT del login aplica formatRut (borra todo lo que no es digito o K); "qa-bodeguero" llega vacio. La plantilla de qa-preparar usa ids tipo qa-<rol> sin mirar el formato del login.
 - Costo: 2 corridas del agente (~3 min, costo en logs/qa-bug-d1.done) + un pendiente falso registrado (P-20261111-1153-1, descartado).
-- Correccion: proyecto — qa-preparar.mjs con RUTs sinteticos 99.999.99x-x y qa-datos.md (commit del slice D1). Semilla PENDIENTE: PBRAVOT-QA.md seccion 1 / PBRAVOT-SESION-0.md: "el identificador de las cuentas sinteticas debe pasar la validacion/formato del login de la app; probar un login con cada cuenta al crear preparar". Y qa-ciclo: si el veredicto es BLOQUEADO por login, no reintentar igual (gasta otra corrida sin cambio posible).
+- Correccion: proyecto — qa-preparar.mjs con RUT 99.999.99x-x y qa-datos.md (vida-digital-api 56d361b). Semilla (MQ-S2): PBRAVOT-QA.md seccion 1 y PBRAVOT-SESION-0.md exigen que el id de la cuenta pase el formato del login y probar un login por cuenta; qa-ciclo no reintenta un BLOQUEADO por login fallido.
 
 ### 2026-11-11 — FRIC — semilla / qa-entorno.ps1 — levantar.ps1 deja la URL de la base de pruebas con contrasena en texto plano
 - Que paso: _dt-vida-digital/qa/entorno/levantar.ps1 contiene $env:DATABASE_URL = 'postgresql://...:<password>@...'.
 - Evidencia: lectura del archivo durante el diagnostico de bug-d1.
 - Causa: verificada — qa-entorno.ps1 genera el script hijo con los valores resueltos.
 - Costo: secreto (de la base de pruebas, no produccion) fuera de .env; contradice "nunca se escriben en scripts, prompts, logs".
-- Correccion: PENDIENTE — pasar las variables al proceso hijo por entorno (Start-Process hereda) o leerlas en el hijo desde .env + envDesde, y borrar levantar.ps1 al detener.
+- Correccion: qa-entorno.ps1 fija las variables en su propio proceso y los hijos las heredan; levantar.ps1/preparar.ps1 sin valores (MQ-S2; verificado en real: levantar.ps1 sin "://").
+
+### 2026-11-11 — FRIC — Vida Digital / Fase E bug-d1 — el reintento de qa-ciclo sobrescribe los logs de la primera corrida
+- Que paso: la 1a corrida de bug-d1 dio BLOQUEADO; qa-ciclo repitio con el mismo nombre y borro qa-bug-d1.md/.done de la 1a (costo y motivo perdidos; hubo que deducir la causa de las capturas).
+- Evidencia: _dt-vida-digital/logs (solo queda la 2a corrida, 0.14 USD).
+- Causa: verificada — qa.ps1 limpia los archivos de salida del nombre al empezar y qa-ciclo reintenta con el mismo nombre.
+- Costo: diagnostico mas lento; costo de la 1a corrida no medido en AUTO-LOG.
+- Correccion: qa-ciclo guarda la corrida previa como .intentoN / -intentoN antes de reintentar y suma costo_total_usd en su .done (MQ-S2).
+
+### 2026-11-11 — COSTO — Vida Digital / Fase E bug-d2 — la exploracion re-reporta problemas ya conocidos y abiertos
+- Que paso: EXP-1 (favicon 500), EXP-3/consola (warning forwardRef) y EXP-4 (401/403 de alertas) ya estaban como pendientes abiertos o en backlog (D5, D7, D8); el agente gasto acciones en ellos y quedaron 4 pendientes nuevos con otra redaccion que el Director cerro a mano.
+- Evidencia: QA-REGISTRO.md de vida-digital-api, bloque 2026-11-11 12:11.
+- Causa: verificada — el encargo no lista los problemas ya conocidos; la deduplicacion es por texto exacto.
+- Costo: ~3 de 12 acciones de exploracion y cierre manual de 4 pendientes.
+- Correccion: PENDIENTE — qa-ciclo agrega al encargo una seccion "## Problemas ya conocidos (no reportar)" con los pendientes abiertos y BACKLOG del QA-REGISTRO (solo titulo corto), y qa-agente.md indica no gastar acciones en ellos.
+
+### 2026-11-11 — FRIC — semilla / MQ-S2 — el chequeo esquemaMinimo paso sus pruebas y fallo en el primer uso real
+- Que paso: las pruebas de MQ-S2 inyectaban el resultado del chequeo sin red; en real, @neondatabase/serverless 1.x rechaza sql("...", [params]) y el catch lo reporto como "error=conexion": el entorno de Vida Digital no levantaba.
+- Evidencia: prueba real del Director (qa-entorno levantar, 2026-11-11 ~12:25) y _dt-vida-digital/neon-api-check.cjs.
+- Causa: verificada — prueba de una funcion separable, nunca del script node real contra un driver; catch generico que oculta el mensaje.
+- Costo: una vuelta extra del Programador (mq-s2-fix).
+- Correccion: mq-s2-fix (q.query en 1.x, error con mensaje sin URL, prueba con modulos falsos 0.x/1.x). Regla para slices de la semilla: toda herramienta nueva de QA se prueba ademas una vez en real sobre un repo de proyecto antes del commit (lo hace el Director).

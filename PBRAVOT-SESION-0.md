@@ -41,6 +41,8 @@ Los datos operativos van en `.pbravot/qa-entorno.json` (URL, comando, `envDesde`
 - URL de pruebas: http://localhost:<puerto> (o URL de preview)
 - Levantar para QA: <comando exacto>
 - Datos de prueba: cuentas sintéticas por rol (usuario / contraseña de prueba) y datos iniciales
+  (el identificador de cada cuenta debe pasar la validación/formato del login, ej. RUT con
+  `formatRut`; el Director prueba un login con cada cuenta al crear `preparar`)
 - Reiniciar datos de prueba: <comando exacto>
 - Feature flags: se encienden solo en el entorno de pruebas
 - Nunca producción ni datos reales

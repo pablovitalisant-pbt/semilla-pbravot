@@ -79,7 +79,9 @@ acotada** para encontrar lo que nadie anticipó.
   Corre con las mismas variables de prueba, recibe `PBRAVOT_QA_DIR` y escribe las cuentas en
   `%PBRAVOT_QA_DIR%\cuentas.json`. Debe ser idempotente, verificar por su cuenta que no está
   conectado a producción y **pasar el lint del proyecto** (en proyectos JS/TS: módulo ES `.mjs`
-  con `import`, no `require`).
+  con `import`, no `require`). El identificador de cada cuenta sintética debe pasar la
+  validación/formato del campo de login de la app (ej. RUT con `formatRut`); al crear `preparar`,
+  el Director prueba un login con cada cuenta.
 - `restaurar`: archivos autogenerados que el servidor de desarrollo modifica (se restauran al
   detener si estaban limpios antes).
 

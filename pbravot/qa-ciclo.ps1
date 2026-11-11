@@ -45,6 +45,66 @@ function Fin([string]$v, [string[]]$extra) {
     [IO.File]::WriteAllText($done, ((@("veredicto_final=$v") + $extra) -join "`r`n"), $utf8); "$v"
 }
 
+# Antes de reintentar con el mismo nombre, conserva los archivos y la evidencia de la corrida previa.
+function Save-Intento([string]$n) {
+    $i = 1
+    while (@(Get-ChildItem -Path $logDir -Filter "qa-$n.intento$i.*" -ErrorAction SilentlyContinue).Count -or (Test-Path (Join-Path $qaDir "$n-intento$i"))) { $i++ }
+    foreach ($ext in @('.md', '.done', '.auditoria.txt', '.json')) {
+        $p = Join-Path $logDir "qa-$n$ext"
+        if (Test-Path $p) { Move-Item -Path $p -Destination (Join-Path $logDir "qa-$n.intento$i$ext") -Force }
+    }
+    $ev = Join-Path $qaDir $n
+    if (Test-Path $ev) { Move-Item -Path $ev -Destination (Join-Path $qaDir "$n-intento$i") -Force }
+    return $i
+}
+
+# Informe, salida del agente y consola del navegador: algun patron de login fallido de las cuentas.
+function Test-LoginFallido([string]$n) {
+    $t = ''
+    foreach ($f in @("qa-$n.md", "qa-$n.json", "qa-$n.err.txt")) {
+        $p = Join-Path $logDir $f
+        if (Test-Path $p) { $t += "`n" + [IO.File]::ReadAllText($p, [Text.Encoding]::UTF8) }
+    }
+    $ev = Join-Path $qaDir $n
+    if (Test-Path $ev) {
+        foreach ($f in @(Get-ChildItem $ev -Recurse -File -Filter 'console-*' -ErrorAction SilentlyContinue)) {
+            $t += "`n" + [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8)
+        }
+    }
+    return ($t -match '(?i)credenciales|/api/auth/callback/credentials[^\r\n]*401|CredentialsSignin')
+}
+
+function Get-AccionCorrida($kv, [string]$n) {
+    if ($kv['causa'] -eq 'autenticacion') { return 'login_claude' }
+    if ($kv['veredicto_final'] -eq 'BLOQUEADO' -and (Test-LoginFallido $n)) { return 'bloqueo_login' }
+    if ($kv['veredicto_final'] -in 'BLOQUEADO', 'INVALIDO') { return 'reintentar' }
+    return 'seguir'
+}
+
+function Get-MotivoLevantar([string[]]$o) {
+    $m = @($o | Where-Object { $_ -match '^levantado=NO motivo=(.+)$' })
+    if ($m.Count) { return ($m[0] -replace '^levantado=NO motivo=', '').Trim() }
+    return 'no se pudo levantar el entorno de pruebas (ver log)'
+}
+
+# Suma el costo de todas las corridas e intentos (los intentos son qa-<n>.intentoN.done).
+function Get-CostoTotal([string[]]$nombres) {
+    $sum = 0.0
+    foreach ($n in @($nombres)) {
+        if (-not $n) { continue }
+        $fs = @(Join-Path $logDir "qa-$n.done") + @(Get-ChildItem -Path $logDir -Filter "qa-$n.intento*.done" -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+        foreach ($f in $fs) {
+            if (-not (Test-Path $f)) { continue }
+            foreach ($l in @(Get-Content $f -ErrorAction SilentlyContinue)) {
+                if ($l -match '^cost_usd=([0-9.]+)') { $sum += [double]$Matches[1] }
+            }
+        }
+    }
+    return $sum.ToString('0.####', [Globalization.CultureInfo]::InvariantCulture)
+}
+
+if ($env:PBRAVOT_QA_SOLO_FUNCIONES -eq '1') { return }
+
 # --- Validacion previa (antes de lanzar nada)
 $requisitosTxt = @($Requisitos | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if (-not $Casos -and $requisitosTxt.Count -eq 0 -and -not $Barrido) { Fin 'RECHAZADO' @('motivo=indica -Casos, -Requisitos o -Barrido'); exit 2 }
@@ -88,6 +148,7 @@ function Levantar {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $ent -Repo $Repo -Accion detener -DtDir $DtDir 2>&1 | Out-Null
     $o = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $ent -Repo $Repo -Accion levantar -DtDir $DtDir 2>&1 | ForEach-Object { "$_" })
     Log ("entorno: " + ($o -join ' | ')) | Out-Null
+    $script:motivoLevantar = Get-MotivoLevantar $o
     return [bool]($o -match '^levantado=')
 }
 function Cabecera {
@@ -142,21 +203,31 @@ function ServidorCaido([string]$md) {
     return (($estado -match '^escuchando=False') -or ($t -match '(?i)no pude abrir la app|ERR_CONNECTION_REFUSED'))
 }
 
-$corridas = @(); $vFinal = 'BLOQUEADO'; $falla = @(); $inestables = @(); $extra = @()
+$corridas = @(); $todas = @(); $rn = ''; $vFinal = 'BLOQUEADO'; $falla = @(); $inestables = @(); $extra = @()
+$bloqueoLogin = $false; $script:motivoLevantar = ''
 try {
-    if (-not (Levantar)) { Fin 'BLOQUEADO' @('motivo=no se pudo levantar el entorno de pruebas (ver log)', "log=$traza"); exit 1 }
+    if (-not (Levantar)) { Fin 'BLOQUEADO' @("motivo=$($script:motivoLevantar)", "log=$traza"); exit 1 }
     $enc = Join-Path $qaDir "$Name.md"
     [IO.File]::WriteAllText($enc, (Cabecera) + (Cuerpo), $utf8)
     $kv = Correr $Name; $corridas += $Name
     $mdN = Join-Path $logDir "qa-$Name.md"
 
     if ($kv['causa'] -eq 'autenticacion') { Log 'agente sin sesion de Claude Code: claude /login (no se reintenta)' | Out-Null }
+    elseif ((Get-AccionCorrida $kv $Name) -eq 'bloqueo_login') {
+        $bloqueoLogin = $true
+        Log 'login de cuentas sinteticas fallo: no se reintenta (revisar preparar)' | Out-Null
+    }
     elseif ($kv['veredicto_final'] -in 'BLOQUEADO', 'INVALIDO' -or (ServidorCaido $mdN)) {
         if (ServidorCaido $mdN) { Log 'servidor de pruebas caido: se levanta de nuevo' | Out-Null; [void](Levantar); [IO.File]::WriteAllText($enc, (Cabecera) + (Cuerpo), $utf8) }
-        Log "repitiendo una vez por $($kv['veredicto_final'])" | Out-Null
+        $int = Save-Intento $Name
+        Log "corrida previa conservada como intento$int; repitiendo una vez por $($kv['veredicto_final'])" | Out-Null
         $kv = Correr $Name
     }
 
+    if ($bloqueoLogin) {
+        $vFinal = 'BLOQUEADO'
+        $extra += 'motivo=login de cuentas sinteticas fallo: revisar preparar y el formato del usuario que exige el login'
+    } else {
     # Barrido: continuar hasta cubrir todo
     $actual = $Name; $k = 1
     while ($Barrido -and $kv['veredicto_final'] -eq 'INCOMPLETO' -and $k -lt $MaxCorridas) {
@@ -199,8 +270,10 @@ try {
 
     $ultimo = $kv['veredicto_final']
     $vFinal = if ($falla.Count) { 'FALLA' } elseif ($ultimo -eq 'INCOMPLETO') { 'INCOMPLETO' } elseif ($inestables.Count -and $ultimo -eq 'FALLA' -and $fallaron.Count -eq $inestables.Count) { 'INESTABLE' } else { $ultimo }
+    }
+    $todas = @($corridas); if ($rn) { $todas += $rn }
 } finally {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $ent -Repo $Repo -Accion detener -DtDir $DtDir 2>&1 | Out-Null
     Log 'entorno detenido' | Out-Null
 }
-Fin $vFinal (@("corridas=$($corridas -join ',')", "casos_falla=$($falla -join ',')", "casos_inestables=$($inestables -join ',')") + $extra + @("detalle=$logDir\qa-<corrida>.md", "log=$traza"))
+Fin $vFinal (@("corridas=$($corridas -join ',')", "casos_falla=$($falla -join ',')", "casos_inestables=$($inestables -join ',')", "costo_total_usd=$(Get-CostoTotal $todas)") + $extra + @("detalle=$logDir\qa-<corrida>.md", "log=$traza"))

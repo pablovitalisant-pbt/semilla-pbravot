@@ -17,6 +17,8 @@
 #   "produccion": ["miapp.vercel.app"],          dominios que QA nunca puede usar
 #   "preview": [],                               hosts de preview permitidos para QA
 #   "preparar": "node .pbravot/qa-preparar.mjs", opcional: cuentas de prueba / datos conocidos
+#   "esquemaMinimo": { "var": "DATABASE_URL", "tablas": ["usuarios"] },  opcional: tablas que deben
+#        existir en la base de esa variable; si falta alguna, no levanta (base de pruebas vacia)
 #   "restaurar": ["next-env.d.ts"],              archivos autogenerados a restaurar al detener
 #   "timeoutSeg": 180
 # }
@@ -106,15 +108,44 @@ function Get-EnvPruebas {
     return $final
 }
 
-function Get-Lanzador($envFinal, [string]$cmd, [string]$log) {
+# Las variables de prueba viven SOLO en el entorno de este proceso: Start-Process y los hijos
+# las heredan. Los .ps1 generados no contienen valores (nada de secretos en texto plano).
+function Set-EnvProceso($envFinal) {
+    foreach ($k in $envFinal.Keys) { [Environment]::SetEnvironmentVariable($k, [string]$envFinal[$k], 'Process') }
+    [Environment]::SetEnvironmentVariable('PBRAVOT_QA_DIR', $qaDir, 'Process')
+}
+
+function Get-Lanzador([string]$cmd, [string]$log) {
     $s = New-Object Text.StringBuilder
-    foreach ($k in $envFinal.Keys) { [void]$s.AppendLine("`$env:$k = '" + ($envFinal[$k] -replace "'", "''") + "'") }
-    [void]$s.AppendLine("`$env:PBRAVOT_QA_DIR = '" + $qaDir + "'")
     [void]$s.AppendLine("Set-Location '" + $Repo + "'")
     [void]$s.AppendLine("cmd /c `"$cmd`" *> '" + $log + "'")
     [void]$s.AppendLine("'exit=' + `$LASTEXITCODE | Add-Content '" + $log + "'")
     return $s.ToString()
 }
+
+function New-ConsultorEsquema([string]$Repo, [string]$Js, [string]$Var) {
+    $neon = Test-Path (Join-Path $Repo 'node_modules\@neondatabase\serverless\package.json')
+    $pg = Test-Path (Join-Path $Repo 'node_modules\pg\package.json')
+    if (-not $neon -and -not $pg) { return $null }
+    return {
+        param([string]$tabla)
+        $o = (@(& node $Js $Repo $Var $tabla 2>$null) -join '').Trim()
+        if ($o -eq 'existe') { return $true }
+        if ($o -eq 'falta') { return $false }
+        throw "GUARDA: no se pudo consultar el esquema de $Var ($o). No se levanta."
+    }.GetNewClosure()
+}
+
+# Devuelve las tablas que faltan. $Consultar recibe el nombre de tabla y devuelve $true si existe;
+# se inyecta en las pruebas para simular "tablas faltantes" sin red.
+function Get-FaltantesEsquema($Cfg, [scriptblock]$Consultar) {
+    if (-not $Cfg.esquemaMinimo) { return @() }
+    $tablas = @($Cfg.esquemaMinimo.tablas | Where-Object { $_ })
+    if (-not $tablas.Count) { return @() }
+    return @($tablas | Where-Object { -not (& $Consultar $_) })
+}
+
+if ($env:PBRAVOT_QA_SOLO_FUNCIONES -eq '1') { return }
 
 if ($Accion -eq 'estado') {
     $vivo = $false
@@ -150,11 +181,66 @@ if ($Accion -eq 'detener') {
 # --- levantar
 if (Get-Escuchando) { throw "El puerto $puerto ya esta en uso. Deten lo que lo ocupa o usa -Accion detener." }
 $envFinal = Get-EnvPruebas
+Set-EnvProceso $envFinal
 @(Invoke-Git status --porcelain) | Set-Content (Join-Path $entDir 'git-antes.txt') -Encoding utf8
+
+# Base de pruebas con esquema: mejor abortar aqui que fallar mas tarde en preparar o en el agente.
+if ($cfg.esquemaMinimo) {
+    $varEsq = [string]$cfg.esquemaMinimo.var
+    if (-not $varEsq -or -not $envFinal.ContainsKey($varEsq)) { throw "GUARDA: esquemaMinimo usa $varEsq y no tiene valor para el entorno de pruebas" }
+    $js = Join-Path $entDir 'esquema-check.mjs'
+    $jsTxt = @'
+import { createRequire } from 'node:module';
+const [repo, variable, tabla] = process.argv.slice(2);
+const req = createRequire(repo + '/package.json');
+let neon = null, Pg = null;
+try { const m = req('@neondatabase/serverless'); if (m && m.neon) neon = m.neon; } catch {}
+if (!neon) { try { const m = req('pg'); if (m && m.Client) Pg = m.Client; } catch {} }
+if (!neon && !Pg) { console.log('sin_driver'); process.exit(0); }
+const url = process.env[variable];
+if (!url) { console.log('sin_url'); process.exit(0); }
+const sql = "select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relname = $1 and c.relkind in ('r','p','v','m','f') and n.nspname not in ('pg_catalog','information_schema') limit 1";
+let existe = false;
+const sinUrl = (s) => String(s).replace(/(?:postgres(?:ql)?):\/\/\S+/gi, '[url]');
+try {
+  if (neon) {
+    const q = neon(url);
+    // @neondatabase/serverless 1.x: solo q.query(texto, params). 0.x: llamada directa q(texto, params).
+    const consultar = (q && typeof q.query === 'function') ? (t, p) => q.query(t, p) : (t, p) => q(t, p);
+    const r = tabla.includes('.') ? await consultar('select to_regclass($1) as r', [tabla]) : await consultar(sql, [tabla]);
+    existe = r.length > 0 && (tabla.includes('.') ? !!r[0].r : true);
+  } else {
+    const c = new Pg({ connectionString: url });
+    await c.connect();
+    try {
+      const r = tabla.includes('.') ? await c.query('select to_regclass($1) as r', [tabla]) : await c.query(sql, [tabla]);
+      existe = tabla.includes('.') ? !!(r.rows[0] && r.rows[0].r) : r.rowCount > 0;
+    } finally { await c.end(); }
+  }
+} catch (e) {
+  const code = (e && (e.code || e.name)) || 'error';
+  const msg = sinUrl(e && e.message ? e.message : e).replace(/\s+/g, ' ').trim().slice(0, 120);
+  console.log('error=' + code + ':' + msg);
+  process.exit(0);
+}
+console.log(existe ? 'existe' : 'falta');
+'@
+    [IO.File]::WriteAllText($js, $jsTxt, $utf8)
+    $cons = New-ConsultorEsquema -Repo $Repo -Js $js -Var $varEsq
+    if ($null -eq $cons) { "esquema=omitido (sin pg ni @neondatabase/serverless en el repo)" }
+    else {
+        $faltan = @(Get-FaltantesEsquema -Cfg $cfg -Consultar $cons)
+        if ($faltan.Count) {
+            "levantado=NO motivo=base de pruebas sin esquema (faltan: $($faltan -join ', ')). Resetear la rama de pruebas desde su padre."
+            exit 1
+        }
+        "esquema=ok"
+    }
+}
 
 $log = Join-Path $entDir 'servidor.log'
 $lanz = Join-Path $entDir 'levantar.ps1'
-[IO.File]::WriteAllText($lanz, (Get-Lanzador $envFinal $cfg.comando $log), $utf8)
+[IO.File]::WriteAllText($lanz, (Get-Lanzador $cfg.comando $log), $utf8)
 $pr = Start-Process powershell.exe -ArgumentList '-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$lanz`"" -WindowStyle Hidden -PassThru
 Set-Content $pidFile $pr.Id
 
@@ -177,7 +263,7 @@ if (-not $ok) {
 if ($cfg.preparar) {
     $plog = Join-Path $entDir 'preparar.log'
     $plan = Join-Path $entDir 'preparar.ps1'
-    [IO.File]::WriteAllText($plan, (Get-Lanzador $envFinal $cfg.preparar $plog), $utf8)
+    [IO.File]::WriteAllText($plan, (Get-Lanzador $cfg.preparar $plog), $utf8)
     & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $plan
     $res = Get-Content $plog -ErrorAction SilentlyContinue
     if (-not ($res -match '^exit=0$')) {

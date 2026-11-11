@@ -1,9 +1,11 @@
 # qa-auditar.ps1 - Auditoria mecanica del informe del Agente de QA (Metodo pBravoT).
 # No juzga el software: comprueba que el informe sea completo y coherente con la evidencia.
-# Si algo no cuadra, el veredicto final es INVALIDO (el Director investiga o repite la Fase E).
+#   INVALIDO   : el informe no es confiable (falta caso, captura, revision visual, veredicto incoherente)
+#   INCOMPLETO : barrido sin cubrir pantallas o elementos que el navegador si vio
+#   FALLA / BLOQUEADO / PASA : calculado de la tabla de casos + barrido + faltantes
 #
 # Uso: qa-auditar.ps1 -Encargo <md> -Informe <md> -Evidencia <dir> [-Transcript <jsonl>]
-# Salida: lineas clave=valor (para .done) y, al final, el bloque "## Errores de consola".
+# Salida: lineas clave=valor, luego '---' y el bloque "## Errores de consola".
 param(
     [Parameter(Mandatory = $true)][string]$Encargo,
     [Parameter(Mandatory = $true)][string]$Informe,
@@ -13,13 +15,15 @@ param(
 $enc = [IO.File]::ReadAllText($Encargo, [Text.Encoding]::UTF8)
 $inf = if (Test-Path $Informe) { [IO.File]::ReadAllText($Informe, [Text.Encoding]::UTF8) } else { '' }
 $problemas = New-Object System.Collections.Generic.List[string]
+$cobertura = New-Object System.Collections.Generic.List[string]
+$esBarrido = $enc -match '(?m)^##\s+Barrido'
 
 # 1. Casos del encargo: "### QA-01 (obligatorio) ..." / "### QA-07 (no obligatorio) ..."
 $casos = [ordered]@{}
 foreach ($m in [regex]::Matches($enc, '(?m)^###\s+(QA-[A-Za-z0-9_-]+)\s*\(([^)]*)\)')) {
     $casos[$m.Groups[1].Value] = ($m.Groups[2].Value -notmatch '(?i)no\s+obligatorio')
 }
-if ($casos.Count -eq 0) { $problemas.Add('encargo sin casos con formato "### QA-xx (obligatorio)"') }
+if ($casos.Count -eq 0 -and -not $esBarrido) { $problemas.Add('encargo sin casos con formato "### QA-xx (obligatorio)"') }
 
 # 2. Resultados del informe: filas "| QA-01 | Si | PASA | ..."
 $res = @{}
@@ -33,23 +37,83 @@ foreach ($id in $res.Keys) {
     if ($res[$id] -ne 'BLOQUEADO' -and -not (Test-Path (Join-Path $Evidencia "$id.png"))) { $problemas.Add("sin captura $id.png para un caso $($res[$id])") }
 }
 
-# 4. Veredicto: debe cuadrar con la tabla (solo cuentan los obligatorios)
+# 4. Barrido y faltantes
+$rotos = 0; $faltasAltas = 0; $faltas = 0; $rotosRun = 0; $faltasAltasRun = 0
+if ($esBarrido) {
+    if ($inf -notmatch '(?m)^##\s+Barrido') { $problemas.Add('encargo de barrido sin tabla "## Barrido" en el informe') }
+    # Continuaciones: "- Continua: corrida1, corrida2" suma informes, evidencia y transcripciones previas
+    $logDirA = Split-Path $Informe -Parent
+    $qaDirA = Split-Path $Encargo -Parent
+    $informes = @($Informe); $evids = @($Evidencia); $trans = @($Transcript)
+    $mc = [regex]::Match($enc, '(?m)^-\s*Continua:\s*(.+)$')
+    if ($mc.Success) {
+        foreach ($prev in ($mc.Groups[1].Value -split '[,\s]+' | Where-Object { $_ })) {
+            $informes += (Join-Path $logDirA "qa-$prev.md")
+            $evids += (Join-Path $qaDirA "$prev\evidencia")
+            $dn = Join-Path $logDirA "qa-$prev.done"
+            if (Test-Path $dn) {
+                $sid = ((Get-Content $dn | Where-Object { $_ -match '^session_id=' }) -replace '^session_id=', '')
+                if ($sid) { $tf = Get-ChildItem (Join-Path $HOME '.claude\projects') -Recurse -Filter "$sid.jsonl" -ErrorAction SilentlyContinue | Select-Object -First 1; if ($tf) { $trans += $tf.FullName } }
+            }
+        }
+    }
+    $todo = ($informes | Where-Object { Test-Path $_ } | ForEach-Object { [IO.File]::ReadAllText($_, [Text.Encoding]::UTF8) }) -join "`n"
+    $rotos = @([regex]::Matches($todo, '(?m)^\|[^|]*\|[^|]*\|[^|]*\|\s*\**\s*ROTO')).Count
+    # Conteo solo de esta corrida: el veredicto del agente se compara con SU tabla, no con el acumulado
+    $rotosRun = @([regex]::Matches($inf, '(?m)^\|[^|]*\|[^|]*\|[^|]*\|\s*\**\s*ROTO')).Count
+    $secRun = (($inf -split '(?m)^(?=## )') | Where-Object { $_ -match '^## Faltantes' }) -join "`n"
+    $faltasAltasRun = @([regex]::Split($secRun, '(?m)^(?=###\s+FALTA-)') | Where-Object { $_ -match '^###\s+FALTA-' -and $_ -match '(?i)severidad:\s*\**\s*(cr.tica|alta)' }).Count
+    $iF = $todo.IndexOf('## Faltantes')
+    if ($iF -ge 0) {
+        $secF = (($todo -split '(?m)^(?=## )') | Where-Object { $_ -match '^## Faltantes' }) -join "`n"
+        $bloques = [regex]::Split($secF, '(?m)^(?=###\s+FALTA-)') | Where-Object { $_ -match '^###\s+FALTA-' }
+        $faltas = @($bloques).Count
+        $faltasAltas = @($bloques | Where-Object { $_ -match '(?i)severidad:\s*\**\s*(cr.tica|alta)' }).Count
+    } else { $problemas.Add('encargo de barrido sin seccion "## Faltantes" en el informe') }
+    if ($Transcript -and (Test-Path $Transcript)) {
+        $urlBase = ''; $mu = [regex]::Match($enc, 'URL de pruebas:\s*(https?://[^/\s)]+)'); if ($mu.Success) { $urlBase = $mu.Groups[1].Value }
+        $cov = @(& (Join-Path $PSScriptRoot 'qa-cobertura.ps1') -Evidencia $evids -Transcript $trans -Informe $informes -Base $urlBase)
+        $excluirNombres = @([regex]::Matches($enc, '(?m)^-\s*Excluir elementos:\s*(.+)$') | ForEach-Object { $_.Groups[1].Value -split ',' } | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
+        $excluir = @([regex]::Matches($enc, '(?m)^-\s*Excluir:\s*(.+)$') | ForEach-Object { $_.Groups[1].Value -split '[,\s]+' } | Where-Object { $_ -match '^/' })
+        foreach ($l in $cov) {
+            if ($l -match '^(pantallas_visitadas|enlaces_internos|elementos_inventario|filas_barrido)=') { $cobertura.Add($l) }
+            if ($l -match '^pantalla_no_visitada=(.+)$') {
+                $r = $Matches[1]; $exc = $false
+                foreach ($x in $excluir) { if ($r -eq $x -or $r.StartsWith($x.TrimEnd('/') + '/')) { $exc = $true } }
+                if (-not $exc) { $problemas.Add("barrido: pantalla sin visitar $r") }
+            }
+            if ($l -match '^sin_cubrir=(.+)$') {
+                $item = $Matches[1]; $exc = $false
+                foreach ($x in $excluir) { if ($item.StartsWith($x + ' |')) { $exc = $true } }
+                foreach ($x in $excluirNombres) { if ($item.ToLower().Contains('"' + $x + '"')) { $exc = $true } }
+                if (-not $exc) { $problemas.Add("barrido: elemento sin probar $item") }
+            }
+        }
+    }
+}
+
+# 5. Veredicto calculado (casos obligatorios + barrido + faltantes)
 $mv = [regex]::Match($inf, 'VEREDICTO:\s*(PASA|FALLA|BLOQUEADO)')
 $vAgente = if ($mv.Success) { $mv.Groups[1].Value } else { 'SIN_VEREDICTO' }
 $oblig = @($casos.Keys | Where-Object { $casos[$_] } | ForEach-Object { $res[$_] })
-$vCalc = if ($oblig -contains 'FALLA') { 'FALLA' } elseif (($oblig -contains 'BLOQUEADO') -or ($oblig -contains $null)) { 'BLOQUEADO' } else { 'PASA' }
+$vCalc = if (($oblig -contains 'FALLA') -or $rotos -gt 0 -or $faltasAltas -gt 0) { 'FALLA' }
+         elseif (($oblig -contains 'BLOQUEADO') -or ($oblig -contains $null)) { 'BLOQUEADO' } else { 'PASA' }
 if ($vAgente -eq 'SIN_VEREDICTO') { $problemas.Add('el informe no tiene linea VEREDICTO') }
-elseif ($vAgente -ne $vCalc) { $problemas.Add("veredicto del agente ($vAgente) no cuadra con la tabla ($vCalc)") }
+else {
+    $vRun = if (($oblig -contains 'FALLA') -or $rotosRun -gt 0 -or $faltasAltasRun -gt 0) { 'FALLA' }
+            elseif (($oblig -contains 'BLOQUEADO') -or ($oblig -contains $null)) { 'BLOQUEADO' } else { 'PASA' }
+    if ($vAgente -ne $vRun) { $problemas.Add("veredicto del agente ($vAgente) no cuadra con su tabla ($vRun)") }
+}
 
-# 5. Revision visual: el agente debe haber recibido al menos una imagen por caso PASA/FALLA
+# 6. Revision visual: al menos una imagen vista por caso PASA/FALLA (y por pantalla en barrido)
 $imagenes = -1
 $necesarias = @($res.Values | Where-Object { $_ -ne 'BLOQUEADO' }).Count
 if ($Transcript -and (Test-Path $Transcript)) {
-    $imagenes = @(Select-String -Path $Transcript -Pattern '"type":"image"' -SimpleMatch:$false).Count
+    $imagenes = @(Select-String -Path $Transcript -Pattern '"type":"image"').Count
     if ($imagenes -lt $necesarias) { $problemas.Add("revision visual insuficiente: $imagenes imagenes vistas para $necesarias casos PASA/FALLA") }
 } else { $problemas.Add('no se encontro la transcripcion para verificar la revision visual') }
 
-# 6. Errores de consola capturados por el navegador (los lee el script, no depende del agente)
+# 7. Errores de consola capturados por el navegador (no depende del agente)
 $errores = @()
 foreach ($f in Get-ChildItem $Evidencia -Filter 'console-*.log' -ErrorAction SilentlyContinue) {
     foreach ($l in [IO.File]::ReadAllLines($f.FullName)) {
@@ -66,11 +130,13 @@ foreach ($f in Get-ChildItem $Evidencia -Filter 'console-*.log' -ErrorAction Sil
 }
 $errores = @($errores | Select-Object -Unique)
 
-$final = if ($problemas.Count -gt 0) { 'INVALIDO' } else { $vCalc }
+$soloCobertura = @($problemas | Where-Object { $_ -notmatch '^barrido: ' }).Count -eq 0
+$final = if ($problemas.Count -eq 0) { $vCalc } elseif ($soloCobertura -and $vCalc -ne 'FALLA') { 'INCOMPLETO' } elseif ($soloCobertura) { 'FALLA' } else { 'INVALIDO' }
 "veredicto_agente=$vAgente"
 "veredicto_calculado=$vCalc"
 "veredicto_final=$final"
 "casos=$($casos.Count) obligatorios=$(@($casos.Values | Where-Object { $_ }).Count) en_informe=$($res.Count)"
+if ($esBarrido) { "barrido=si rotos=$rotos faltantes=$faltas faltantes_altos=$faltasAltas"; foreach ($c in $cobertura) { $c } }
 "imagenes_vistas=$imagenes necesarias=$necesarias"
 "errores_consola_unicos=$($errores.Count)"
 "problemas_auditoria=$($problemas.Count)"

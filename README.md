@@ -160,6 +160,8 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `pbravot/qa-entorno.ps1` | Levanta / detiene la app de pruebas con guardas anti-producción |
 | `pbravot/qa.ps1` | Valida el encargo, ejecuta al Agente de QA (Fase E) y audita el informe |
 | `pbravot/qa-auditar.ps1` | Auditoría automática del informe de QA |
+| `pbravot/qa-cobertura.ps1` | Inventario real de la UI y cobertura del barrido |
+| `pbravot/qa-registrar.ps1` | Pendientes de QA en el repo + bloqueo de commit |
 | `pbravot/qa-agente.md` | Protocolo del Agente de QA |
 | `pbravot/deep.ps1` | Ejecuta al Programador en modo headless |
 | `pbravot/verificar.ps1` | Verificación independiente del Director |

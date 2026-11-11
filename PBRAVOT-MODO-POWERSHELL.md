@@ -51,6 +51,8 @@ Notas:
 | `qa-entorno.ps1` | Fase E: levanta / detiene la app de pruebas con guardas anti-producción |
 | `qa.ps1` | Fase E: valida el encargo, ejecuta al Agente de QA y audita el informe |
 | `qa-auditar.ps1` | Auditoría mecánica del informe de QA (la llama `qa.ps1`) |
+| `qa-cobertura.ps1` | Inventario real de la UI y cobertura del barrido |
+| `qa-registrar.ps1` | Pendientes de QA en `QA-REGISTRO.md` del repo + hook pre-commit |
 | `qa-agente.md` | Protocolo del Agente de QA (se antepone a cada encargo) |
 | `pbravot-perfil.ps1` | Funciones `claude-deep`, `claude-sonnet`, `claude-orig`, `Get-PBravoTProgramador` |
 
@@ -119,7 +121,8 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    Fin: `logs\qa-s<N>.done` con `veredicto_final` (ya auditado). El Director reproduce él mismo
    cada FALLA y al menos el caso de mayor riesgo de un PASA, revisa los errores de consola, decide
    el gate según PBRAVOT-QA.md y apaga el entorno (`-Accion detener`).
-7. **Commit y push:** si todo está verde con evidencia propia y QA pasó, el Director hace el commit
+7. **Commit y push:** si todo está verde con evidencia propia, QA pasó y `QA-REGISTRO.md` no tiene
+   pendientes altos o críticos abiertos (el hook pre-commit lo exige), el Director hace el commit
    (mensaje descriptivo + atribución) y el push. Si el repo despliega solo (ej: Vercel desde
    `main`), aplica primero la Señal 3 de Puntos de Revisión.
 8. **Registro:** entrada en `AUTO-LOG.md` del proyecto y actualización de CONTEXT-CLAUDE-CHAT.md

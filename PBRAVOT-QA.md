@@ -37,6 +37,9 @@ acotada** para encontrar lo que nadie anticipó.
 | `qa-entorno.ps1` | Levanta / detiene la app de pruebas del proyecto con guardas anti-producción |
 | `qa.ps1` | Valida el encargo, lanza al Agente de QA y audita el informe |
 | `qa-auditar.ps1` | Auditoría mecánica del informe (la llama `qa.ps1`; también se puede correr sola) |
+| `qa-cobertura.ps1` | Inventario real de la UI (lo que el navegador vio) y cobertura del barrido |
+| `qa-registrar.ps1` | Escribe cada hallazgo como pendiente en `QA-REGISTRO.md` del repo e instala el hook pre-commit |
+| `qa-continuar.ps1` | Arma el encargo de continuación de un barrido INCOMPLETO con solo lo pendiente |
 | `qa-agente.md` | Protocolo del Agente de QA |
 
 ---
@@ -132,6 +135,15 @@ $p = "$HOME\.claude\pbravot"
    `veredicto_final=INVALIDO`. Además extrae los **errores de consola** del navegador y los
    agrega al informe, los haya leído el agente o no.
 
+4. **Registra cada hallazgo en el repo** (`qa-registrar.ps1`): defectos, ROTO, FALTA, hallazgos de
+   exploración y errores de consola quedan como **pendientes abiertos** en `QA-REGISTRO.md`, con
+   severidad. El Director cierra cada uno cambiando `[ ]` por `[x]` y agregando
+   `-> ARREGLADO <commit>`, `-> DESCARTADO <motivo>` o `-> BACKLOG <ref>` (BACKLOG solo para
+   severidad media o baja: un pendiente alto o crítico se arregla o se descarta con motivo, por
+   ejemplo falso positivo verificado). El Director puede ajustar la severidad con una nota. Un **hook pre-commit**
+   bloquea el commit mientras haya pendientes `(alta)` o `(critica)` abiertos: no depende de que
+   nadie se acuerde. `QA-REGISTRO.md` se commitea con el slice (queda versionado).
+
 ### Salidas
 `_dt\logs\qa-<nombre>.done` (`veredicto_final`, problemas de auditoría, costo),
 `qa-<nombre>.md` (informe + errores de consola), `qa-<nombre>.auditoria.txt`, capturas en
@@ -180,11 +192,45 @@ $p = "$HOME\.claude\pbravot"
 
 ---
 
-## 5. Release — QA completo + UAT
+## 5. Barrido total de la UI (que todo lo visible funcione y no falte nada)
+
+Modo que se activa con una sección `## Barrido` en el encargo. El agente recorre **todas** las
+pantallas (menú y enlaces internos) y prueba **cada** elemento interactivo; registra cada uno en
+la tabla `## Barrido` (FUNCIONA / ROTO / NO PROBADO) y revisa en `## Faltantes` lo que la app
+necesita y no tiene (capacidades del PRD, cerrar sesión, validaciones, mensajes, estados vacíos).
+
+La cobertura **no se le cree al agente**: `qa-cobertura.ps1` arma el inventario con los árboles
+de accesibilidad que guardó el navegador y las URLs que visitó de verdad. Pantalla o elemento
+visto y no probado → `veredicto_final=INCOMPLETO`. Cualquier ROTO o FALTA alta/crítica → FALLA.
+
+```markdown
+## Barrido
+- Rol del barrido: <cuenta con más permisos; los permisos de otros roles van como casos>
+- Excluir: <rutas que no se pueden probar en local, con motivo>
+- Capacidades esperadas (del PRD; cada una debe tener un control visible y funcionar):
+  1. ...
+```
+
+**Continuaciones (hasta cubrir el 100 %):** un agente rara vez cubre todo en una pasada. Si el
+veredicto es INCOMPLETO, `qa-continuar.ps1 -Name <corrida> -Nuevo <corrida>-c1` arma un encargo
+con **solo** lo pendiente y la auditoría suma la cobertura de todas las corridas de la cadena
+(`- Continua: ...`). Se repite hasta que no quede nada sin cubrir.
+
+**Cada ROTO lo verifica el Director** (reproduciéndolo o en el código) antes de actuar: en la
+primera corrida real, 2 de 5 ROTO eran falsos positivos (un botón que funciona por diseño; un
+clic fuera del área clicable).
+
+Cuándo: en cada slice, barrido de las pantallas que el slice toca; antes de cada release,
+barrido **completo** de todas las pantallas con cada rol que tenga menú distinto.
+
+---
+
+## 6. Release — QA completo + UAT
 
 Antes de cada deploy a producción (Señal 3 de PBRAVOT-PUNTOS-REVISION.md):
-1. Fase E de **regresión completa**: todos los flujos críticos del PRD, sobre el build que se va
-   a desplegar, en el entorno de pruebas o un preview declarado.
+1. Fase E de **regresión completa** (todos los flujos críticos del PRD) y **barrido total** de la
+   UI, sobre el build que se va a desplegar, en el entorno de pruebas o un preview declarado.
+   `QA-REGISTRO.md` sin pendientes altos o críticos abiertos.
 2. El informe queda como evidencia para la **UAT de Pablo** (gate humano).
 
 ---

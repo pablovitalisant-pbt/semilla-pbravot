@@ -162,6 +162,8 @@ Detalle: ~/.claude/PBRAVOT-QA.md
 - El Agente de QA ejecuta el plan QA en un navegador aislado, sin acceso al código, con el flag encendido solo en el entorno de pruebas
 - Veredicto PASA / FALLA / BLOQUEADO con capturas; exploración acotada aparte
 - Auditoría automática: falta de casos, capturas o revisión visual → INVALIDO; URL no permitida o caso mal formado → RECHAZADO; errores de consola extraídos solos
+- Cada hallazgo queda como pendiente en QA-REGISTRO.md del repo; un hook pre-commit bloquea el commit con pendientes altos o críticos abiertos. El Director cierra cada pendiente (ARREGLADO / BACKLOG / DESCARTADO)
+- Barrido total de la UI (sección ## Barrido): todas las pantallas y todos los elementos probados, cobertura medida por script (INCOMPLETO si falta algo) y revisión de lo que falta en la app (capacidades del PRD, cerrar sesión, validaciones). En cada slice: pantallas tocadas; antes de cada release: completo
 - El Director reproduce él mismo cada FALLA y al menos el caso de mayor riesgo de un PASA antes de decidir
 - FALLA reproducida → debugging y nueva Fase E (caso + regresión afectada). Solo entornos de prueba y cuentas sintéticas
 

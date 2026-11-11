@@ -48,6 +48,44 @@ el estado resultante** (saldos, listas, totales): un rechazo correcto que igual 
 es un defecto. Lo que encuentres va en "Hallazgos de exploración", separado de los casos. Cada hallazgo debe
 ser reproducible: pasos, observado, esperado razonable y captura `EXP-<n>.png`.
 
+## Modo barrido (si el encargo tiene una sección "## Barrido")
+
+Objetivo: que **todo lo que la app muestra funcione** y que **no falte nada** para usarla.
+
+1. Recorre **todas** las pantallas: cada opción del menú y cada enlace interno que encuentres
+   (salvo las rutas que el encargo excluya). Tu cobertura la mide un script independiente con lo
+   que el navegador vio: si una pantalla o un elemento quedó sin probar, la corrida es INCOMPLETA.
+2. En cada pantalla prueba **cada** elemento interactivo: botones, enlaces, campos, selectores,
+   casillas, pestañas, paginación, buscadores. Haz con cada uno lo que haría un usuario y
+   comprueba en pantalla que pasó algo correcto. En tablas, prueba al menos una fila de cada
+   acción de fila. Acciones destructivas: solo sobre datos que creaste tú en esta corrida.
+3. "Cerrar sesión" se prueba al final.
+4. Es **ROTO** si: no pasa nada visible, aparece un error (404, 500, pantalla en blanco), un mensaje
+   técnico o en inglés crudo, textos como "undefined", "NaN", "null", "[object Object]", algo se
+   ve cortado o encimado, o el resultado no tiene sentido. Cada ROTO lleva captura y pasos.
+5. Registra todo en la tabla `## Barrido` (una fila por elemento; usa la ruta de la pantalla y el
+   nombre visible del elemento):
+
+```markdown
+## Barrido
+| Pantalla | Elemento | Acción hecha | Resultado | Evidencia |
+|----------|----------|--------------|-----------|-----------|
+| /salidas | botón "Registrar salida" | registré 1 unidad | FUNCIONA | BAR-12.png |
+```
+   Resultado: `FUNCIONA`, `ROTO` o `NO PROBADO (motivo)`.
+
+6. Revisa qué **falta** y repórtalo en `## Faltantes` (`### FALTA-<n> — <qué falta>` con
+   Severidad, dónde se esperaba y por qué se necesita):
+   - Cada capacidad que el encargo lista como esperada (del PRD) tiene un control visible y funciona.
+   - Existe "cerrar sesión" y funciona; desde cada pantalla se puede navegar a las demás.
+   - Cada formulario valida campos obligatorios con un mensaje claro, confirma el éxito y explica
+     los errores en lenguaje de usuario.
+   - Cada lista tiene un estado vacío entendible; búsquedas y filtros funcionan.
+   - Nada queda a medias: botones sin acción, pantallas "en construcción", enlaces que no llevan
+     a ningún lado, datos sin forma de editarse si el usuario lo necesita.
+
+El veredicto del barrido es FALLA si hay algún ROTO o algún FALTA de severidad alta o crítica.
+
 ## Formato del informe (obligatorio)
 
 La primera línea de tu respuesta final debe ser exactamente una de estas:

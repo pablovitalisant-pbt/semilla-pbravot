@@ -59,7 +59,8 @@ if ($cfg -and $cfg.preview) { if (@($cfg.preview) -contains $hostQa) { $permitid
 if ($cfg -and $cfg.produccion) { if (@($cfg.produccion | ForEach-Object { $_.ToLower() }) -contains $hostQa) { Stop-Rechazo "la URL de pruebas ($hostQa) es un dominio de produccion" } }
 if (-not $permitido) { Stop-Rechazo "la URL de pruebas ($hostQa) no es local ni un preview declarado en .pbravot\qa-entorno.json" }
 $bloques = [regex]::Split($textoEnc, '(?m)^(?=###\s+QA-)') | Where-Object { $_ -match '^###\s+QA-' }
-if (@($bloques).Count -eq 0) { Stop-Rechazo 'el encargo no tiene casos "### QA-xx (obligatorio)"' }
+$esBarrido = $textoEnc -match '(?m)^##\s+Barrido'
+if (@($bloques).Count -eq 0 -and -not $esBarrido) { Stop-Rechazo 'el encargo no tiene casos "### QA-xx (obligatorio)" ni seccion "## Barrido"' }
 foreach ($b in $bloques) {
     $id = [regex]::Match($b, '^###\s+(QA-[A-Za-z0-9_-]+)').Groups[1].Value
     if ($b -notmatch '\((no\s+)?obligatorio\)') { Stop-Rechazo "el caso $id no dice (obligatorio) o (no obligatorio)" }
@@ -137,6 +138,11 @@ $corte = [Array]::IndexOf($audit, '---')
 $clave = if ($corte -ge 0) { $audit[0..($corte - 1)] } else { $audit }
 $consola = if ($corte -ge 0) { $audit[($corte + 1)..($audit.Count - 1)] } else { @() }
 [IO.File]::AppendAllText($md, "`n`n---`n" + ($consola -join "`n") + "`n", $utf8)
+
+# --- Registro automatico de pendientes en el repo (QA-REGISTRO.md) + hook pre-commit
+$vFinal = (($clave | Where-Object { $_ -match '^veredicto_final=' }) -replace '^veredicto_final=', '')
+$registro = @(& (Join-Path $PSScriptRoot 'qa-registrar.ps1') -Repo $Repo -Name $Name -Informe $md -Veredicto $vFinal -Commit $commit -Evidencia $runDir)
+$clave = @($clave) + @($registro | Where-Object { $_ -match '^(pendientes_|hook_precommit|registro=)' })
 
 $estado = @(
     "exit=$code",

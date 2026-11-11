@@ -140,4 +140,4 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Evidencia: vida-digital-api/QA-REGISTRO.md, bloque 2026-11-11 16:00 (cerrados como BACKLOG D11).
 - Causa: verificada — la regla de agrupado (MQ-S1) conserva el recurso en la clave para "Failed to load resource" (para no mezclar APIs distintas), asi que cada imagen es un pendiente.
 - Costo: ruido en QA-REGISTRO y cierre manual masivo.
-- Correccion: PENDIENTE — qa-registrar agrupa los "Failed to load resource" con el mismo status y el mismo host+carpeta (todo menos el ultimo segmento) cuando son recursos estaticos (.jpg/.png/.webp/.svg/.css/.js) en un solo pendiente "(N recursos: a, b, c +N)"; las rutas /api/ siguen una por una.
+- Correccion: qa-registrar agrupa los 404/errores de recursos estaticos por status + carpeta (max 4 segmentos), un pendiente "(N recursos en <carpeta>: ...)"; /api/ sigue uno por recurso; no reabre un grupo abierto o en BACKLOG (MQ-S5 + ajuste por nombres con parentesis y codigos con "/"). Verificado en real con el informe del humo de Vida Digital: 156 -> 1 pendiente; contra el registro con D11 en BACKLOG -> 0.

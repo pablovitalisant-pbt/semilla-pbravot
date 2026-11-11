@@ -12,6 +12,33 @@ Nuevo diseno aprobado:
 1. Cada deploy: script SIN IA (Playwright determinista, 0 tokens) revisa todas las pantallas por rol con los mismos casos de humoProd.
 2. Agente IA solo sobre pantallas que cambio el deploy (diff desde el ultimo humo que paso); si el commit ya paso, no corre nada.
 3. Revision completa con IA solo antes de release (Senal 3).
+## ESTADO 2026-11-11 05:15 — TODO CERRADO salvo lo que es de Pablo (leer primero)
+
+- Semilla: humo sin IA + IA solo en pantallas cambiadas + cobertura + commit aprobado no se repite: HECHO
+  y probado de punta a punta (incluida la pasada con IA: 2 pantallas, USD 0,15). Arreglos extra: auditor lee
+  resultados en negrita; registrador ignora "(sin hallazgo)"; -SoloNuevos tambien en la pasada con IA.
+  Local = GitHub = ~/.claude (hash).
+- Arjun: 19 defectos corregidos (commit e0c1f73 + docs), QA-REGISTRO con 0 pendientes abiertos.
+  9 commits locales SIN push. QA desde afuera: fix-noche2 8/8, fix-noche3 2/2. Suite 733/0.
+- DE PABLO: (1) UAT y aprobar el push a main (Senal 3; despues correr qa-prod.ps1 -EsperarDeploy, que
+  deberia dar PASA en las 3 pasadas). (2) BACKLOG por decidir: columnas Entro/Salida/Saldo sin
+  ajustes ni transferencias; imagenes faltantes en Cloudinary; medir lentitud de busqueda en produccion.
+- Pendiente viejo sin tocar: propuesta de qa.ps1 "un solo comando" (NO aprobada; preguntar).
+## ARJUN 01:50 — bugs de QA arreglados SIN commit (falta Fase E)
+
+Arbol de trabajo de app-arjun-v2 con 3 lotes del Programador (deep), verificados por el Director:
+tsc OK, lint 45 errores = baseline (0 nuevos), suite COMPLETA 728 pass / 0 fail, build OK.
+- bug-altos-1: Cargar mas (cursor en closure), packing (validacion en server action, schema
+  compartido lib/validations/producto.ts), stock insuficiente como valor (salidas/retornos/transf.).
+- bug-medios-1: menu Usuarios solo admin (showUsuarios), proxy matcher excluye manifest/iconos,
+  campo Fecha de ingreso -> movimientos.fecha_compra.
+- bug-bajos-1: filtro tipos con ajuste, toLocaleString es-CL, Fragment key UbicacionDetalle,
+  textos/estilos, favicon via metadata, nombres de bodega en /productos. G (pegar) = no es bug
+  (evidencia QA). H (8 s busqueda) = no es la consulta (2-100 ms); probable dev frio.
+SIGUIENTE (02:35): qa-entorno levantar; encargo = cabecera Entorno (cuentas.json nuevo) +
+_dt\qa\fix-noche.casos.md; qa.ps1 -Name fix-noche; reproducir FALLAs; cerrar pendientes en
+QA-REGISTRO; commit (un commit por lote no es posible: los lotes comparten archivos -> un commit
+con detalle por bug); SIN push (Senal 3 = UAT de Pablo). Luego probar IA de qa-prod.ps1.
 ## AVANCE 00:45 (leer primero)
 
 Humo sin IA HECHO y probado en Arjun (commit fa063d3, 3 pasadas reales en produccion):

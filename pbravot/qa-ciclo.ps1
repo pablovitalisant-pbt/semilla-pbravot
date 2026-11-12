@@ -13,9 +13,10 @@
 #
 # Uso:
 #   qa-ciclo.ps1 -Repo <repo> -Name <nombre> [-Requisitos R1,R3 | -Requisitos todos] [-Casos <archivo.md>]
-#                [-Barrido] [-MaxCorridas 3] [-DtDir <ruta>] [-Detach]
+#                [-Barrido] [-Flags a,b] [-MaxCorridas 3] [-DtDir <ruta>] [-Detach]
 #   -Casos: archivo con "### QA-xx (obligatorio) - titulo" + Requisito/Dado/Cuando/Entonces (y opcional ## Exploracion)
 #   -Requisitos: toma del PRD.md los bloques "### R<n> - <flujo> (riesgo: x)" con Rol/Dado/Cuando/Entonces
+#   -Flags a,b: enciende esos feature flags SOLO durante la Fase E (los restaura al terminar)
 #   -Barrido: agrega <repo>\.pbravot\qa-barrido.md (seccion "## Barrido" del proyecto)
 #   Reglas de datos de prueba (opcional): <repo>\.pbravot\qa-datos.md (lineas "- ...")
 # Salida: <DtDir>\logs\qa-ciclo-<Name>.done (veredicto_final, casos_falla, casos_inestables, pendientes...)
@@ -25,6 +26,7 @@ param(
     [string[]]$Requisitos = @(),
     [string]$Casos = '',
     [switch]$Barrido,
+    [string[]]$Flags = @(),
     [int]$MaxCorridas = 3,
     [string]$DtDir = '',
     [switch]$Detach
@@ -171,6 +173,57 @@ function Get-CostoTotal([string[]]$nombres) {
     return $sum.ToString('0.####', [Globalization.CultureInfo]::InvariantCulture)
 }
 
+# Peor veredicto de una lista (de peor a mejor); lo desconocido cuenta como BLOQUEADO.
+function Get-PeorVeredicto([string[]]$v) {
+    $orden = 'RECHAZADO', 'INVALIDO', 'FALLA', 'INESTABLE', 'BLOQUEADO', 'INCOMPLETO', 'PASA'
+    $r = @($v | ForEach-Object { $i = [array]::IndexOf($orden, $_); if ($i -lt 0) { 4 } else { $i } })
+    return $orden[($r | Measure-Object -Minimum).Minimum]
+}
+
+# -Flags: motivo de rechazo ('' si todo bien) antes de levantar nada.
+function Test-Flags([string]$repo, [string]$arch, [string[]]$nombres) {
+    if (-not (Test-Path $arch)) { return "no existe $arch" }
+    try { $j = ([IO.File]::ReadAllText($arch, [Text.Encoding]::UTF8)).TrimStart([char]0xFEFF) | ConvertFrom-Json } catch { return "$arch no es JSON valido" }
+    foreach ($n in $nombres) { if ($j.PSObject.Properties.Name -notcontains $n) { return "el flag '$n' no existe en $arch" } }
+    if (@(git -C $repo status --porcelain -- $arch 2>$null).Count) { return "$arch tiene cambios sin commitear" }
+    return ''
+}
+
+# Enciende los flags conservando el formato; devuelve los bytes originales para restaurar.
+function Set-FlagsOn([string]$arch, [string[]]$nombres) {
+    $orig = [IO.File]::ReadAllBytes($arch); $enc = New-Object Text.UTF8Encoding $false
+    $t = $enc.GetString($orig)
+    foreach ($n in $nombres) { $t = [regex]::Replace($t, '(?<="' + [regex]::Escape($n) + '"\s*:\s*)false', 'true') }
+    [IO.File]::WriteAllBytes($arch, $enc.GetBytes($t))
+    return , $orig
+}
+
+# Restaura los bytes originales; true si git ve el archivo limpio.
+function Restore-Flags([string]$repo, [string]$arch, [byte[]]$orig) {
+    [IO.File]::WriteAllBytes($arch, $orig)
+    return (-not @(git -C $repo status --porcelain -- $arch 2>$null).Count)
+}
+
+# modo: 'todo' (casos y barrido), 'casos' o 'barrido' (corridas separadas)
+function Cuerpo([string]$modo = 'todo') {
+    $partes = @()
+    $casosTxt = ''; $explor = ''
+    if ($Casos) {
+        $t = [IO.File]::ReadAllText((Resolve-Path $Casos).Path, [Text.Encoding]::UTF8).Replace("`r`n", "`n")
+        $i = $t.IndexOf('## Exploraci'); if ($i -ge 0) { $explor = $t.Substring($i); $t = $t.Substring(0, $i) }
+        $casosTxt = ($t -replace '(?m)^## Casos\s*\n', '').Trim()
+    }
+    $conocidos = Get-SeccionConocidos (Join-Path $Repo 'QA-REGISTRO.md')
+    if ($conocidos) { $partes += $conocidos }
+    if ($modo -ne 'barrido') { $partes += "## Casos`n" }
+    if ($modo -ne 'barrido' -and $bloquesPrd.Count) { $partes += ($bloquesPrd -join "`n") }
+    if ($modo -ne 'barrido' -and $casosTxt) { $partes += $casosTxt + "`n" }
+    $txt = ($partes -join "`n")
+    if ($Barrido -and $modo -ne 'casos') { $txt += "`n" + [IO.File]::ReadAllText($barridoFile, [Text.Encoding]::UTF8).Replace("`r`n", "`n").Trim() + "`n" }
+    if ($explor -and $modo -ne 'barrido') { $txt += "`n" + $explor }
+    return $txt
+}
+
 if ($env:PBRAVOT_QA_SOLO_FUNCIONES -eq '1') { return }
 
 # --- Validacion previa (antes de lanzar nada)
@@ -179,6 +232,17 @@ if (-not $Casos -and $requisitosTxt.Count -eq 0 -and -not $Barrido) { Fin 'RECHA
 if ($Casos -and -not (Test-Path $Casos)) { Fin 'RECHAZADO' @("motivo=no existe $Casos"); exit 2 }
 $barridoFile = Join-Path $Repo '.pbravot\qa-barrido.md'
 if ($Barrido -and -not (Test-Path $barridoFile)) { Fin 'RECHAZADO' @("motivo=falta $barridoFile (seccion ## Barrido del proyecto)"); exit 2 }
+
+$flagsLista = @($Flags | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$flagsArch = ''
+if ($flagsLista.Count) {
+    $rel = 'config\feature-flags.json'
+    $cfgE = Join-Path $Repo '.pbravot\qa-entorno.json'
+    if (Test-Path $cfgE) { $fa = ([IO.File]::ReadAllText($cfgE, [Text.Encoding]::UTF8) | ConvertFrom-Json).flagsArchivo; if ($fa) { $rel = $fa } }
+    $flagsArch = Join-Path $Repo $rel
+    $mot = Test-Flags $Repo $flagsArch $flagsLista
+    if ($mot) { Fin 'RECHAZADO' @("motivo=-Flags: $mot"); exit 2 }
+}
 
 # Casos desde el PRD
 $bloquesPrd = @()
@@ -205,6 +269,7 @@ if ($Detach) {
     if ($requisitosTxt.Count) { $a += " -Requisitos `"$($requisitosTxt -join ',')`"" }
     if ($Casos) { $a += " -Casos `"$((Resolve-Path $Casos).Path)`"" }
     if ($Barrido) { $a += ' -Barrido' }
+    if ($flagsLista.Count) { $a += " -Flags `"$($flagsLista -join ',')`"" }
     Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
     "lanzado: qa-ciclo $Name. Senal de fin: $done"; exit 0
 }
@@ -232,27 +297,10 @@ function Cabecera {
     }
     $df = Join-Path $Repo '.pbravot\qa-datos.md'
     if (Test-Path $df) { $L += @(Get-Content $df -Encoding UTF8 | Where-Object { $_ -match '^\s*-' }) }
+    if ($flagsLista.Count) { $L += "- Feature flags encendidos para esta corrida: $($flagsLista -join ', ')" }
     $L += '- Usa SIEMPRE valores relativos a lo que anotes antes de cada accion (los datos cambian entre corridas).'
     $L += '- Ejecuta los casos EN ORDEN.'
     return ($L -join "`n") + "`n`n"
-}
-function Cuerpo {
-    $partes = @()
-    $casosTxt = ''; $explor = ''
-    if ($Casos) {
-        $t = [IO.File]::ReadAllText((Resolve-Path $Casos).Path, [Text.Encoding]::UTF8).Replace("`r`n", "`n")
-        $i = $t.IndexOf('## Exploraci'); if ($i -ge 0) { $explor = $t.Substring($i); $t = $t.Substring(0, $i) }
-        $casosTxt = ($t -replace '(?m)^## Casos\s*\n', '').Trim()
-    }
-    $conocidos = Get-SeccionConocidos (Join-Path $Repo 'QA-REGISTRO.md')
-    if ($conocidos) { $partes += $conocidos }
-    $partes += "## Casos`n"
-    if ($bloquesPrd.Count) { $partes += ($bloquesPrd -join "`n") }
-    if ($casosTxt) { $partes += $casosTxt + "`n" }
-    $txt = ($partes -join "`n")
-    if ($Barrido) { $txt += "`n" + [IO.File]::ReadAllText($barridoFile, [Text.Encoding]::UTF8).Replace("`r`n", "`n").Trim() + "`n" }
-    if ($explor) { $txt += "`n" + $explor }
-    return $txt
 }
 function Correr([string]$n) {
     Log "corriendo agente: $n" | Out-Null
@@ -274,43 +322,54 @@ function ServidorCaido([string]$md) {
 }
 
 $corridas = @(); $todas = @(); $rn = ''; $vFinal = 'BLOQUEADO'; $falla = @(); $inestables = @(); $extra = @()
-$bloqueoLogin = $false; $script:motivoLevantar = ''
-try {
-    if (-not (Levantar)) { Fin 'BLOQUEADO' @("motivo=$($script:motivoLevantar)", "log=$traza"); exit 1 }
-    $enc = Join-Path $qaDir "$Name.md"
-    [IO.File]::WriteAllText($enc, (Cabecera) + (Cuerpo), $utf8)
-    $kv = Correr $Name; $corridas += $Name
-    $mdN = Join-Path $logDir "qa-$Name.md"
+$bloqueoLogin = $false; $script:motivoLevantar = ''; $flagsOrig = $null; $flagsOk = ''
+$separar = $Barrido -and ($Casos -or $requisitosTxt.Count)
+$enc = Join-Path $qaDir "$Name.md"
 
-    if ($kv['causa'] -eq 'autenticacion') { Log 'agente sin sesion de Claude Code: claude /login (no se reintenta)' | Out-Null }
-    elseif ((Get-AccionCorrida $kv $Name) -eq 'bloqueo_login') {
-        $bloqueoLogin = $true
+# Una corrida del agente con su reintento; el barrido (o todo junto) encadena continuaciones.
+function Ejecutar([string]$n, [string]$modo) {
+    $enc = Join-Path $qaDir "$n.md"
+    [IO.File]::WriteAllText($enc, (Cabecera) + (Cuerpo $modo), $utf8)
+    $kv = Correr $n; $script:corridas += $n
+    $mdN = Join-Path $logDir "qa-$n.md"
+    if ($kv['causa'] -eq 'autenticacion') { Log 'agente sin sesion de Claude Code: claude /login (no se reintenta)' | Out-Null; $script:parar = $true }
+    elseif ((Get-AccionCorrida $kv $n) -eq 'bloqueo_login') {
+        $script:bloqueoLogin = $true
         Log 'login de cuentas sinteticas fallo: no se reintenta (revisar preparar)' | Out-Null
     }
-    elseif ((Get-AccionCorrida $kv $Name) -eq 'barrido_parcial' -and -not (ServidorCaido $mdN)) {
+    elseif ((Get-AccionCorrida $kv $n) -eq 'barrido_parcial' -and -not (ServidorCaido $mdN)) {
         Log 'barrido parcial tratado como INCOMPLETO' | Out-Null
         $kv['veredicto_final'] = 'INCOMPLETO'
     }
     elseif ($kv['veredicto_final'] -in 'BLOQUEADO', 'INVALIDO' -or (ServidorCaido $mdN)) {
-        if (ServidorCaido $mdN) { Log 'servidor de pruebas caido: se levanta de nuevo' | Out-Null; [void](Levantar); [IO.File]::WriteAllText($enc, (Cabecera) + (Cuerpo), $utf8) }
-        $int = Save-Intento $Name
+        if (ServidorCaido $mdN) { Log 'servidor de pruebas caido: se levanta de nuevo' | Out-Null; [void](Levantar); [IO.File]::WriteAllText($enc, (Cabecera) + (Cuerpo $modo), $utf8) }
+        $int = Save-Intento $n
         Log "corrida previa conservada como intento$int; repitiendo una vez por $($kv['veredicto_final'])" | Out-Null
-        $kv = Correr $Name
+        $kv = Correr $n
     }
+    if (-not $script:bloqueoLogin) {
+        $actual = $n; $k = 1
+        while ($Barrido -and $modo -ne 'casos' -and $kv['veredicto_final'] -eq 'INCOMPLETO' -and $k -lt $MaxCorridas) {
+            $k++; $nuevo = "$n-c$k"
+            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'qa-continuar.ps1') -Repo $Repo -Name $actual -Nuevo $nuevo -DtDir $DtDir 2>&1 | Out-Null
+            if (-not (Test-Path (Join-Path $qaDir "$nuevo.md"))) { break }
+            $kv = Correr $nuevo; $script:corridas += $nuevo; $actual = $nuevo
+        }
+    }
+    return $kv
+}
+
+try {
+    if ($flagsLista.Count) { $flagsOrig = Set-FlagsOn $flagsArch $flagsLista; Log "flags encendidos: $($flagsLista -join ',')" | Out-Null }
+    if (-not (Levantar)) { Fin 'BLOQUEADO' @("motivo=$($script:motivoLevantar)", "log=$traza"); exit 1 }
+    $kv = Ejecutar $Name $(if ($separar) { 'casos' } else { 'todo' })
+    $kvB = $null
+    if ($separar -and -not $bloqueoLogin -and -not $script:parar) { $kvB = Ejecutar "$Name-barrido" 'barrido' }
 
     if ($bloqueoLogin) {
         $vFinal = 'BLOQUEADO'
         $extra += 'motivo=login de cuentas sinteticas fallo: revisar preparar y el formato del usuario que exige el login'
     } else {
-    # Barrido: continuar hasta cubrir todo
-    $actual = $Name; $k = 1
-    while ($Barrido -and $kv['veredicto_final'] -eq 'INCOMPLETO' -and $k -lt $MaxCorridas) {
-        $k++; $nuevo = "$Name-c$k"
-        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'qa-continuar.ps1') -Repo $Repo -Name $actual -Nuevo $nuevo -DtDir $DtDir 2>&1 | Out-Null
-        if (-not (Test-Path (Join-Path $qaDir "$nuevo.md"))) { break }
-        $kv = Correr $nuevo; $corridas += $nuevo; $actual = $nuevo
-    }
-
     # Re-prueba de cada caso que fallo (en todas las corridas)
     $fallaron = @(); foreach ($c in $corridas) { $fallaron += CasosEn (Join-Path $logDir "qa-$c.md") 'FALLA' }
     $fallaron = @($fallaron | Select-Object -Unique)
@@ -344,10 +403,20 @@ try {
 
     $ultimo = $kv['veredicto_final']
     $vFinal = if ($falla.Count) { 'FALLA' } elseif ($ultimo -eq 'INCOMPLETO') { 'INCOMPLETO' } elseif ($inestables.Count -and $ultimo -eq 'FALLA' -and $fallaron.Count -eq $inestables.Count) { 'INESTABLE' } else { $ultimo }
+    if ($kvB) {
+        $vCasos = $vFinal; $vBarr = $kvB['veredicto_final']
+        $vFinal = Get-PeorVeredicto @($vCasos, $vBarr)
+        $extra += @("veredicto_casos=$vCasos", "veredicto_barrido=$vBarr")
+    }
     }
     $todas = @($corridas); if ($rn) { $todas += $rn }
 } finally {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $ent -Repo $Repo -Accion detener -DtDir $DtDir 2>&1 | Out-Null
     Log 'entorno detenido' | Out-Null
+    if ($flagsOrig) {
+        $flagsOk = if (Restore-Flags $Repo $flagsArch $flagsOrig) { 'si' } else { 'NO' }
+        Log "flags restaurados=$flagsOk" | Out-Null
+    }
 }
+if ($flagsLista.Count) { $extra += @("flags=$($flagsLista -join ',')", "flags_restaurados=$flagsOk") }
 Fin $vFinal (@("corridas=$($corridas -join ',')", "casos_falla=$($falla -join ',')", "casos_inestables=$($inestables -join ',')", "costo_total_usd=$(Get-CostoTotal $todas)") + $extra + @("detalle=$logDir\qa-<corrida>.md", "log=$traza"))

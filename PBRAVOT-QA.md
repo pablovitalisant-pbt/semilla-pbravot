@@ -128,6 +128,8 @@ El Director aprueba el contrato junto con su **plan QA**, que redacta él desde 
 & "$HOME\.claude\pbravot\qa-ciclo.ps1" -Repo <repo> -Name s<N> -Casos _dt\qa\s<N>.casos.md -Detach
 #   o con los criterios del PRD:   -Requisitos R3,R5      (o -Requisitos todos para regresion)
 #   barrido de toda la UI:          -Barrido               (usa <repo>\.pbravot\qa-barrido.md)
+#   flags solo durante la Fase E:   -Flags nombre1,nombre2 (config\feature-flags.json; los restaura siempre;
+#                                    RECHAZADO si el archivo tiene cambios sin commitear o el flag no existe)
 # esperar _dt\logs\qa-ciclo-s<N>.done
 ```
 
@@ -139,6 +141,10 @@ El Director aprueba el contrato junto con su **plan QA**, que redacta él desde 
 3. Corre al agente (`qa.ps1 -SinRegistro`). Si el servidor de pruebas se cayo (por ejemplo el PC se
    suspendio) lo levanta y repite una vez; si la auditoria da INVALIDO o BLOQUEADO, repite una vez.
 4. Barrido: encadena corridas de continuacion (`qa-continuar.ps1`) hasta cubrir todo o `-MaxCorridas`.
+   Con casos y `-Barrido` a la vez van en corridas separadas (`<nombre>` y `<nombre>-barrido`), un solo
+   levantar/detener; `veredicto_final` es el peor (RECHAZADO > INVALIDO > FALLA > BLOQUEADO > INCOMPLETO > PASA).
+   El `.done` trae `veredicto_casos`, `veredicto_barrido`, `flags` y `flags_restaurados` (si es `NO`, revisar antes de commitear).
+   El caso QA-F0 (flag apagado) se prueba con otra corrida sin `-Flags`.
 5. **Re-prueba cada caso que fallo** en una corrida aparte. Solo lo que vuelve a fallar es FALLA;
    lo que no se repite queda como `INESTABLE` (el Director decide si es real).
 6. Registra en `QA-REGISTRO.md` solo los defectos confirmados.

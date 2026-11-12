@@ -146,7 +146,7 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Evidencia: vida-digital-api AUTO-LOG.md (S1, commit 1cf3d60); logs/qa-ciclo-s1.log.
 - Causa: verificada — qa-ciclo.ps1 no tiene parametro de flags; qa-entorno.ps1 tampoco.
 - Costo: pasos manuales con riesgo de commitear el flag encendido (el Director lo revirtio y verifico con git diff antes del commit).
-- Correccion: PENDIENTE — parametro -Flags <nombre,...> en qa-ciclo.ps1 que enciende los flags en el JSON del proyecto al levantar y los restaura siempre al detener (y aborta si el archivo ya tenia cambios sin commitear).
+- Correccion: qa-ciclo.ps1 -Flags a,b (config\feature-flags.json o flagsArchivo de qa-entorno.json): RECHAZADO si el archivo tiene cambios sin commitear o el flag no existe; los enciende solo durante la Fase E, avisa al agente en el encargo y restaura los bytes originales en el finally; .done con flags= y flags_restaurados=si|NO (MQ-S7). Verificado en real en vida-digital-api: dashboard_layout_v2 en true durante la corrida, PASA, flags_restaurados=si, git limpio (0,13 USD).
 
 ### 2026-11-11 — COSTO — Vida Digital / release-vendedores — 404 de Cloudinary con transformacion no se agrupan
 - Que paso: la corrida de release registro 37 pendientes "404 ... /dxkidwxjl/image/upload/q_auto,w_1200,c_limit/productos/<codigo>", uno por imagen, pese a MQ-S5.
@@ -159,7 +159,7 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Que paso: con 10 requisitos + barrido de toda la UI, el agente corrio solo los casos (1a vez incompleto en 60 turnos; 2a vez 10/10 PASA) y no hizo el barrido: INVALIDO por falta de "## Barrido". El Director separo el barrido en otra corrida con continuaciones.
 - Evidencia: logs/qa-release-vendedores.intento1.done y qa-release-vendedores.done.
 - Costo: 2 corridas (0.69 + ~1.5 USD) sin veredicto valido.
-- Correccion: PENDIENTE — qa-ciclo: con -Barrido y casos, correr casos y barrido en corridas separadas.
+- Correccion: qa-ciclo con casos + -Barrido corre <Name> (solo casos) y <Name>-barrido (solo barrido, con continuaciones), un solo entorno; veredicto combinado (el peor) y veredicto_casos/veredicto_barrido en el .done (MQ-S7). Probado con pruebas sin agente; la combinacion casos+barrido aun no se uso en real (primer release lo valida).
 
 ### 2026-11-11 — FRIC — Vida Digital / barrido-vendedores — el agente corta el barrido y lo declara BLOQUEADO en vez de INCOMPLETO
 - Que paso: en 2 intentos el agente cubrio solo /login, /dashboard, /vendedores y el drawer de /precios (0 ROTO) y se detuvo por su cuenta con veredicto BLOQUEADO ("la corrida quedo incompleta"). La auditoria lo marca INVALIDO y qa-ciclo no encadena continuaciones (solo continua con INCOMPLETO).
@@ -167,3 +167,10 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Causa: verificada en qa-ciclo.ps1 (el while de continuacion exige veredicto_final INCOMPLETO); hipotesis sobre el agente: qa-agente.md no le dice que un barrido parcial es INCOMPLETO, no BLOQUEADO.
 - Costo: 2 corridas sin veredicto; barrido total del release no completado (hueco declarado en la Senal 3).
 - Correccion: qa-agente.md (barrido parcial = INCOMPLETO; BLOQUEADO solo si algo impide probar, con causa) y qa-ciclo (BLOQUEADO/INVALIDO con filas de barrido, 0 rotos y cobertura parcial -> INCOMPLETO y continua; no aplica a login fallido, sesion de Claude ni servidor caido) (MQ-S6; prueba con el .done real de barrido-vendedores).
+
+### 2026-11-11 — FRIC — semilla / MQ-S7 — un "\f" en una ruta quedo como caracter de control y las pruebas no lo vieron
+- Que paso: qa-ciclo.ps1 quedo con 'config<form feed>eature-flags.json'; la primera prueba real (vida-digital-api) dio RECHAZADO "no existe ...configeature-flags.json". Tambien en PBRAVOT-QA.md.
+- Evidencia: _dt-vida-digital/logs/qa-ciclo-prueba-flags.done (1er intento, 22:44).
+- Causa: verificada — la herramienta de escritura del Programador interpreto "\f" como escape; las pruebas usaban su propio repo temporal con la ruta armada distinto.
+- Costo: una corrida rechazada (0 USD).
+- Correccion: ruta arreglada en ambos archivos; prueba nueva pbravot/pruebas/probar-sin-caracteres-control.ps1 que falla si cualquier archivo de la semilla tiene caracteres de control. Confirma la regla: toda herramienta nueva se prueba una vez en real antes del commit.

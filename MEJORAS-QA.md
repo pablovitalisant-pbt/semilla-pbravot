@@ -141,3 +141,29 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Causa: verificada — la regla de agrupado (MQ-S1) conserva el recurso en la clave para "Failed to load resource" (para no mezclar APIs distintas), asi que cada imagen es un pendiente.
 - Costo: ruido en QA-REGISTRO y cierre manual masivo.
 - Correccion: qa-registrar agrupa los 404/errores de recursos estaticos por status + carpeta (max 4 segmentos), un pendiente "(N recursos en <carpeta>: ...)"; /api/ sigue uno por recurso; no reabre un grupo abierto o en BACKLOG (MQ-S5 + ajuste por nombres con parentesis y codigos con "/"). Verificado en real con el informe del humo de Vida Digital: 156 -> 1 pendiente; contra el registro con D11 en BACKLOG -> 0.
+### 2026-11-11 — FRIC — Vida Digital / s1 — qa-ciclo no puede encender un feature flag solo durante la Fase E
+- Que paso: el slice nace con su flag en false (regla del ciclo) y la Fase E necesita verlo encendido. El Director edito config/feature-flags.json a mano antes de qa-ciclo y lo revirtio despues; el caso "flag apagado" lo verifico el Director a mano.
+- Evidencia: vida-digital-api AUTO-LOG.md (S1, commit 1cf3d60); logs/qa-ciclo-s1.log.
+- Causa: verificada — qa-ciclo.ps1 no tiene parametro de flags; qa-entorno.ps1 tampoco.
+- Costo: pasos manuales con riesgo de commitear el flag encendido (el Director lo revirtio y verifico con git diff antes del commit).
+- Correccion: PENDIENTE — parametro -Flags <nombre,...> en qa-ciclo.ps1 que enciende los flags en el JSON del proyecto al levantar y los restaura siempre al detener (y aborta si el archivo ya tenia cambios sin commitear).
+
+### 2026-11-11 — COSTO — Vida Digital / release-vendedores — 404 de Cloudinary con transformacion no se agrupan
+- Que paso: la corrida de release registro 37 pendientes "404 ... /dxkidwxjl/image/upload/q_auto,w_1200,c_limit/productos/<codigo>", uno por imagen, pese a MQ-S5.
+- Evidencia: vida-digital-api/QA-REGISTRO.md bloque 2026-11-11 20:59 (cerrados como BACKLOG D11).
+- Causa: hipotesis no verificada — la URL lleva un segmento de transformacion (q_auto,w_1200,c_limit) y la regla de agrupado por carpeta no lo contempla, o la ruta de registro de qa-ciclo no aplica el agrupado.
+- Costo: ruido y cierre manual de 37 pendientes.
+- Correccion: PENDIENTE — revisar qa-registrar con este informe real.
+
+### 2026-11-11 — FRIC — Vida Digital / release-vendedores — -Requisitos con -Barrido en una corrida queda INVALIDO
+- Que paso: con 10 requisitos + barrido de toda la UI, el agente corrio solo los casos (1a vez incompleto en 60 turnos; 2a vez 10/10 PASA) y no hizo el barrido: INVALIDO por falta de "## Barrido". El Director separo el barrido en otra corrida con continuaciones.
+- Evidencia: logs/qa-release-vendedores.intento1.done y qa-release-vendedores.done.
+- Costo: 2 corridas (0.69 + ~1.5 USD) sin veredicto valido.
+- Correccion: PENDIENTE — qa-ciclo: con -Barrido y casos, correr casos y barrido en corridas separadas.
+
+### 2026-11-11 — FRIC — Vida Digital / barrido-vendedores — el agente corta el barrido y lo declara BLOQUEADO en vez de INCOMPLETO
+- Que paso: en 2 intentos el agente cubrio solo /login, /dashboard, /vendedores y el drawer de /precios (0 ROTO) y se detuvo por su cuenta con veredicto BLOQUEADO ("la corrida quedo incompleta"). La auditoria lo marca INVALIDO y qa-ciclo no encadena continuaciones (solo continua con INCOMPLETO).
+- Evidencia: logs/qa-barrido-vendedores.intento1.done y qa-barrido-vendedores.done (cubiertos 17/126 y 5/72).
+- Causa: verificada en qa-ciclo.ps1 (el while de continuacion exige veredicto_final INCOMPLETO); hipotesis sobre el agente: qa-agente.md no le dice que un barrido parcial es INCOMPLETO, no BLOQUEADO.
+- Costo: 2 corridas sin veredicto; barrido total del release no completado (hueco declarado en la Senal 3).
+- Correccion: PENDIENTE — qa-agente.md: barrido parcial = INCOMPLETO; qa-ciclo: tratar BLOQUEADO con filas de barrido y sin bloqueos reales como INCOMPLETO para continuar.

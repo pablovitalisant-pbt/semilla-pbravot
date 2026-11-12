@@ -83,7 +83,7 @@ if ($ic -ge 0) {
             $i = $e.LastIndexOf(' (/')
             if ($i -ge 0 -and $e.EndsWith(')')) {
                 $ruta = $e.Substring($i + 2, $e.Length - $i - 3)
-                if ($ruta -match '(?i)\.(jpg|jpeg|png|gif|webp|svg|ico|css|js|woff2|woff|map)$') {
+                if ($ruta -match '(?i)(\.(jpg|jpeg|png|gif|webp|svg|ico|css|js|woff2|woff|map)$|/(image|video|raw)/upload/|^/_next/image)') {
                     $pref = $e.Substring(0, $i).Trim()
                     # Carpeta: hasta 4 segmentos; el resto (ej. TG23/L7.jpg) va en la lista.
                     $segs = @($ruta.Substring(0, $ruta.LastIndexOf('/')).Split('/') | Where-Object { $_ -ne '' })
@@ -149,16 +149,16 @@ foreach ($it in $items) {
     if ($it.estatico) {
         # El texto lleva los nombres en crudo: parentesis y "/" dentro del nombre son validos.
         $c = [regex]::Escape($it.carpSlash)
-        $dupe = [regex]::Escape("CONSOLA: $($it.prefijo)") + ' \((?:\d+ recursos en ' + $c + ': [^\n]*|' + $c + '[^\n]*\.(?i:jpg|jpeg|png|gif|webp|svg|ico|css|js|woff2|woff|map)\))'
+        $dupe = [regex]::Escape("CONSOLA: $($it.prefijo)") + ' \((?:\d+ recursos en ' + $c + ': [^\n]*|' + $c + '[^\n]*(?:\.(?i:jpg|jpeg|png|gif|webp|svg|ico|css|js|woff2|woff|map))?\))'
     } else { $dupe = [regex]::Escape($clave) }
     $dup = '(?m)^- \[ \] [^\n]*' + $dupe
     if ($it.clave -and -not $it.estatico) { $dup += '(?= \(|$)' }
     if ($previo -match $dup) { continue }
-    # Un BACKLOG sigue vigente y tampoco se vuelve a registrar. ARREGLADO/DESCARTADO si
-    # (regresion o falso descarte): solo se excluyen los cerrados como BACKLOG.
+    # BACKLOG (sigue vigente) y DESCARTADO (decision tomada) no se vuelven a registrar.
+    # Solo ARREGLADO se reabre si reaparece (regresion).
     $dup = '(?m)^- \[[xX]\] [^\n]*' + $dupe
     if ($it.clave -and -not $it.estatico) { $dup += '(?: \((?:en \d+ pantallas?: [^\n]*|/[^()\n]*)\))?' }
-    $dup += '(?=\s*->\s*BACKLOG\b)'
+    $dup += '(?=\s*->\s*(?:BACKLOG|DESCARTADO)\b)'
     if ($previo -match $dup) { continue }
     $n++
     $nuevos += "- [ ] P-$stamp-$n ($($it.sev)) $texto"

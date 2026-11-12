@@ -100,6 +100,38 @@ if (Test-Path $real) {
     Assert ($txt4 -match '\(156 recursos en /dxkidwxjl/image/upload/productos/:' -and ([regex]::Matches($txt4, '(?m)^- \[ \] .*CONSOLA:').Count -eq 1)) 'informe real: un solo grupo de 156'
     Remove-Item $root4 -Recurse -Force -ErrorAction SilentlyContinue
 } else { Write-Host "aviso: no existe $real, se omite la prueba del caso real" }
+# CDN sin extension (MQ-S6): 37 URLs reales con transformacion -> 1 grupo; cerrado como BACKLOG -> 0 nuevos.
+$root5 = Join-Path $env:TEMP ('pbravot-reg5-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$repo5 = Join-Path $root5 'repo'; New-Item -ItemType Directory -Force -Path $repo5 | Out-Null
+$inf5 = Join-Path $root5 'informe.md'
+[IO.File]::WriteAllLines($inf5, (@('## Errores de consola', '') + (Lineas (1..37 | ForEach-Object { "/dxkidwxjl/image/upload/q_auto,w_1200,c_limit/productos/250$_" }))), $utf8)
+$run5 = { [int]((@(& (Join-Path $PSScriptRoot '..\qa-registrar.ps1') -Repo $repo5 -Name 'cdn' -Informe $inf5 -Veredicto 'BLOQUEADO') |
+    Where-Object { $_ -like 'pendientes_nuevos=*' }) -replace 'pendientes_nuevos=', '') }
+Assert ((& $run5) -eq 1) 'CDN sin extension: 1 pendiente'
+$reg5 = Join-Path $repo5 'QA-REGISTRO.md'; $txt5 = [IO.File]::ReadAllText($reg5, [Text.Encoding]::UTF8)
+Assert ($txt5 -match '\(37 recursos en /dxkidwxjl/image/upload/q_auto,w_1200,c_limit/: ') 'grupo de 37 con la carpeta de la transformacion'
+Assert ((& $run5) -eq 0) 'CDN abierto: no se duplica'
+[IO.File]::WriteAllText($reg5, ($txt5 -replace '- \[ \] ', '- [x] ').TrimEnd() + " -> BACKLOG D11`n", $utf8)
+Assert ((& $run5) -eq 0) 'CDN cerrado como BACKLOG: 0 nuevos'
+# MQ-S6-fix: grupo CDN contra lineas sueltas viejas cerradas BACKLOG; hallazgo DESCARTADO vs ARREGLADO.
+$root6 = Join-Path $env:TEMP ('pbravot-reg6-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$repo6 = Join-Path $root6 'repo'; New-Item -ItemType Directory -Force -Path $repo6 | Out-Null
+$inf6 = Join-Path $root6 'informe.md'; $reg6 = Join-Path $repo6 'QA-REGISTRO.md'
+$cdn6 = 1..5 | ForEach-Object { "/dxkidwxjl/image/upload/q_auto,w_1200,c_limit/productos/250$_" }
+$run6 = { [int]((@(& (Join-Path $PSScriptRoot '..\qa-registrar.ps1') -Repo $repo6 -Name 'fix' -Informe $inf6 -Veredicto 'PASA') |
+    Where-Object { $_ -like 'pendientes_nuevos=*' }) -replace 'pendientes_nuevos=', '') }
+$viejo = (1..5 | ForEach-Object { "- [x] P-20261111-2059-$_ (media) CONSOLA: Failed to load resource: the server responded with a status of 404 () (/dxkidwxjl/image/upload/q_auto,w_1200,c_limit/productos/250$_) -> BACKLOG D11 (x)" }) -join "`n"
+[IO.File]::WriteAllText($reg6, "# QA-REGISTRO`n$viejo`n", $utf8)
+[IO.File]::WriteAllLines($inf6, (@('## Errores de consola', '') + (Lineas $cdn6)), $utf8)
+Assert ((& $run6) -eq 0) '(a) grupo CDN contra lineas sueltas viejas cerradas BACKLOG: 0 nuevos'
+$hall = 'HALLAZGO: EXP-2 - Tras "Limpiar fechas de venta" las fechas volvieron al mes en curso'
+[IO.File]::WriteAllText($reg6, [IO.File]::ReadAllText($reg6, [Text.Encoding]::UTF8) + "- [x] P-1 (media) $hall -> DESCARTADO: por diseno (x)`n", $utf8)
+[IO.File]::WriteAllText($inf6, "## Hallazgos de exploracion`n- EXP-2 (media): Tras `"Limpiar fechas de venta`" las fechas volvieron al mes en curso`n", $utf8)
+Assert ((& $run6) -eq 0) '(b) hallazgo cerrado DESCARTADO: 0 nuevos'
+[IO.File]::WriteAllText($reg6, ([IO.File]::ReadAllText($reg6, [Text.Encoding]::UTF8) -replace '-> DESCARTADO: por diseno', '-> ARREGLADO abc1234'), $utf8)
+Assert ((& $run6) -eq 1) '(c) hallazgo cerrado ARREGLADO: 1 nuevo'
+Remove-Item $root6 -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item $root5 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $root2 -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host 'RESULTADO: qa-registrar OK'

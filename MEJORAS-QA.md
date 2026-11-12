@@ -153,7 +153,7 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Evidencia: vida-digital-api/QA-REGISTRO.md bloque 2026-11-11 20:59 (cerrados como BACKLOG D11).
 - Causa: hipotesis no verificada — la URL lleva un segmento de transformacion (q_auto,w_1200,c_limit) y la regla de agrupado por carpeta no lo contempla, o la ruta de registro de qa-ciclo no aplica el agrupado.
 - Costo: ruido y cierre manual de 37 pendientes.
-- Correccion: PENDIENTE — revisar qa-registrar con este informe real.
+- Correccion: causa verificada — las URLs de Cloudinary con transformacion no tienen extension. qa-registrar considera estaticas tambien las rutas /image|video|raw/upload/ y /_next/image, deduplica contra las lineas sueltas viejas, y lo cerrado como DESCARTADO tampoco se reabre (solo ARREGLADO, por regresion) (MQ-S6 + mq-s6-fix). Verificado en real con el informe release-vendedores contra una copia del QA-REGISTRO de vida-digital-api: 2 -> 0 pendientes nuevos.
 
 ### 2026-11-11 — FRIC — Vida Digital / release-vendedores — -Requisitos con -Barrido en una corrida queda INVALIDO
 - Que paso: con 10 requisitos + barrido de toda la UI, el agente corrio solo los casos (1a vez incompleto en 60 turnos; 2a vez 10/10 PASA) y no hizo el barrido: INVALIDO por falta de "## Barrido". El Director separo el barrido en otra corrida con continuaciones.
@@ -166,4 +166,4 @@ se suben a GitHub, se corre `instalar-semilla.ps1 -Force` y se verifica que ~/.c
 - Evidencia: logs/qa-barrido-vendedores.intento1.done y qa-barrido-vendedores.done (cubiertos 17/126 y 5/72).
 - Causa: verificada en qa-ciclo.ps1 (el while de continuacion exige veredicto_final INCOMPLETO); hipotesis sobre el agente: qa-agente.md no le dice que un barrido parcial es INCOMPLETO, no BLOQUEADO.
 - Costo: 2 corridas sin veredicto; barrido total del release no completado (hueco declarado en la Senal 3).
-- Correccion: PENDIENTE — qa-agente.md: barrido parcial = INCOMPLETO; qa-ciclo: tratar BLOQUEADO con filas de barrido y sin bloqueos reales como INCOMPLETO para continuar.
+- Correccion: qa-agente.md (barrido parcial = INCOMPLETO; BLOQUEADO solo si algo impide probar, con causa) y qa-ciclo (BLOQUEADO/INVALIDO con filas de barrido, 0 rotos y cobertura parcial -> INCOMPLETO y continua; no aplica a login fallido, sesion de Claude ni servidor caido) (MQ-S6; prueba con el .done real de barrido-vendedores).

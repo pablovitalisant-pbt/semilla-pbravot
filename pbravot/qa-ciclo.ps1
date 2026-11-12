@@ -74,9 +74,18 @@ function Test-LoginFallido([string]$n) {
     return ($t -match '(?i)credenciales|/api/auth/callback/credentials[^\r\n]*401|CredentialsSignin')
 }
 
+# Barrido que avanzo (filas, sin rotos) pero no cubrio todo el inventario: es INCOMPLETO, no BLOQUEADO.
+function Test-BarridoParcial($kv) {
+    if ($kv['veredicto_final'] -notin 'BLOQUEADO', 'INVALIDO') { return $false }
+    $f = [regex]::Match("$($kv['filas_barrido'])", '^(\d+)(?:.*rotos=(\d+))?')
+    $i = [regex]::Match("$($kv['elementos_inventario'])", '^(\d+).*cubiertos=(\d+)')
+    return ($f.Success -and $i.Success -and [int]$f.Groups[1].Value -gt 0 -and $f.Groups[2].Value -eq '0' -and [int]$i.Groups[2].Value -lt [int]$i.Groups[1].Value)
+}
+
 function Get-AccionCorrida($kv, [string]$n) {
     if ($kv['causa'] -eq 'autenticacion') { return 'login_claude' }
     if ($kv['veredicto_final'] -eq 'BLOQUEADO' -and (Test-LoginFallido $n)) { return 'bloqueo_login' }
+    if ($Barrido -and (Test-BarridoParcial $kv)) { return 'barrido_parcial' }
     if ($kv['veredicto_final'] -in 'BLOQUEADO', 'INVALIDO') { return 'reintentar' }
     return 'seguir'
 }
@@ -277,6 +286,10 @@ try {
     elseif ((Get-AccionCorrida $kv $Name) -eq 'bloqueo_login') {
         $bloqueoLogin = $true
         Log 'login de cuentas sinteticas fallo: no se reintenta (revisar preparar)' | Out-Null
+    }
+    elseif ((Get-AccionCorrida $kv $Name) -eq 'barrido_parcial' -and -not (ServidorCaido $mdN)) {
+        Log 'barrido parcial tratado como INCOMPLETO' | Out-Null
+        $kv['veredicto_final'] = 'INCOMPLETO'
     }
     elseif ($kv['veredicto_final'] -in 'BLOQUEADO', 'INVALIDO' -or (ServidorCaido $mdN)) {
         if (ServidorCaido $mdN) { Log 'servidor de pruebas caido: se levanta de nuevo' | Out-Null; [void](Levantar); [IO.File]::WriteAllText($enc, (Cabecera) + (Cuerpo), $utf8) }

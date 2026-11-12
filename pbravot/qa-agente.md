@@ -91,6 +91,10 @@ Objetivo: que **todo lo que la app muestra funcione** y que **no falte nada** pa
 
 El veredicto del barrido es FALLA si hay algún ROTO o algún FALTA de severidad alta o crítica.
 
+Si no alcanzas a cubrir todo (turnos, tiempo, tamaño), el veredicto es INCOMPLETO, nunca BLOQUEADO.
+BLOQUEADO es solo cuando algo impide probar (el login falla, una pantalla no carga, el servidor
+está caído) y debe ir con la causa en `## Bloqueos`.
+
 ## Formato del informe (obligatorio)
 
 La primera línea de tu respuesta final debe ser exactamente una de estas:

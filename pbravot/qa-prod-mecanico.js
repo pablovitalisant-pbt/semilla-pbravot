@@ -5,15 +5,17 @@
 // No hace clic ni escribe: solo navega a las rutas configuradas y mira.
 //
 // Uso: node qa-prod-mecanico.js <playwright-core> <encargo.json>
-// encargo.json: { canal, perfil ('' = sin sesion), base, login, permitirPost, initScript, evidencia, informe,
+// encargo.json: { canal, perfil ('' = sin sesion), base, login, permitirPost (string o mapa host->regex),
+//                 initScript, evidencia, informe,
 //                 casos: [ { id, ruta, tipo: carga|redirigeLogin|oculta|menuVe|menuNoVe, textos: [] } ] }
 // Escribe el informe .md (formato que leen qa-auditar/qa-registrar) y una linea JSON de resumen.
+const { permitido } = require('./qa-prod-barrera.js');
 const { chromium } = require(process.argv[2]);
 const fs = require('fs');
 const path = require('path');
 const E = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 const host = new URL(E.base).host;
-const permitir = E.permitirPost ? new RegExp(E.permitirPost) : null;
+const permitir = E.permitirPost || null;
 const IGNORAR = /favicon\.ico|pbravot-solo-lectura|pbravot: solo lectura/;
 
 (async () => {
@@ -26,9 +28,7 @@ const IGNORAR = /favicon\.ico|pbravot-solo-lectura|pbravot: solo lectura/;
   const bloqueados = [];
   await ctx.route('**/*', (route) => {
     const r = route.request(), m = r.method();
-    if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return route.continue();
-    let p = ''; try { p = new URL(r.url()).pathname; } catch (e) { }
-    if (m === 'POST' && permitir && permitir.test(p)) return route.continue();
+    if (permitido(m, r.url(), permitir, E.base)) return route.continue();
     bloqueados.push(m + ' ' + r.url());
     return route.abort();
   });

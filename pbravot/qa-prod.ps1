@@ -21,11 +21,16 @@
 #     "privadas": [ { "ruta": "/", "debeVerse": ["Inicio"] },
 #                   { "ruta": "/usuarios", "roles": ["admin"], "debeVerse": ["Usuarios"] } ],
 #     "excluir": "regex de rutas a no visitar", "enlacesExtra": 8,
-#     "permitirPost": "regex de rutas cuyas lecturas usan POST al abrir la pagina",
+#     "rutasDesde": "node .pbravot/rutas.mjs (opcional: imprime JSON con las rutas; reemplaza page.*)",
+#     "permitirPost": "^/api/accion$ (host de la app) | { "<host>": "<regex de pathname>" }",
 #     "versionUrl": "/version.txt (opcional: responde con el commit desplegado)", "esperaSeg": 240,
-#     "sesionUrl": "/api/auth/session", "rolCampo": "user.role" }
+#     "sesionUrl": "/api/auth/session", "rolCampo": "user.role",
+#     "rolDesde": { "tipo": "supabase", "url": "https://<ref>.supabase.co", "anonKey": "...",
+#                   "tabla": "perfiles", "campo": "rol" } }
 #   sesionUrl (opcional): GET de solo lectura que devuelve la sesion; antes de cada pasada por rol
 #   se consulta para RENOVAR la sesion y comprobar que es del rol (rolCampo). Auth.js: /api/auth/session.
+#   rolDesde (opcional, alternativa a sesionUrl): en Supabase la sesion vive en localStorage del navegador
+#   (sb-<ref>-auth-token) y el rol en una tabla: se lee el token del perfil de QA y se consulta por REST.
 #   Una privada sin "roles" la deben ver todos los roles.
 #
 # Uso: qa-prod.ps1 -Repo <repo> [-Name <nombre>] [-EsperarDeploy] [-ConIA] [-Forzar] [-Visible] [-DtDir <ruta>] [-Detach]
@@ -72,6 +77,13 @@ $privadas = @($h.privadas | Where-Object { $_ })
 $roles = @(); if ($h.roles) { $roles = @($h.roles.PSObject.Properties | ForEach-Object { $_.Name }) }
 if ($privadas.Count -gt 0 -and $roles.Count -eq 0) { Stop-Con 'RECHAZADO' 'humoProd tiene "privadas" pero no "roles" (ej: "roles": { "admin": {} })' }
 foreach ($p in $privadas) { foreach ($r in @($p.roles | Where-Object { $_ })) { if ($roles -notcontains $r) { Stop-Con 'RECHAZADO' "la privada $($p.ruta) usa el rol '$r', que no esta en humoProd.roles" } } }
+if ($h.rolDesde -and [string]$h.rolDesde.tipo -ne 'supabase') { Stop-Con 'RECHAZADO' 'humoProd.rolDesde.tipo debe ser "supabase"' }
+
+# Cobertura del proyecto (page.* o rutasDesde) y normalizacion de permitirPost.
+. (Join-Path $PSScriptRoot 'qa-prod-cobertura.ps1')
+$permitirPost = Get-MapaPermitirPost $h $prodHost
+$rolDesdeJson = '-'
+if ($h.rolDesde) { $rolDesdeJson = $h.rolDesde | ConvertTo-Json -Compress -Depth 5 }
 
 if ($Detach) {
     $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -DtDir `"$DtDir`""
@@ -138,14 +150,14 @@ function Invoke-Pasada([string]$tag, [string]$perfilDir, [string]$titulo, $casos
         if (Test-Path $runDir) { Remove-Item $runDir -Recurse -Force }
         New-Item -ItemType Directory -Force -Path $evid | Out-Null
         $initJs = Join-Path $runDir 'solo-lectura.js'
-        $pre = if ($h.permitirPost) { 'window.__pbPermitirPost = new RegExp(' + (ConvertTo-Json ([string]$h.permitirPost)) + ');' } else { '' }
+        $pre = if ($permitirPost.Count) { 'window.__pbPermitirPost = ' + ($permitirPost | ConvertTo-Json -Compress) + ';' } else { '' }
         [IO.File]::WriteAllText($initJs, $pre + [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'qa-prod-solo-lectura.js')), $utf8)
         $i = 0; $lista = @()
         foreach ($c in $casos) {
             $i++
             $lista += [pscustomobject]@{ id = ('QA-{0}{1:D2}' -f ($tag.Substring(0, [Math]::Min(3, $tag.Length)).ToUpper()), $i); ruta = $c.ruta; tipo = $c.tipo; textos = @($c.textos | Where-Object { $_ }); esperado = $c.entonces }
         }
-        $enc = [pscustomobject]@{ canal = $canal; perfil = $perfilDir; base = $prodUrl; login = $login; permitirPost = [string]$h.permitirPost; initScript = $initJs; evidencia = $evid; informe = $md; casos = $lista }
+        $enc = [pscustomobject]@{ canal = $canal; perfil = $perfilDir; base = $prodUrl; login = $login; permitirPost = $permitirPost; initScript = $initJs; evidencia = $evid; informe = $md; casos = $lista }
         $encJson = Join-Path $runDir 'encargo.json'
         [IO.File]::WriteAllText($encJson, ($enc | ConvertTo-Json -Depth 6), $utf8)
         $inicio = Get-Date
@@ -192,7 +204,7 @@ function Invoke-Pasada([string]$tag, [string]$perfilDir, [string]$titulo, $casos
         $env:PBRAVOT_PROD_EXCLUIR = [string]$h.excluir
 
         $initJs = Join-Path $runDir 'solo-lectura.js'
-        $pre = if ($h.permitirPost) { 'window.__pbPermitirPost = new RegExp(' + (ConvertTo-Json ([string]$h.permitirPost)) + ');' } else { '' }
+        $pre = if ($permitirPost.Count) { 'window.__pbPermitirPost = ' + ($permitirPost | ConvertTo-Json -Compress) + ';' } else { '' }
         [IO.File]::WriteAllText($initJs, $pre + [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'qa-prod-solo-lectura.js')), $utf8)
         $browser = 'msedge'
         foreach ($b in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") { if (Test-Path $b) { $browser = 'chrome'; break } }
@@ -265,17 +277,19 @@ if ($baseAprob -and $commit -and $h.iaEnCambios -ne $false) {
     }
 }
 
-# --- Cobertura: toda pantalla de la app (page.* del App Router, sin segmentos dinamicos) debe tener caso en humoProd
-$conCaso = @($publicas | ForEach-Object { [string]$_.ruta }) + @($privadas | ForEach-Object { [string]$_.ruta })
-$sinCaso = @()
-foreach ($fc in @(git -C $Repo ls-files 2>$null)) {
-    $mm = [regex]::Match([string]$fc, '^(?:src/)?app/(?:(.*)/)?page\.[jt]sx?$')
-    if (-not $mm.Success -or $mm.Groups[1].Value -match '\[') { continue }
-    $rt = '/' + ((($mm.Groups[1].Value -split '/') | Where-Object { $_ -and $_ -notmatch '^\(.*\)$' -and $_ -notmatch '^@' }) -join '/')
-    if ($h.excluir -and $rt -match [string]$h.excluir) { continue }
-    if ($conCaso -notcontains $rt -and $sinCaso -notcontains $rt) { $sinCaso += $rt }
+# --- Cobertura: toda pantalla de la app debe tener caso en humoProd.
+# Next.js: page.* del App Router (sin segmentos dinamicos). Vite/React Router: humoProd.rutasDesde.
+try { $rutasProyecto = @(Get-RutasProyecto -Repo $Repo -HumoProd $h) }
+catch {
+    $rutasProyecto = @()
+    $resultados += [pscustomobject]@{ tag = 'cobertura'; veredicto = 'BLOQUEADO'; motivo = "no se pudo obtener la lista de pantallas: $($_.Exception.Message)"; costo = 0 }
 }
-if ($sinCaso.Count) { $resultados += [pscustomobject]@{ tag = 'cobertura'; veredicto = 'INCOMPLETO'; motivo = 'pantallas sin caso en humoProd (agregarlas a .pbravot/qa-entorno.json): ' + ($sinCaso -join ', '); costo = 0 } }
+if ($h.rutasDesde -and $rutasProyecto.Count -eq 0) {
+    $resultados += [pscustomobject]@{ tag = 'cobertura'; veredicto = 'BLOQUEADO'; motivo = "humoProd.rutasDesde no devolvio rutas estaticas ($($h.rutasDesde))"; costo = 0 }
+} else {
+    $sinCaso = @(Get-PantallasSinCaso -RutasProyecto $rutasProyecto -HumoProd $h)
+    if ($sinCaso.Count) { $resultados += [pscustomobject]@{ tag = 'cobertura'; veredicto = 'INCOMPLETO'; motivo = 'pantallas sin caso en humoProd (agregarlas a .pbravot/qa-entorno.json): ' + ($sinCaso -join ', '); costo = 0 } }
+}
 
 # --- Pasada sin sesion
 $casosAnon = @()
@@ -293,9 +307,10 @@ foreach ($rol in $roles) {
         $resultados += [pscustomobject]@{ tag = $tag; veredicto = 'BLOQUEADO'; motivo = "el navegador de QA del rol '$rol' no tiene sesion en esta app: Pablo corre qa-prod-sesion.ps1 -Repo `"$Repo`" -Rol $rol (una vez)"; costo = 0 }
         continue
     }
-    if ($h.sesionUrl) {
+    if ($h.sesionUrl -or $h.rolDesde) {
         if (-not $pwCore) { $resultados += [pscustomobject]@{ tag = $tag; veredicto = 'BLOQUEADO'; motivo = 'no encuentro playwright-core (ejecutar instalar-semilla.ps1)'; costo = 0 }; continue }
-        $su = if (([string]$h.sesionUrl).StartsWith('http')) { [string]$h.sesionUrl } else { $prodUrl + $h.sesionUrl }
+        $su = '-'
+        if ($h.sesionUrl) { $su = if (([string]$h.sesionUrl).StartsWith('http')) { [string]$h.sesionUrl } else { $prodUrl + $h.sesionUrl } }
         $campo = if ($h.rolCampo) { [string]$h.rolCampo } else { '-' }
         $prevE = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
         # Sesion guardada por qa-prod-sesion.ps1 (DPAPI): se inyecta y se guarda renovada. Asi no depende de que este
@@ -305,7 +320,7 @@ foreach ($rol in $roles) {
         $secJson = Get-PBravoTSecret $secNombre
         if ($secJson) { $ckTmp = Join-Path $env:TEMP ("pbravot-ck-" + [guid]::NewGuid().ToString('N') + '.json'); [IO.File]::WriteAllText($ckTmp, $secJson, $utf8) }
         try {
-            $sj = (& node (Join-Path $PSScriptRoot 'qa-prod-renovar.js') $pwCore $canal $perfil $su $campo $rol $ckTmp 2>$null | Select-Object -Last 1)
+            $sj = (& node (Join-Path $PSScriptRoot 'qa-prod-renovar.js') $pwCore $canal $perfil $su $campo $rol $ckTmp $prodUrl $rolDesdeJson 2>$null | Select-Object -Last 1)
             if ($ckTmp -ne '-' -and (Test-Path $ckTmp)) {
                 $nuevo = [IO.File]::ReadAllText($ckTmp)
                 if ($nuevo -and $nuevo -ne $secJson) {

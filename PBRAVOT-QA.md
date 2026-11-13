@@ -85,6 +85,34 @@ acotada** para encontrar lo que nadie anticipó.
 - `restaurar`: archivos autogenerados que el servidor de desarrollo modifica (se restauran al
   detener si estaban limpios antes).
 
+### Variante Vite + React Router + Supabase
+
+El entorno no es exclusivo de Next.js. Un proyecto Vite usa las mismas claves: `envDesde` y
+`env` funcionan con variables `VITE_*` (Vite las expone desde el entorno heredado) y el comando
+`npm run dev -- --port N --strictPort` se espera con el sondeo HTTP de siempre. Ejemplo:
+
+```json
+{
+  "url": "http://localhost:3123",
+  "comando": "npm run dev -- --port 3123 --strictPort",
+  "envArchivos": [".env.local", ".env"],
+  "envDesde": {
+    "VITE_SUPABASE_URL": "TEST_VITE_SUPABASE_URL",
+    "VITE_SUPABASE_PUBLISHABLE_KEY": "TEST_VITE_SUPABASE_KEY"
+  },
+  "env": { "VITE_FLAGS_ON": "dashboard_v2" },
+  "guardas": [ { "var": "VITE_SUPABASE_URL", "distintoDe": "VITE_SUPABASE_URL" } ],
+  "produccion": ["<ref-prod>.supabase.co", "miapp.vercel.app"],
+  "preparar": "node .pbravot/qa-preparar.mjs",
+  "restaurar": []
+}
+```
+
+- Las guardas comparan hosts igual que en Next.js: si `VITE_SUPABASE_URL` de pruebas termina en
+  el mismo host que la original, no levanta.
+- Verificado con `pbravot/pruebas/probar-vite-entorno.ps1` (fixture Vite: guardas, `VITE_*`,
+  `strictPort`, levantar/detener).
+
 ### Base de pruebas
 Cada proyecto con base de datos tiene una base o rama de pruebas aislada (ej: rama Neon "test")
 y su URL en una variable propia (`TEST_DATABASE_URL`). Sin eso, la Fase E queda BLOQUEADA: no se
@@ -290,13 +318,15 @@ deploy (incluye cada push a una rama que despliega sola) el Director lanza:
 **Cómo trabaja (en este orden):**
 1. Si este commit ya pasó el humo (`_dt\logs\qa-prod-aprobados.txt`), no hace nada: PASA en 1 s.
    `-Forzar` lo repite.
-2. **Cobertura:** toda pantalla de la app (`page.*` del App Router, sin segmentos dinámicos) debe
-   tener caso en `humoProd`. Si falta alguna → **INCOMPLETO** con la lista. Así una pantalla nueva
+2. **Cobertura:** toda pantalla de la app debe tener caso en `humoProd`. En Next.js se deducen de
+   los `page.*` del App Router (sin segmentos dinámicos); en Vite/React Router se leen de
+   `humoProd.rutasDesde`. Si falta alguna → **INCOMPLETO** con la lista. Así una pantalla nueva
    no puede quedar sin revisar porque nadie la anotó.
 3. **Pasada sin sesión, sin IA** (`qa-prod-mecanico.js`, Playwright, **0 tokens**, ~15 s): las
    públicas cargan y muestran lo que deben; cada privada redirige al login.
 4. **Una pasada por rol, sin IA** (~40 s cada una), con el navegador de QA del rol (antes
-   `qa-prod-renovar.js` consulta `sesionUrl`, renueva la sesión y comprueba que es del rol): las
+   `qa-prod-renovar.js` consulta `sesionUrl` y renueva la sesión, o con `rolDesde` lee el token de
+   Supabase y comprueba el rol; en ambos casos verifica que la sesión es del rol): las
    pantallas del rol cargan y muestran lo que deben (`debeVerse`); las de otros roles **no** se
    muestran (se juzga por lo que se ve: un 404/no autorizado en pantalla cuenta, aunque el
    servidor responda 200); el menú muestra `debeVer` y no muestra `noDebeVer`; sin 5xx ni errores
@@ -304,7 +334,8 @@ deploy (incluye cada push a una rama que despliega sola) el Director lanza:
 5. **IA solo donde cambió algo:** si la pasada sin IA de un rol pasó, el agente de QA (Sonnet,
    solo lectura) revisa **solo las pantallas cuyo `page.*` cambió** desde el último commit
    aprobado. Si no cambió ninguna, la IA no corre. `-ConIA` hace la pasada con IA de todas las
-   pantallas (para el release, Señal 3).
+   pantallas (para el release, Señal 3). En proyectos Vite con `rutasDesde` no hay mapeo de
+   `page.*`: la IA por rol solo corre con `-ConIA`.
 6. Veredicto final = el peor de las pasadas. Si es PASA, el commit queda en `qa-prod-aprobados.txt`.
 
 `QA-REGISTRO.md` solo se toca cuando aparece un pendiente **nuevo** (`qa-registrar.ps1
@@ -338,16 +369,55 @@ lleva el ID del caso (ruta + tipo + lo observado), para que sea estable entre co
 }
 ```
 
+Variante Vite + React Router + Supabase (cambian la cobertura, la red cross-origin y la sesión):
+
+```json
+"humoProd": {
+  "url": "https://santo-tiago.ejemplo.com",
+  "login": "/login",
+  "roles": { "admin": { "debeVer": ["Usuarios"] }, "bodeguero": { "noDebeVer": ["Usuarios"] } },
+  "publicas": [ { "ruta": "/login", "debeVerse": ["Iniciar sesión"] } ],
+  "privadas": [ { "ruta": "/admin", "roles": ["admin"], "debeVerse": ["Panel"] },
+                { "ruta": "/admin/usuarios", "roles": ["admin"], "debeVerse": ["Usuarios"] } ],
+  "rutasDesde": "node .pbravot/rutas.mjs",
+  "permitirPost": {
+    "<ref>.supabase.co": "^/rest/v1/rpc/(listar_viajes|mis_perfiles)$"
+  },
+  "rolDesde": { "tipo": "supabase", "url": "https://<ref>.supabase.co",
+                "anonKey": "<publishable key>", "tabla": "perfiles", "campo": "rol" }
+}
+```
+
 - `privadas`: **todas** las pantallas de la app (lo exige el paso 2). Sin `roles`, la deben ver
   todos los roles; con `roles`, solo esos, y para los demás se comprueba que no se muestre.
   `debeVerse`: un texto que solo aparece cuando la pantalla cargó bien (su título).
 - **Regla del ciclo:** el slice que agrega, renombra o cambia el título de una pantalla actualiza
-  `humoProd` en la misma Revisión de impacto lateral (Fase A). Si se olvida, el humo da INCOMPLETO.
-- `permitirPost`: rutas cuyas **lecturas** usan POST al abrir la página (server actions de Next.js
-  que cargan una tabla). Sin esto la pantalla se ve vacía. Solo POST y solo esas rutas.
-- `sesionUrl` + `rolCampo` (opcional, recomendado): GET de solo lectura que devuelve la sesión
-  (Auth.js: `/api/auth/session`, campo `user.role`). Antes de cada pasada por rol se consulta:
+  `humoProd` (y el comando de `rutasDesde` si aplica) en la misma Revisión de impacto lateral
+  (Fase A). Si se olvida, el humo da INCOMPLETO.
+- `rutasDesde` (solo si no es Next.js App Router): comando que se ejecuta desde la raíz del repo
+  e imprime **solo** JSON con las rutas estáticas: `["/login","/admin","/admin/usuarios"]` o
+  `{"rutas":[...]}`. Reemplaza el escaneo de `page.*`; las rutas con `:id` o `*` se ignoran (el
+  humo navega rutas concretas) y `excluir` se aplica igual. Si el comando falla o no imprime JSON
+  válido → **BLOQUEADO** con el motivo. Ejemplo de `.pbravot/rutas.mjs`:
+  `console.log(JSON.stringify(['/login','/admin','/admin/usuarios']));`
+- `permitirPost`: acepta el string de siempre (regex sobre la ruta, para POST de lectura al host
+  de la app: server actions de Next.js) **o** un objeto `{ "<host>": "<regex de pathname>" }`.
+  El host es el de la URL (`URL.host`, con puerto si no es el estándar) y la regex se aplica al
+  pathname. Así se permiten solo POST de lectura cross-origin, por ejemplo RPC de Supabase:
+  `{ "<ref>.supabase.co": "^/rest/v1/rpc/(listar_viajes|mis_perfiles)$" }`. PUT/PATCH/DELETE se
+  cortan en **todos** los hosts y todo POST no listado también. Aplica a las dos barreras
+  (red y `qa-prod-solo-lectura.js`).
+- `sesionUrl` + `rolCampo` (opcional, recomendado en Auth.js): GET de solo lectura que devuelve la
+  sesión (`/api/auth/session`, campo `user.role`). Antes de cada pasada por rol se consulta:
   renueva la sesión (+30 días) y comprueba que el navegador de QA es del rol correcto.
+- `rolDesde` (opcional, para Supabase; reemplaza a `sesionUrl`): la sesión vive en el
+  `localStorage` del navegador de QA (`sb-<ref>-auth-token`) y el rol en una tabla. Se lee el
+  access token del perfil del rol y se consulta
+  `GET <url>/rest/v1/<tabla>?select=<campo>&limit=1` con `apikey: anonKey` y
+  `Authorization: Bearer <token>`. Si no hay token, la sesión venció, RLS no devuelve la fila o el
+  rol no coincide → **BLOQUEADO** con el motivo y el comando de `qa-prod-sesion.ps1` a repetir.
+  `qa-prod-sesion.ps1` funciona igual (Pablo inicia sesión a mano): al final copia al perfil de QA
+  el `localStorage` de Supabase además de las cookies.
 - `iaEnCambios: false` apaga la pasada con IA en cada deploy (queda solo `-ConIA`).
 - `versionUrl` (opcional): responde con el commit desplegado; con ella `-EsperarDeploy` espera
   hasta que producción sirva **este** commit. Sin ella, espera `esperaSeg` segundos.
@@ -443,3 +513,14 @@ corregidos en el script (contaba como error de la app los cortes de su propia ba
 pantalla oculta por el status 200 aunque mostraba "404") y un hueco real encontrado por la regla de
 cobertura (`/entradas/identificar` no tenía caso). Resultado verificado: anon y admin PASA; operador
 FALLA solo por el defecto real del menú "Usuarios". Commit ya aprobado → 1 s, 0 tokens.
+
+**Barreras cross-origin y sesión Supabase** (2026-11-13, semilla): `pbravot/pruebas/probar-humo-barreras.js`
+demuestra, con dos servidores locales y Playwright, que las dos barreras cortan POST a una RPC no
+permitida y PATCH/DELETE a `/rest/v1`, dejan pasar POST solo a la RPC listada (aunque sea
+cross-origin) y GET, y siguen cortando POST a hosts no declarados; el string histórico de
+`permitirPost` conserva el comportamiento en el host de la app. `pbravot/pruebas/probar-sesion-supabase.js`
+demuestra con `qa-prod-renovar.js` que sin token, con token de otro rol o con token rechazado (401)
+el humo queda BLOQUEADO con mensaje claro, y que un token válido devuelve el rol de la tabla.
+`pbravot/pruebas/probar-cobertura-rutas.ps1` cubre `rutasDesde` (formatos, dinámicas, errores) y que
+sin `rutasDesde` un proyecto Next sigue usando `page.*`. Todos pasaron en la primera corrida tras
+corregir los propios scripts de prueba.

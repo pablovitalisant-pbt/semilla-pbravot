@@ -6,13 +6,19 @@
 (function () {
   var TAG = '[pbravot-solo-lectura] bloqueado';
   var OK = { GET: 1, HEAD: 1, OPTIONS: 1 };
-  // Lecturas por POST que la pagina hace sola al abrirse (ej: server actions de Next.js), declaradas
-  // por el proyecto en humoProd.permitirPost. Solo POST y solo esas rutas; PUT/PATCH/DELETE nunca.
+  // Lecturas por POST que la pagina hace sola al abrirse, declaradas por el proyecto en
+  // humoProd.permitirPost: { "<host>": "<regex de pathname>" }. El host puede ser el de la app
+  // (server actions de Next.js) o el de una API cross-origin (RPC de lectura de Supabase).
+  // Solo POST y solo esas rutas; PUT/PATCH/DELETE nunca.
   var PERMITIR = window.__pbPermitirPost || null;
   function permitido(m, u) {
     if (OK[m]) return true;
     if (m !== 'POST' || !PERMITIR) return false;
-    try { return PERMITIR.test(new URL(u, location.href).pathname); } catch (e) { return false; }
+    try {
+      var x = new URL(u, location.href);
+      var re = PERMITIR[x.host.toLowerCase()] || PERMITIR[x.hostname.toLowerCase()];
+      return !!re && new RegExp(re).test(x.pathname);
+    } catch (e) { return false; }
   }
   function aviso(m, u) { try { console.warn(TAG + ' ' + m + ' ' + u); } catch (e) {} }
 

@@ -71,7 +71,7 @@ foreach ($f in ($Evidencia | ForEach-Object { Get-ChildItem $_ -Filter 'page-*.y
         if ($rol -in @('spinbutton', 'textbox', 'slider') -and $nombre -match '^[\d.,\s-]*$') { $nombre = '' }
         $ancestros = @($pila | Select-Object -First ($pila.Count - 1) | ForEach-Object { $_.rol })
         $enMenu = ($ancestros -contains 'navigation') -or ($ancestros -contains 'complementary')
-        $enFila = ($ancestros -contains 'row')
+        $enFila = ($ancestros -contains 'row') -or ($ancestros -contains 'listitem')  # listas <ul><li> de registros: un control por fila basta, igual que en tablas
         $ultimoLink = if ($rol -eq 'link') { $nombre } else { $null }
         $items += [pscustomobject]@{ rol = $rol; nombre = $nombre; menu = $enMenu; fila = $enFila }
         if ($enFila) { $k = "$rol|$nombre"; $conteoFila[$k] = 1 + [int]$conteoFila[$k] }

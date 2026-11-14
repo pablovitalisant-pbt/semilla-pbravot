@@ -90,17 +90,21 @@ if ($esBarrido) {
         $cov = @(& (Join-Path $PSScriptRoot 'qa-cobertura.ps1') -Evidencia $evids -Transcript $trans -Informe $informes -Base $urlBase)
         $excluirNombres = @([regex]::Matches($enc, '(?m)^-\s*Excluir elementos:\s*(.+)$') | ForEach-Object { $_.Groups[1].Value -split ',' } | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
         $excluir = @([regex]::Matches($enc, '(?m)^-\s*Excluir:\s*(.+)$') | ForEach-Object { $_.Groups[1].Value -split '[,\s]+' } | Where-Object { $_ -match '^/' })
+        # Alcance: si el encargo limita la corrida a ciertas pantallas, solo esas cuentan para la cobertura (exacto; ':id' para rutas dinamicas)
+        $alcance = @([regex]::Matches($enc, '(?m)^-\s*Alcance:\s*(.+)$') | ForEach-Object { $_.Groups[1].Value -split ',' } | ForEach-Object { $_.Trim().TrimEnd('/') } | Where-Object { $_ -match '^/' })
         foreach ($l in $cov) {
             if ($l -match '^(pantallas_visitadas|enlaces_internos|elementos_inventario|filas_barrido)=') { $cobertura.Add($l) }
             if ($l -match '^pantalla_no_visitada=(.+)$') {
                 $r = $Matches[1]; $exc = $false
                 foreach ($x in $excluir) { if ($r -eq $x -or $r.StartsWith($x.TrimEnd('/') + '/')) { $exc = $true } }
+                if ($alcance.Count -gt 0 -and -not ($alcance -contains $r.TrimEnd('/'))) { $exc = $true }
                 if (-not $exc) { $problemas.Add("barrido: pantalla sin visitar $r") }
             }
             if ($l -match '^sin_cubrir=(.+)$') {
                 $item = $Matches[1]; $exc = $false
                 foreach ($x in $excluir) { if ($item.StartsWith($x + ' |')) { $exc = $true } }
                 foreach ($x in $excluirNombres) { if ($item.ToLower().Contains('"' + $x + '"')) { $exc = $true } }
+                if ($alcance.Count -gt 0) { $rIt = ($item -split ' \| ', 2)[0].Trim().TrimEnd('/'); if (-not ($alcance -contains $rIt)) { $exc = $true } }
                 if (-not $exc) { $problemas.Add("barrido: elemento sin probar $item") }
             }
         }

@@ -24,7 +24,7 @@ function Norm-Ruta([string]$u) {
     if ($p -match '^https?://[^/]+(/.*)?$') { $p = $Matches[1]; if (-not $p) { $p = '/' } }
     if ($p -match '^(/\S*)') { $p = $Matches[1] }
     $p = ($p -split '[?#]')[0]
-    $p = ($p -split '/' | ForEach-Object { if ($_ -match '^\d+$' -or $_ -match '^[0-9a-f]{8,}$') { ':id' } else { $_ } }) -join '/'
+    $p = ($p -split '/' | ForEach-Object { if ($_ -match '^\d+$' -or $_ -match '^[0-9a-f]{8,}$' -or $_ -match '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') { ':id' } else { $_ } }) -join '/'
     if ($p.Length -gt 1) { $p = $p.TrimEnd('/') }
     if (-not $p) { $p = '/' }
     return $p

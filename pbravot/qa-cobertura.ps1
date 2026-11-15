@@ -42,6 +42,7 @@ foreach ($m in [regex]::Matches($tx, 'Page URL: (https?://[^\s\\"]+)')) { [void]
 
 # 2. Inventario desde los snapshots
 $inv = @{}          # clave "ruta | elemento" -> descripcion
+$ejemplo = @{}      # clave generica de fila -> un nombre real de ejemplo (para que el agente la encuentre)
 $enlaces = New-Object System.Collections.Generic.HashSet[string]
 $menu = New-Object System.Collections.Generic.HashSet[string]
 foreach ($f in ($Evidencia | ForEach-Object { Get-ChildItem $_ -Filter 'page-*.yml' -ErrorAction SilentlyContinue })) {
@@ -87,6 +88,7 @@ foreach ($f in ($Evidencia | ForEach-Object { Get-ChildItem $_ -Filter 'page-*.y
             $desc = if ($it.nombre) { "$($it.rol) `"$($it.nombre)`"" } else { "$($it.rol) (sin nombre)" }
         }
         $inv["$ruta | $desc"] = $desc
+        if ($it.fila -and $it.nombre -and $desc -like '* de fila (en filas)' -and -not $ejemplo.ContainsKey("$ruta | $desc")) { $ejemplo["$ruta | $desc"] = $it.nombre }
     }
 }
 
@@ -131,4 +133,4 @@ $cubiertos = $total - $sinCubrir.Count
 "menu=$($menu.Count)"
 "filas_barrido=$($filas.Count) rotos=$rotos"
 foreach ($p in $pantallasNoVisitadas) { "pantalla_no_visitada=$p" }
-foreach ($s in ($sinCubrir | Sort-Object)) { "sin_cubrir=$s" }
+foreach ($s in ($sinCubrir | Sort-Object)) { $ej = if ($ejemplo.ContainsKey($s)) { ' [ej: "' + $ejemplo[$s] + '"]' } else { '' }; "sin_cubrir=$s$ej" }

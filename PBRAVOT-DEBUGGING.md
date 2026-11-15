@@ -123,7 +123,7 @@ Sin estos tres elementos base, cualquier respuesta es una suposición. Las supos
 
 ## Fase 3 — HIPÓTESIS
 
-Antes de cualquier fix, se genera exactamente esto. El Director Técnico aprueba o rechaza antes de que el Programador toque algo (en modo manual, Pablo):
+Antes de cualquier fix, se genera exactamente esto. El Director Técnico aprueba o rechaza antes de que el Programador toque algo (en modo manual, Pablo). El Director aprueba SIEMPRE basándose en evidencia real que él mismo verificó (código, datos, logs, reproducción); JAMÁS supone nada: si falta evidencia, la hipótesis se rechaza hasta conseguirla:
 
 ```
 Hipótesis: el bug ocurre porque [causa específica en código o DB]

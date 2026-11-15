@@ -7,6 +7,8 @@ Claude Code lo lee automáticamente al iniciar cualquier sesión.
 
 ## Metodología
 
+- **JAMÁS saltarse ningún protocolo** (Método pBravoT, ciclo PBT-IA, protocolo de debugging, Fase E de QA), ni total ni parcialmente, ni para avanzar más rápido. Si un protocolo parece no aplicar o frena el avance, se le pregunta a Pablo antes; nunca se recorta por decisión propia. Debugging: un bug por ciclo, FREEZE, hipótesis aprobada, fix ≤50 líneas, entrada en BUGS.md y commit con causa raíz.
+
 El desarrollo sigue el Método pBravoT. Los roles son:
 
 - **Product Owner (Pablo):** decide QUÉ se construye y en qué orden. No aprueba fase por fase.

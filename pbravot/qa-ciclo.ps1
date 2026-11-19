@@ -210,7 +210,7 @@ function Cuerpo([string]$modo = 'todo') {
     $casosTxt = ''; $explor = ''
     if ($Casos) {
         $t = [IO.File]::ReadAllText((Resolve-Path $Casos).Path, [Text.Encoding]::UTF8).Replace("`r`n", "`n")
-        $i = $t.IndexOf('## Exploraci'); if ($i -ge 0) { $explor = $t.Substring($i); $t = $t.Substring(0, $i) }
+        $i = $(if (($mX = [regex]::Match($t, '(?m)^## Exploraci')).Success) { $mX.Index } else { -1 }); if ($i -ge 0) { $explor = $t.Substring($i); $t = $t.Substring(0, $i) }
         $casosTxt = ($t -replace '(?m)^## Casos\s*\n', '').Trim()
     }
     $conocidos = Get-SeccionConocidos (Join-Path $Repo 'QA-REGISTRO.md')

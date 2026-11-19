@@ -96,7 +96,7 @@ foreach ($f in ($Evidencia | ForEach-Object { Get-ChildItem $_ -Filter 'page-*.y
 $filas = @()
 foreach ($unInforme in ($Informe | Where-Object { $_ -and (Test-Path $_) })) {
     $inf = [IO.File]::ReadAllText($unInforme, [Text.Encoding]::UTF8)
-    $i = $inf.IndexOf('## Barrido')
+    $mB = [regex]::Match($inf, '(?m)^## Barrido'); $i = if ($mB.Success) { $mB.Index } else { -1 }
     if ($i -ge 0) {
         $sec = $inf.Substring($i)
         $j = $sec.IndexOf("`n## ", 5); if ($j -gt 0) { $sec = $sec.Substring(0, $j) }

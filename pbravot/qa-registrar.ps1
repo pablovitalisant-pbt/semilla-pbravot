@@ -21,7 +21,7 @@ $reg = Join-Path $Repo 'QA-REGISTRO.md'
 $inf = if (Test-Path $Informe) { [IO.File]::ReadAllText($Informe, [Text.Encoding]::UTF8) } else { '' }
 
 function Get-Seccion([string]$titulo) {
-    $i = $inf.IndexOf("## $titulo")
+    $i = $(if (($mT = [regex]::Match($inf, '(?m)^' + [regex]::Escape("## $titulo"))).Success) { $mT.Index } else { -1 })
     if ($i -lt 0) { return '' }
     $s = $inf.Substring($i); $j = $s.IndexOf("`n## ", 5); if ($j -lt 0) { $j = $s.IndexOf("`n---", 5) }
     if ($j -gt 0) { $s = $s.Substring(0, $j) }
@@ -68,7 +68,7 @@ foreach ($m in [regex]::Matches((Get-Seccion 'Hallazgos de exploraci'), '(?m)^-\
 # salvo en "Failed to load resource", donde la ruta ES el recurso que fallo. Si ese recurso es
 # un archivo estatico (.jpg, .css, ...) se agrupa por mensaje + status + carpeta: un solo
 # pendiente por grupo, con la lista de recursos (asi 156 imagenes 404 no dan 156 pendientes).
-$ic = $inf.IndexOf('## Errores de consola')
+$ic = $(if (($mC = [regex]::Match($inf, '(?m)^## Errores de consola')).Success) { $mC.Index } else { -1 })
 if ($ic -ge 0) {
     $rank = @{ baja = 1; media = 2; alta = 3; critica = 4 }
     $grupos = [ordered]@{}

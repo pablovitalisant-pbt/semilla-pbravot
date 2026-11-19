@@ -78,7 +78,7 @@ if ($esBarrido) {
     $rotosRun = @([regex]::Matches($inf, '(?m)^\|[^|]*\|[^|]*\|[^|]*\|\s*\**\s*ROTO')).Count
     $secRun = (($inf -split '(?m)^(?=## )') | Where-Object { $_ -match '^## Faltantes' }) -join "`n"
     $faltasAltasRun = @([regex]::Split($secRun, '(?m)^(?=###\s+FALTA-)') | Where-Object { $_ -match '^###\s+FALTA-' -and $_ -match '(?i)severidad:\s*\**\s*(cr.tica|alta)' }).Count
-    $iF = $todo.IndexOf('## Faltantes')
+    $iF = $(if (($mF = [regex]::Match($todo, '(?m)^## Faltantes')).Success) { $mF.Index } else { -1 })
     if ($iF -ge 0) {
         $secF = (($todo -split '(?m)^(?=## )') | Where-Object { $_ -match '^## Faltantes' }) -join "`n"
         $bloques = [regex]::Split($secF, '(?m)^(?=###\s+FALTA-)') | Where-Object { $_ -match '^###\s+FALTA-' }

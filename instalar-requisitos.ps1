@@ -79,15 +79,25 @@ if ($build -ge 17763) { Ok "Windows compatible (build $build)" } else { Warn "Wi
 
 # 2. Politica de ejecucion
 Paso 'Permiso para scripts de PowerShell'
-$ep = Get-ExecutionPolicy
-if (@('Restricted', 'AllSigned', 'Undefined') -contains [string]$ep) {
+# La que tendra una terminal NUEVA (sin contar -ExecutionPolicy Bypass de este proceso):
+# la primera definida entre MachinePolicy, UserPolicy, CurrentUser y LocalMachine; si ninguna, Restricted.
+function Get-PoliticaNueva {
+    foreach ($sc in 'MachinePolicy', 'UserPolicy', 'CurrentUser', 'LocalMachine') {
+        $v = [string](Get-ExecutionPolicy -Scope $sc)
+        if ($v -and $v -ne 'Undefined') { return $v }
+    }
+    'Restricted'
+}
+$ep = Get-PoliticaNueva
+if (@('RemoteSigned', 'Unrestricted', 'Bypass') -notcontains $ep) {
     if ($SoloRevisar) { Warn "politica de ejecucion $ep (se cambiaria a RemoteSigned para tu usuario)" }
     else {
         try { Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force -ErrorAction Stop } catch { }
-        if (@('RemoteSigned', 'Unrestricted', 'Bypass') -contains [string](Get-ExecutionPolicy)) { Ok 'PowerShell puede cargar las funciones pBravoT (RemoteSigned, solo tu usuario)' }
-        else { Warn "la politica de ejecucion la fija tu organizacion ($(Get-ExecutionPolicy)): las funciones claude-deep/claude-sonnet no cargaran en tu terminal (los scripts del Director funcionan igual)" }
+        $ep = Get-PoliticaNueva
+        if (@('RemoteSigned', 'Unrestricted', 'Bypass') -contains $ep) { Ok 'PowerShell puede cargar las funciones pBravoT (RemoteSigned, solo tu usuario)' }
+        else { Warn "la politica de ejecucion la fija tu organizacion ($ep): las funciones claude-deep/claude-sonnet no cargaran en tu terminal (los scripts del Director funcionan igual)" }
     }
-} else { Ok "politica de ejecucion $ep" }
+} else { Ok "politica de ejecucion para terminales nuevas: $ep" }
 
 # 3. Git
 Paso 'Git'

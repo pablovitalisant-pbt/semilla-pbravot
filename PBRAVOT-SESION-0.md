@@ -5,12 +5,16 @@
 
 ## Flujo
 
-1. Pablo describe el proyecto con el template de Sesión 0 (en instrucciones-claude-chat.md).
-2. El Director Técnico propone el stack y espera confirmación de Pablo.
+1. {{USUARIO}} describe el proyecto con el template de Sesión 0 (en instrucciones-claude-chat.md).
+2. El Director Técnico propone el stack y, en el mismo mensaje, pregunta UNA sola vez:
+   "¿Quieres QA de UI? (un agente prueba la app en un navegador como un usuario; detecta más
+   problemas visibles pero hace el desarrollo más lento y más caro. El QA de código se hace siempre.)"
+   Espera la confirmación de {{USUARIO}}. La respuesta queda en `.pbravot/pbravot.json` y en
+   CONTEXT-CLAUDE-CHAT.md; no se vuelve a preguntar (se puede cambiar cuando quiera).
 3. El Director genera exactamente 4 artefactos: PRD.md, CLAUDE.md del proyecto,
    CONTEXT-CLAUDE-CHAT.md y `crear-proyecto-[nombre].ps1`.
 4. En Modo PowerShell el Director escribe los 4 archivos en `Documents\[nombre]\` y ejecuta
-   él mismo el script. En modo manual, Pablo los descarga y ejecuta el script.
+   él mismo el script. En modo manual, {{USUARIO}} los descarga y ejecuta el script.
 5. El Director lanza el primer slice (ver PBRAVOT-MODO-POWERSHELL.md).
 
 ---
@@ -85,7 +89,12 @@ cada slice y de la regresión de release:
 ## 3 — CONTEXT-CLAUDE-CHAT.md
 
 Debe incluir: resumen del proyecto, stack, decisiones de arquitectura, "Último slice
-completado" y el contador de ponytail:
+completado", el plan de oleadas (PBRAVOT-PARALELO.md), la decisión de QA de UI y el contador de ponytail:
+
+```markdown
+## QA de UI
+Activado: sí | no   (decidido en Sesión 0; se cambia solo si {{USUARIO}} lo pide)
+```
 
 ```markdown
 ## Contador Ponytail
@@ -106,9 +115,11 @@ Reglas sin excepción:
 - Crear la subcarpeta del proyecto (el repo), copiar los 3 archivos adentro, crear la
   estructura de carpetas, BUGS.md, AUTO-LOG.md y `config\feature-flags.json` con `{}`.
 - Crear la carpeta hermana `_dt\prompts`, `_dt\logs` y `_dt\qa` (fuera del repo).
+- Crear `.pbravot\pbravot.json` con la decisión de QA de UI: `{ "qaUI": true }` o `{ "qaUI": false }`.
 - Crear `.pbravot\qa-entorno.json` con la URL y el comando de pruebas del stack elegido, y
-  `guardas` si el proyecto tiene base de datos (formato en PBRAVOT-QA.md). Si hay login, crear
-  también `.pbravot\qa-preparar` (cuentas sintéticas en la base de pruebas, idempotente).
+  `guardas` si el proyecto tiene base de datos (formato en PBRAVOT-QA.md); se crea siempre, porque
+  también protege los tests y el build. Solo con QA de UI activado y si hay login, crear además
+  `.pbravot\qa-preparar` (cuentas sintéticas en la base de pruebas, idempotente).
 - git init y primer commit.
 - Mensaje final: "Proyecto listo. Siguiente: el Director lanza el primer slice (Modo PowerShell)."
 

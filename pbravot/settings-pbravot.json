@@ -11,8 +11,7 @@
       "Bash(git add *)",
       "Bash(git status*)",
       "Bash(git log*)",
-      "Bash(git diff*)",
-      "Bash(git commit*)"
+      "Bash(git diff*)"
     ]
   },
   "enabledPlugins": {

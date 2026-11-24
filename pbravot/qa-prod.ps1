@@ -33,7 +33,7 @@
 #   (sb-<ref>-auth-token) y el rol en una tabla: se lee el token del perfil de QA y se consulta por REST.
 #   Una privada sin "roles" la deben ver todos los roles.
 #
-# Uso: qa-prod.ps1 -Repo <repo> [-Name <nombre>] [-EsperarDeploy] [-ConIA] [-Forzar] [-Visible] [-DtDir <ruta>] [-Detach]
+# Uso: qa-prod.ps1 -Repo <repo> [-Name <nombre>] [-EsperarDeploy] [-ConIA] [-Forzar] [-Visible] [-DtDir <ruta>] [-ConQAUI] [-Detach]
 # Salida: <DtDir>\logs\qa-<Name>.done (resumen) y qa-<Name>-<pasada>.md/.auditoria.txt/.done
 param(
     [Parameter(Mandatory = $true)][string]$Repo,
@@ -43,6 +43,7 @@ param(
     [switch]$Visible,
     [switch]$ConIA,
     [switch]$Forzar,
+    [switch]$ConQAUI,
     [switch]$Detach
 )
 $ErrorActionPreference = 'Stop'
@@ -57,6 +58,14 @@ $done = Join-Path $logDir "qa-$Name.done"
 Remove-Item $done -ErrorAction SilentlyContinue
 $utf8 = New-Object Text.UTF8Encoding $false
 
+# QA de UI opcional: si el proyecto lo desactivo (.pbravot/pbravot.json -> "qaUI": false) no se gasta
+# nada. -ConQAUI lo corre igual (el usuario lo pidio para esta vez). Sin pbravot.json = activado.
+$pbCfg = Join-Path $Repo '.pbravot\pbravot.json'
+if (-not $ConQAUI -and (Test-Path $pbCfg) -and ((Get-Content $pbCfg -Raw | ConvertFrom-Json).qaUI -eq $false)) {
+    [IO.File]::WriteAllText($done, "veredicto_final=OMITIDO`r`nmotivo=QA de UI desactivado en .pbravot/pbravot.json (-ConQAUI para correrlo igual)", (New-Object Text.UTF8Encoding $false))
+    'OMITIDO: QA de UI desactivado en este proyecto'
+    exit 0
+}
 function Stop-Con([string]$v, [string]$motivo) {
     [IO.File]::WriteAllText($done, "exit=2`r`nveredicto_final=$v`r`nmotivo=$motivo`r`ncommit=$commit", $utf8)
     "${v}: $motivo"
@@ -87,7 +96,7 @@ if ($h.rolDesde) { $rolDesdeJson = $h.rolDesde | ConvertTo-Json -Compress -Depth
 
 if ($Detach) {
     $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -DtDir `"$DtDir`""
-    if ($EsperarDeploy) { $a += ' -EsperarDeploy' }; if ($Visible) { $a += ' -Visible' }; if ($ConIA) { $a += ' -ConIA' }; if ($Forzar) { $a += ' -Forzar' }
+    if ($EsperarDeploy) { $a += ' -EsperarDeploy' }; if ($Visible) { $a += ' -Visible' }; if ($ConIA) { $a += ' -ConIA' }; if ($Forzar) { $a += ' -Forzar' }; if ($ConQAUI) { $a += ' -ConQAUI' }
     Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
     "lanzado: humo en produccion $Name. Senal de fin: $done"
     exit 0
@@ -208,7 +217,8 @@ function Invoke-Pasada([string]$tag, [string]$perfilDir, [string]$titulo, $casos
         [IO.File]::WriteAllText($initJs, $pre + [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'qa-prod-solo-lectura.js')), $utf8)
         $browser = 'msedge'
         foreach ($b in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") { if (Test-Path $b) { $browser = 'chrome'; break } }
-        $pw = @('/c', 'npx', '-y', '@playwright/mcp@0.0.85', '--browser', $browser,
+        $pwVer = (Get-Content (Join-Path $PSScriptRoot 'playwright-mcp.txt') -TotalCount 1).Trim()   # version unica de Playwright MCP
+$pw = @('/c', 'npx', '-y', "@playwright/mcp@$pwVer", '--browser', $browser,
                 '--caps', 'vision', '--console-level', 'warning', '--output-dir', $evid,
                 '--init-script', $initJs, '--block-service-workers')
         if ($perfilDir) { $pw += @('--user-data-dir', $perfilDir) } else { $pw += '--isolated' }
@@ -304,7 +314,7 @@ foreach ($rol in $roles) {
     $marca = Join-Path $perfil 'pbravot-apps.txt'
     $secRol = 'PBRAVOT_QA_SESION_' + (($prodHost + '_' + $rol) -replace '[^A-Za-z0-9]', '_').ToUpper()
     if (-not (((Test-Path $marca) -and (@(Get-Content $marca) -contains $prodHost)) -or (Test-PBravoTSecret $secRol))) {
-        $resultados += [pscustomobject]@{ tag = $tag; veredicto = 'BLOQUEADO'; motivo = "el navegador de QA del rol '$rol' no tiene sesion en esta app: Pablo corre qa-prod-sesion.ps1 -Repo `"$Repo`" -Rol $rol (una vez)"; costo = 0 }
+        $resultados += [pscustomobject]@{ tag = $tag; veredicto = 'BLOQUEADO'; motivo = "el navegador de QA del rol '$rol' no tiene sesion en esta app: el usuario corre qa-prod-sesion.ps1 -Repo `"$Repo`" -Rol $rol (una vez)"; costo = 0 }
         continue
     }
     if ($h.sesionUrl -or $h.rolDesde) {
@@ -314,7 +324,7 @@ foreach ($rol in $roles) {
         $campo = if ($h.rolCampo) { [string]$h.rolCampo } else { '-' }
         $prevE = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
         # Sesion guardada por qa-prod-sesion.ps1 (DPAPI): se inyecta y se guarda renovada. Asi no depende de que este
-        # proceso pueda descifrar las cookies que Chrome guardo en el proceso de Pablo.
+        # proceso pueda descifrar las cookies que Chrome guardo en el proceso del usuario.
         $secNombre = 'PBRAVOT_QA_SESION_' + (($prodHost + '_' + $rol) -replace '[^A-Za-z0-9]', '_').ToUpper()
         $ckTmp = '-'
         $secJson = Get-PBravoTSecret $secNombre
@@ -334,7 +344,7 @@ foreach ($rol in $roles) {
         $s = $null; try { $s = $sj | ConvertFrom-Json } catch { }
         if (-not $s -or -not $s.ok) {
             $mot = if ($s) { $s.motivo } else { 'no se pudo comprobar la sesion' }
-            $resultados += [pscustomobject]@{ tag = $tag; veredicto = 'BLOQUEADO'; motivo = "rol '$rol': $mot. Pablo corre qa-prod-sesion.ps1 -Repo $Repo -Rol $rol"; costo = 0 }
+            $resultados += [pscustomobject]@{ tag = $tag; veredicto = 'BLOQUEADO'; motivo = "rol '$rol': $mot. El usuario corre qa-prod-sesion.ps1 -Repo $Repo -Rol $rol"; costo = 0 }
             continue
         }
     }
@@ -363,7 +373,7 @@ foreach ($rol in $roles) {
         $casosIA = if ($ConIA) { @($casos) } else { @($casos | Where-Object { $_.tipo -eq 'carga' -and $cambiadas -contains $_.ruta }) }
         if ($casosIA.Count) {
             $r2 = Invoke-Pasada "$tag-ia" $perfil "con la sesion del rol $rol (con IA: $(($casosIA | ForEach-Object { $_.ruta }) -join ', '))" $casosIA 'ia'
-            if ($r2.veredicto -eq 'BLOQUEADO') { $r2.motivo = "si el agente vio el login, la sesion del rol '$rol' se cerro: Pablo corre qa-prod-sesion.ps1 -Repo $Repo -Rol $rol" }
+            if ($r2.veredicto -eq 'BLOQUEADO') { $r2.motivo = "si el agente vio el login, la sesion del rol '$rol' se cerro: el usuario corre qa-prod-sesion.ps1 -Repo $Repo -Rol $rol" }
             $resultados += $r2
         }
     }

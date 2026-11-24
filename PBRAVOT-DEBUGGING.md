@@ -24,6 +24,9 @@ No existe "intentemos esto a ver si funciona". Cada intento de fix es un experim
 
 ## Fase 0 — FREEZE (BLOQUEANTE, antes de cualquier otra cosa)
 
+Lo hace el **Director** (en modo manual, {{USUARIO}}). El Programador nunca ejecuta `git stash`: si
+necesita un respaldo propio, guarda un parche con `git diff > ..\_dt\freeze-<bug>.patch`.
+
 ```powershell
 git stash          # si hay cambios sin commitear
 git log --oneline -5   # identificar último commit limpio conocido
@@ -123,7 +126,7 @@ Sin estos tres elementos base, cualquier respuesta es una suposición. Las supos
 
 ## Fase 3 — HIPÓTESIS
 
-Antes de cualquier fix, se genera exactamente esto. El Director Técnico aprueba o rechaza antes de que el Programador toque algo (en modo manual, Pablo). El Director aprueba SIEMPRE basándose en evidencia real que él mismo verificó (código, datos, logs, reproducción); JAMÁS supone nada: si falta evidencia, la hipótesis se rechaza hasta conseguirla:
+Antes de cualquier fix, se genera exactamente esto. El Director Técnico aprueba o rechaza antes de que el Programador toque algo (en modo manual, {{USUARIO}}). El Director aprueba SIEMPRE basándose en evidencia real que él mismo verificó (código, datos, logs, reproducción); JAMÁS supone nada: si falta evidencia, la hipótesis se rechaza hasta conseguirla:
 
 ```
 Hipótesis: el bug ocurre porque [causa específica en código o DB]
@@ -204,4 +207,4 @@ Próximo paso obligatorio: diagnóstico más profundo antes del tercer intento.
 - Para bugs de integración: leer el changelog de la API externa
 - Considerar correr **/ponytail-audit** — si el código alrededor es complejo, cada fix introduce regresiones nuevas
 
-En Modo PowerShell: tras dos hipótesis fallidas el Director detiene al Programador y hace él mismo el diagnóstico profundo. Si una tercera hipótesis también falla, es un gate humano: se avisa a Pablo antes de seguir.
+En Modo PowerShell: tras dos hipótesis fallidas el Director detiene al Programador y hace él mismo el diagnóstico profundo. Si una tercera hipótesis también falla, es un gate humano: se avisa a {{USUARIO}} antes de seguir.

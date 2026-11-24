@@ -13,7 +13,8 @@
 #
 # Uso:
 #   qa-ciclo.ps1 -Repo <repo> -Name <nombre> [-Requisitos R1,R3 | -Requisitos todos] [-Casos <archivo.md>]
-#                [-Barrido] [-Flags a,b] [-MaxCorridas 3] [-DtDir <ruta>] [-Detach]
+#                [-Barrido] [-Flags a,b] [-MaxCorridas 3] [-DtDir <ruta>] [-ConQAUI] [-Detach]
+#   -ConQAUI: corre aunque el proyecto tenga el QA de UI desactivado (.pbravot/pbravot.json "qaUI": false)
 #   -Casos: archivo con "### QA-xx (obligatorio) - titulo" + Requisito/Dado/Cuando/Entonces (y opcional ## Exploracion)
 #   -Requisitos: toma del PRD.md los bloques "### R<n> - <flujo> (riesgo: x)" con Rol/Dado/Cuando/Entonces
 #   -Flags a,b: enciende esos feature flags SOLO durante la Fase E (los restaura al terminar)
@@ -29,6 +30,7 @@ param(
     [string[]]$Flags = @(),
     [int]$MaxCorridas = 3,
     [string]$DtDir = '',
+    [switch]$ConQAUI,
     [switch]$Detach
 )
 $ErrorActionPreference = 'Stop'
@@ -42,6 +44,14 @@ Remove-Item $done, $traza -ErrorAction SilentlyContinue
 $utf8 = New-Object Text.UTF8Encoding $false
 $ps = Join-Path $PSScriptRoot 'qa.ps1'; $ent = Join-Path $PSScriptRoot 'qa-entorno.ps1'
 
+# QA de UI opcional: si el proyecto lo desactivo (.pbravot/pbravot.json -> "qaUI": false) no se gasta
+# nada. -ConQAUI lo corre igual (el usuario lo pidio para esta vez). Sin pbravot.json = activado.
+$pbCfg = Join-Path $Repo '.pbravot\pbravot.json'
+if (-not $ConQAUI -and (Test-Path $pbCfg) -and ((Get-Content $pbCfg -Raw | ConvertFrom-Json).qaUI -eq $false)) {
+    [IO.File]::WriteAllText($done, "veredicto_final=OMITIDO`r`nmotivo=QA de UI desactivado en .pbravot/pbravot.json (-ConQAUI para correrlo igual)", (New-Object Text.UTF8Encoding $false))
+    'OMITIDO: QA de UI desactivado en este proyecto'
+    exit 0
+}
 function Log([string]$m) { $l = (Get-Date -Format 'HH:mm:ss') + ' ' + $m; Add-Content -Path $traza -Value $l -Encoding UTF8; $l }
 function Fin([string]$v, [string[]]$extra) {
     [IO.File]::WriteAllText($done, ((@("veredicto_final=$v") + $extra) -join "`r`n"), $utf8); "$v"
@@ -268,7 +278,7 @@ if ($Detach) {
     $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -DtDir `"$DtDir`" -MaxCorridas $MaxCorridas"
     if ($requisitosTxt.Count) { $a += " -Requisitos `"$($requisitosTxt -join ',')`"" }
     if ($Casos) { $a += " -Casos `"$((Resolve-Path $Casos).Path)`"" }
-    if ($Barrido) { $a += ' -Barrido' }
+    if ($Barrido) { $a += ' -Barrido' }; if ($ConQAUI) { $a += ' -ConQAUI' }
     if ($flagsLista.Count) { $a += " -Flags `"$($flagsLista -join ',')`"" }
     Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
     "lanzado: qa-ciclo $Name. Senal de fin: $done"; exit 0

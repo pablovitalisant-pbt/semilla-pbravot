@@ -21,11 +21,32 @@ acotada** para encontrar lo que nadie anticipó.
 
 ---
 
+## QA de código (siempre) y QA de UI (opcional)
+
+| | QA de código | QA de UI |
+|--|--------------|----------|
+| Qué es | Fase B (tests que intentan romper), Fase D (lint, typecheck, tests, build), `verificar.ps1` y la revisión propia del diff por el Director | Plan QA en Fase A, Fase E con el Agente de QA, barrido de la UI y humo en producción (este documento, secciones 3 a 7) |
+| Cuándo | **Siempre**, en cada slice | Solo si el proyecto lo tiene activado |
+| Costo | Bajo | Alto (agente con navegador, capturas, re-pruebas) |
+
+**Interruptor por proyecto:** `.pbravot/pbravot.json` → `{ "qaUI": true }` o `{ "qaUI": false }`
+(sin el archivo = activado, así los proyectos anteriores no cambian). Se decide **una vez**, en la
+Sesión 0: el Director lo pregunta junto con la propuesta de stack y no vuelve a preguntarlo.
+{{USUARIO}} lo cambia cuando quiera ("activa QA de UI" / "desactiva QA de UI"): el Director edita
+`pbravot.json` y CONTEXT-CLAUDE-CHAT.md y lo commitea. "Haz QA de UI de este slice" con el QA de UI
+desactivado = una corrida puntual con `-ConQAUI`, sin cambiar el interruptor.
+
+Con `"qaUI": false`, `qa-ciclo.ps1` y `qa-prod.ps1` responden `veredicto_final=OMITIDO` sin levantar
+nada ni gastar tokens (barrera mecánica: no depende de que nadie se acuerde). `.pbravot/qa-entorno.json`
+se mantiene igual: sus `envDesde` y `guardas` también protegen los tests y el build del QA de código.
+
+---
+
 ## Roles en QA
 
 | Rol | Qué hace |
 |-----|----------|
-| Product Owner (Pablo) | Define en Sesión 0 qué debe ver el usuario en cada flujo del MVP. Hace la UAT antes de cada release (gate humano). |
+| Product Owner ({{USUARIO}}) | Define en Sesión 0 qué debe ver el usuario en cada flujo del MVP. Hace la UAT antes de cada release (gate humano). |
 | Director Técnico | Redacta el plan QA de cada slice, levanta el entorno de pruebas, lanza la Fase E, revisa informe + auditoría, verifica por su cuenta y decide el gate. |
 | Programador | En Fase A declara qué flujos existentes toca su cambio (para la regresión). No escribe ni ejecuta la Fase E. |
 | Agente de QA | Ejecuta los casos en un navegador aislado, sin acceso al código. Claude Sonnet 5.5 (medium), sesión nueva. Protocolo: ~/.claude/pbravot/qa-agente.md |
@@ -45,8 +66,12 @@ acotada** para encontrar lo que nadie anticipó.
 | `qa-continuar.ps1` | Arma el encargo de continuación de un barrido INCOMPLETO con solo lo pendiente |
 | `qa-agente.md` | Protocolo del Agente de QA |
 | `qa-prod.ps1` | Humo de **solo lectura** en producción después de cada deploy (sección 7) |
-| `qa-prod-sesion.ps1` | Pablo guarda una vez, cifrada con DPAPI, la sesión de una cuenta de solo lectura de producción |
-| `qa-prod-guardia.ps1` / `qa-prod-solo-lectura.js` / `qa-prod-agente.md` | Barreras de solo lectura y protocolo del humo |
+| `qa-prod-sesion.ps1` | {{USUARIO}} inicia sesión una vez por app y rol en el navegador de QA (perfil propio por rol, ver sección 7) |
+| `qa-prod-mecanico.js` | Pasadas del humo sin IA (Playwright, 0 tokens) |
+| `qa-prod-cobertura.ps1` | Cobertura del humo: toda pantalla debe tener caso en `humoProd` |
+| `qa-prod-renovar.js` | Renueva y comprueba la sesión de cada rol antes de su pasada |
+| `qa-prod-guardia.ps1` / `qa-prod-barrera.js` / `qa-prod-solo-lectura.js` / `qa-prod-agente.md` | Barreras de solo lectura y protocolo del humo con IA |
+| `qa-env-prueba.ps1` | `Set-PBravoTEnvPrueba`: entorno de pruebas para tests y build (lo usan `verificar.ps1` y `deep.ps1`) |
 
 ---
 
@@ -129,7 +154,10 @@ PBRAVOT-SESION-0.md.
 
 ---
 
-## 3. Fase A — el plan QA va con el contrato
+## 3. Fase A — el plan QA va con el contrato (con QA de UI activado)
+
+Con el QA de UI desactivado no hay plan QA: el contrato declara qué tests de Fase B cubren cada
+criterio R<n> que el slice toca.
 
 El Director aprueba el contrato junto con su **plan QA**, que redacta él desde el PRD:
 
@@ -223,7 +251,7 @@ Uso manual (solo para depurar el tooling): `qa-entorno.ps1 -Accion levantar`, `q
 |-------------------|----------------------|
 | **PASA** | Reproduce él mismo, en el navegador integrado, al menos el caso de mayor riesgo, y revisa los errores de consola. Si todo coincide → commit. |
 | **FALLA** | Reproduce cada defecto. Si se reproduce → corrección vía PBRAVOT-DEBUGGING.md y nueva Fase E (caso fallido + regresión afectada). Si no se reproduce → falso positivo: se anota y se repite la Fase E. |
-| **BLOQUEADO** | Resuelve la precondición (entorno, datos, cuenta) y repite. Si requiere algo que solo Pablo puede dar → gate humano. |
+| **BLOQUEADO** | Resuelve la precondición (entorno, datos, cuenta) y repite. Si requiere algo que solo {{USUARIO}} puede dar → gate humano. |
 | **INVALIDO** | El informe no es confiable (falta caso, captura o revisión visual, o veredicto incoherente). Se repite la Fase E; si se repite dos veces, el Director revisa el encargo y el entorno. |
 | **RECHAZADO** | El encargo no pasó la validación (URL no permitida o caso mal formado). Se corrige el encargo. |
 
@@ -300,14 +328,14 @@ Antes de cada deploy a producción (Señal 3 de PBRAVOT-PUNTOS-REVISION.md):
    UI, sobre el build que se va a desplegar, en el entorno de pruebas o un preview declarado.
    Un comando: `qa-ciclo.ps1 -Repo <repo> -Name release-<fecha> -Requisitos todos -Barrido -Detach`.
    `QA-REGISTRO.md` sin pendientes altos o críticos abiertos.
-2. El informe queda como evidencia para la **UAT de Pablo** (gate humano).
+2. El informe queda como evidencia para la **UAT de {{USUARIO}}** (gate humano).
 3. **Después** del deploy: humo de solo lectura en producción (sección 7).
 
 ---
 
 ## 7. Humo en producción después de cada deploy (solo lectura, sin IA)
 
-Objetivo: que Pablo no sea quien descubra que producción quedó rota (variables de entorno que
+Objetivo: que {{USUARIO}} no sea quien descubra que producción quedó rota (variables de entorno que
 faltan, migraciones sin aplicar, sesión mal configurada, deploy a medias). Después de **cada**
 deploy (incluye cada push a una rama que despliega sola) el Director lanza:
 
@@ -416,24 +444,24 @@ Variante Vite + React Router + Supabase (cambian la cobertura, la red cross-orig
   `GET <url>/rest/v1/<tabla>?select=<campo>&limit=1` con `apikey: anonKey` y
   `Authorization: Bearer <token>`. Si no hay token, la sesión venció, RLS no devuelve la fila o el
   rol no coincide → **BLOQUEADO** con el motivo y el comando de `qa-prod-sesion.ps1` a repetir.
-  `qa-prod-sesion.ps1` funciona igual (Pablo inicia sesión a mano): al final copia al perfil de QA
+  `qa-prod-sesion.ps1` funciona igual ({{USUARIO}} inicia sesión a mano): al final copia al perfil de QA
   el `localStorage` de Supabase además de las cookies.
 - `iaEnCambios: false` apaga la pasada con IA en cada deploy (queda solo `-ConIA`).
 - `versionUrl` (opcional): responde con el commit desplegado; con ella `-EsperarDeploy` espera
   hasta que producción sirva **este** commit. Sin ella, espera `esperaSeg` segundos.
 - **Navegador de QA (una vez por app y rol):** `qa-prod-sesion.ps1 -Repo <repo> -Rol <rol>` abre
-  el navegador de QA de ese rol y Pablo inicia sesión él mismo (la contraseña no pasa por la IA).
+  el navegador de QA de ese rol y {{USUARIO}} inicia sesión él mismo (la contraseña no pasa por la IA).
   Perfil propio por rol en `%LOCALAPPDATA%\pbravot\navegador-qa\<rol>`, aparte del Chrome de
-  Pablo. Si la sesión se cierra, la pasada de ese rol da BLOQUEADO con el comando a repetir.
+  {{USUARIO}}. Si la sesión se cierra, la pasada de ese rol da BLOQUEADO con el comando a repetir.
 
 **Resultado:**
 
 | `veredicto_final` | Qué hace el Director |
 |-------------------|----------------------|
 | **PASA** | Anota en AUTO-LOG.md. Listo. |
-| **FALLA** | **Notificación push a Pablo de inmediato.** Cada defecto nuevo queda en `QA-REGISTRO.md` como `(critica)`. El Director mira la captura y lo verifica antes de creerlo (ajusta la severidad con causa), decide revertir el deploy o corregir con un slice de debugging, y repite el humo. |
+| **FALLA** | **Notificación push a {{USUARIO}} de inmediato.** Cada defecto nuevo queda en `QA-REGISTRO.md` como `(critica)`. El Director mira la captura y lo verifica antes de creerlo (ajusta la severidad con causa), decide revertir el deploy o corregir con un slice de debugging, y repite el humo. |
 | **INCOMPLETO** | Hay pantallas sin caso: el Director las agrega a `humoProd` y repite. |
-| **BLOQUEADO** | Producción no sirvió el commit a tiempo, o la sesión de un rol venció: notificación a Pablo con el motivo. |
+| **BLOQUEADO** | Producción no sirvió el commit a tiempo, o la sesión de un rol venció: notificación a {{USUARIO}} con el motivo. |
 | **INVALIDO** | (solo en la pasada con IA) Se repite. |
 
 Límite honesto: el humo prueba que todo **carga y se ve** con datos reales y que cada rol ve lo
@@ -445,10 +473,10 @@ pruebas (Fase E y barrido).
 
 QA se afina con evidencia mientras se construye, no con impresiones.
 
-- **Bitácora:** `C:\Users\pablo\Documents\METODOLOGIAS\semilla-pbravot\MEJORAS-QA.md`. El Director anota
+- **Bitácora:** `{{SEMILLA}}\MEJORAS-QA.md` (repo de la semilla en este PC). El Director anota
   cada FP (falso positivo), ESC (bug escapado), FRIC (fricción), COSTO (gasto sin aporte) y ACIERTO
   (bug real que solo QA vio), con evidencia y costo.
-- **Todo lo que Pablo encuentre en su UAT o en producción que QA no vio es un ESC.** Se anota siempre.
+- **Todo lo que {{USUARIO}} encuentre en su UAT o en producción que QA no vio es un ESC.** Se anota siempre.
 - **No se corrige QA en medio de un slice.** Si QA falla, el slice se cierra con verificación propia
   del Director y la falla queda PENDIENTE en la bitácora.
 - **Al cerrar cada slice:** el Director resuelve las entradas PENDIENTE (cambio en la semilla → commit →

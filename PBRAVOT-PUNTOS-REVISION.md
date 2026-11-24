@@ -58,7 +58,7 @@ Slices desde último audit: [X]
 ### Señal 3 — Antes del primer deploy a producción
 
 **Condición:** cualquier slice marcado como "listo para producción" o
-cuando el Director Técnico o Pablo deciden deployar (incluye push a una rama que despliega sola, ej: Vercel desde main).
+cuando el Director Técnico o {{USUARIO}} deciden deployar (incluye push a una rama que despliega sola, ej: Vercel desde main).
 
 **Acción obligatoria antes del deploy:**
 ```
@@ -68,18 +68,18 @@ cuando el Director Técnico o Pablo deciden deployar (incluye push a una rama qu
    confirmar que cada zona frágil tiene test que la cubre
 4. Verificar variables de entorno prod vs dev (prevención bug tipo E)
 5. npm run build en modo producción — cero errores, cero warnings
-6. Fase E de regresión completa (todos los flujos críticos del PRD) y barrido total de la UI (un comando: qa-ciclo.ps1 -Repo <repo> -Name release-<fecha> -Requisitos todos -Barrido -Detach)
+6. (Solo con QA de UI activado) Fase E de regresión completa (todos los flujos críticos del PRD) y barrido total de la UI (un comando: qa-ciclo.ps1 -Repo <repo> -Name release-<fecha> -Requisitos todos -Barrido -Detach)
    sobre el build a desplegar, en entorno de pruebas o preview — ver PBRAVOT-QA.md.
    `QA-REGISTRO.md` sin pendientes altos o críticos abiertos
-7. UAT de Pablo con el informe de QA como evidencia (gate humano: decide si está listo)
+7. UAT de {{USUARIO}} con el informe de QA (o, sin QA de UI, el resultado de la suite completa) como evidencia (gate humano: decide si está listo)
 ```
 
 Si alguno falla: no se deploya. Se abre el protocolo PBRAVOT-DEBUGGING.md.
 
-**Acción obligatoria después de cada deploy:**
+**Acción obligatoria después de cada deploy (con QA de UI activado):**
 ```
 8. Humo de solo lectura en producción: qa-prod.ps1 -Repo <repo> -EsperarDeploy -Detach (en un release: agregar -ConIA)
-   (PBRAVOT-QA.md sección 7). FALLA o BLOQUEADO → notificación push a Pablo de inmediato.
+   (PBRAVOT-QA.md sección 7). FALLA o BLOQUEADO → notificación push a {{USUARIO}} de inmediato.
 ```
 
 ---

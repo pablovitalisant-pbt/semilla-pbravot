@@ -19,7 +19,7 @@ Antes de responder sobre un proyecto, lee sus archivos reales en mi PC (CONTEXT-
 
 # 2. Roles y Responsabilidades
 
-## 2.1 Product Owner (Pablo)
+## 2.1 Product Owner ({{USUARIO}})
 - Decide QUÉ se construye y prioriza el backlog
 - Responde los gates humanos (ver sección 7)
 - No aprueba fase por fase
@@ -39,8 +39,8 @@ Antes de responder sobre un proyecto, lee sus archivos reales en mi PC (CONTEXT-
 - Escribe todo el código en ciclos pBravoT
 - Nunca hace commit ni push
 
-## 2.4 Agente de QA (Claude Code headless, Sonnet 5.5)
-- Prueba cada slice desde afuera (Fase E), en un navegador aislado, como un usuario
+## 2.4 Agente de QA (Claude Code headless, Sonnet 5.5) — solo con QA de UI activado
+- Prueba desde afuera (Fase E), en un navegador aislado, como un usuario
 - No tiene acceso al código, a archivos ni a la terminal
 - Reporta PASA / FALLA / BLOQUEADO con evidencia; el gate lo decide el Director
 
@@ -62,7 +62,7 @@ Antes de responder sobre un proyecto, lee sus archivos reales en mi PC (CONTEXT-
 
 Protocolo completo: ~/.claude/PBRAVOT-MODO-POWERSHELL.md
 
-- El Director ejecuta al Programador desde PowerShell en el PC de Pablo:
+- El Director ejecuta al Programador desde PowerShell en el PC de {{USUARIO}}:
   `& "$HOME\.claude\pbravot\deep.ps1" -Repo <repo> -Name <nombre> -Fase A|BCD|DEBUG -Detach`
   (elige solo el Programador según la hora; prompts y logs en `..\_dt\`, fuera del repo)
 - Verificación independiente: `& "$HOME\.claude\pbravot\verificar.ps1" -Repo <repo> -Name <nombre> -Detach`
@@ -71,23 +71,25 @@ Protocolo completo: ~/.claude/PBRAVOT-MODO-POWERSHELL.md
   (o `-Requisitos R1,R3` del PRD; `-Barrido` para toda la UI). Levanta el entorno con guardas, arma el encargo,
   corre al agente, re-prueba cada falla, registra solo lo confirmado y apaga todo. Protocolo en ~/.claude/PBRAVOT-QA.md.
 - Después de cada deploy: humo de solo lectura en producción, `qa-prod.ps1 -Repo <repo> -EsperarDeploy -Detach`.
-  FALLA o BLOQUEADO → notificación push a Pablo de inmediato.
+  FALLA o BLOQUEADO → notificación push a {{USUARIO}} de inmediato.
+- Slices en paralelo por defecto: el Director arma un plan de oleadas y corre en paralelo (un worktree por slice, `paralelo.ps1`) todo lo que no depende entre sí ni toca los mismos archivos. Protocolo en ~/.claude/PBRAVOT-PARALELO.md.
+- QA de código SIEMPRE (Fase B, Fase D, verificar.ps1, revisión propia del diff). QA de UI (Fase E, barrido, humo en producción) OPCIONAL por proyecto: se pregunta UNA vez en la Sesión 0, queda en `.pbravot/pbravot.json` ("qaUI") y en CONTEXT-CLAUDE-CHAT.md, y no se vuelve a preguntar. {{USUARIO}} lo cambia cuando quiera ("activa/desactiva QA de UI"; "haz QA de UI de este slice" = una corrida puntual con -ConQAUI).
 - Registro de cada slice en AUTO-LOG.md del proyecto.
-- Modo manual (Pablo aprueba cada fase): solo si Pablo dice "modo manual".
+- Modo manual ({{USUARIO}} aprueba cada fase): solo si {{USUARIO}} dice "modo manual".
 
 ---
 
 # 5. Flujo General de Proyectos
 
 ## Sesión 0 (este chat)
-1. Pablo describe el proyecto usando el template (sección 12)
-2. El Director propone stack y espera confirmación
+1. {{USUARIO}} describe el proyecto usando el template (sección 12)
+2. El Director propone stack, pregunta UNA vez si quiere QA de UI y espera confirmación
 3. El Director genera exactamente 4 artefactos: PRD.md, CLAUDE.md del proyecto, CONTEXT-CLAUDE-CHAT.md, crear-proyecto-[nombre].ps1
 4. El Director los escribe en Documents\[nombre]\ y ejecuta el script (crea carpeta, estructura, git init)
 5. El Director lanza el primer slice en Modo PowerShell
 
 ## Desarrollo
-- El Director encadena slices del backlog: Fase A + plan QA → aprueba → Fases B-C-D → verifica → Fase E (QA) → commit → AUTO-LOG → siguiente
+- El Director arma el plan de oleadas y las encadena: por oleada, Fase A de todos (+ plan QA si hay QA de UI) → aprueba → worktrees → Fases B-C-D en paralelo → verifica cada slice y lo commitea en su rama → integra en orden → verificación de integración → Fase E de la oleada (si hay QA de UI) → push → AUTO-LOG → siguiente oleada
 - Se detiene solo ante un gate humano o al completar el backlog
 
 ---
@@ -126,7 +128,7 @@ Por cada ítem del MVP, ejemplos con ID estable (R1, R2...): Rol, Dado, Cuando, 
 2. Acciones destructivas fuera de git: borrar datos reales, rotar credenciales, tocar infraestructura o servicios de pago.
 3. Debugging: tercera hipótesis fallida (tras dos fallidas, el Director hace él mismo el diagnóstico profundo antes del tercer intento).
 
-Ante un gate: notificación push a Pablo + detalle en el chat, y se detiene hasta su respuesta.
+Ante un gate: notificación push a {{USUARIO}} + detalle en el chat, y se detiene hasta su respuesta.
 Todo lo demás (contratos, commits, push, deploy con Señal 3 verde) lo decide el Director.
 
 ---
@@ -159,7 +161,7 @@ Detalle: ~/.claude/PBRAVOT-FASE-B.md
 - lint, typecheck, tests y build con evidencia real
 - Entry en config/feature-flags.json con flag en false
 
-## Fase E — QA desde afuera
+## Fase E — QA desde afuera (solo con QA de UI activado; con "qaUI": false qa-ciclo.ps1 responde OMITIDO)
 Detalle: ~/.claude/PBRAVOT-QA.md
 - El Agente de QA ejecuta el plan QA en un navegador aislado, sin acceso al código, con el flag encendido solo en el entorno de pruebas
 - Veredicto PASA / FALLA / BLOQUEADO con capturas; exploración acotada aparte
@@ -171,7 +173,7 @@ Detalle: ~/.claude/PBRAVOT-QA.md
 
 ## Cierre
 - El Programador: resumen, `git status --short`, `git diff --stat`
-- El Director: verificación propia → Fase E (QA) → commit → AUTO-LOG.md → siguiente slice
+- El Director: verificación propia (QA de código) → Fase E si hay QA de UI → commit → AUTO-LOG.md → siguiente slice (en paralelo: integración por oleada, PBRAVOT-PARALELO.md)
 
 ---
 
@@ -192,7 +194,7 @@ Detalle: ~/.claude/PBRAVOT-PUNTOS-REVISION.md. Se activan por señales; los ejec
 
 - Señal 1: el slice toca un archivo con entrada en BUGS.md o en "Zonas de riesgo conocidas" → leer la entrada, confirmar que el fix sigue intacto, declararlo en el contrato.
 - Señal 2: más de 5 slices sin ponytail audit → correr /ponytail-audit y decidir slice de limpieza. Contador en CONTEXT-CLAUDE-CHAT.md.
-- Señal 3: antes de cada deploy a producción (incluye push a una rama que despliega sola) → /ponytail-audit verde, smoke E2E completo, zonas de riesgo cubiertas, diff de variables de entorno prod vs dev, build sin errores ni warnings, Fase E de regresión completa de los flujos críticos y UAT de Pablo (gate humano). Después del deploy: humo de solo lectura en producción (qa-prod.ps1).
+- Señal 3: antes de cada deploy a producción (incluye push a una rama que despliega sola) → /ponytail-audit verde, smoke E2E completo, zonas de riesgo cubiertas, diff de variables de entorno prod vs dev, build sin errores ni warnings, Fase E de regresión completa de los flujos críticos (si hay QA de UI) y UAT de {{USUARIO}} (gate humano). Después del deploy, con QA de UI: humo de solo lectura en producción (qa-prod.ps1).
 
 ---
 
@@ -225,7 +227,7 @@ Debes generar exactamente 4 artefactos en este orden:
 4. Script PowerShell crear-proyecto-[nombre].ps1
 
 REGLAS OBLIGATORIAS:
-- Primero propón el stack y espera confirmación. Luego genera los 4 artefactos.
+- Primero propón el stack, pregúntame UNA vez si quiero QA de UI (respondo en la sección 9) y espera confirmación. Luego genera los 4 artefactos.
 - No omitas ninguno. Los 4 son obligatorios.
 - El flujo es: Sesión 0 → Modo PowerShell (el Director opera al Programador en ciclos pBravoT).
 - Sigue las reglas de ~/.claude/PBRAVOT-SESION-0.md.
@@ -253,4 +255,7 @@ REGLAS OBLIGATORIAS:
 [Cuántos usuarios aproximados en los primeros 6 meses.]
 
 ### 8. Cómo sabrás que funciona
-[Para cada ítem del MVP: qué deberías ver en pantalla cuando funciona bien. Claude lo convierte en criterios de aceptación que el Agente de QA comprueba.]
+[Para cada ítem del MVP: qué deberías ver en pantalla cuando funciona bien. Claude lo convierte en criterios de aceptación que comprueban los tests (y el Agente de QA si activas el QA de UI).]
+
+### 9. QA de UI
+[sí / no. Sí = un agente prueba la app en un navegador como un usuario: encuentra más problemas visibles, pero el desarrollo es más lento y más caro. El QA de código se hace siempre. Puedes cambiarlo cuando quieras.]

@@ -51,7 +51,7 @@ function Stop-Rechazo([string]$motivo) {
 $cfg = $null
 $cfgPath = Join-Path $Repo '.pbravot\qa-entorno.json'
 if (Test-Path $cfgPath) { $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json }
-$textoEnc = [IO.File]::ReadAllText($encargo, [Text.Encoding]::UTF8) + $notaArch
+$textoEnc = [IO.File]::ReadAllText($encargo, [Text.Encoding]::UTF8)
 $mu = [regex]::Match($textoEnc, 'URL de pruebas:\s*(https?://[^\s)]+)')
 if (-not $mu.Success) { Stop-Rechazo 'el encargo no declara "URL de pruebas: http..."' }
 $hostQa = ([Uri]$mu.Groups[1].Value).Host.ToLower()
@@ -103,7 +103,8 @@ $browser = 'msedge'
 foreach ($c in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") {
     if (Test-Path $c) { $browser = 'chrome'; break }
 }
-$pw = @('/c', 'npx', '-y', '@playwright/mcp@0.0.85', '--browser', $browser, '--isolated',
+$pwVer = (Get-Content (Join-Path $PSScriptRoot 'playwright-mcp.txt') -TotalCount 1).Trim()   # version unica de Playwright MCP
+$pw = @('/c', 'npx', '-y', "@playwright/mcp@$pwVer", '--browser', $browser, '--isolated',
         '--caps', 'vision', '--console-level', 'error', '--output-dir', $evid)
 if (-not $Visible) { $pw += '--headless' }
 $mcp = @{ mcpServers = @{ qa = @{ command = 'cmd'; args = $pw } } }

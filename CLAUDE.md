@@ -1,17 +1,17 @@
 # CLAUDE.md Global — Método pBravoT
 
-Este archivo es la semilla global de todos los proyectos de Pablo (Servicios Digitales PBT).
+Este archivo es la semilla global de todos los proyectos de {{USUARIO}}.
 Claude Code lo lee automáticamente al iniciar cualquier sesión.
 
 ---
 
 ## Metodología
 
-- **JAMÁS saltarse ningún protocolo** (Método pBravoT, ciclo PBT-IA, protocolo de debugging, Fase E de QA), ni total ni parcialmente, ni para avanzar más rápido. Si un protocolo parece no aplicar o frena el avance, se le pregunta a Pablo antes; nunca se recorta por decisión propia. Debugging: un bug por ciclo, FREEZE, hipótesis aprobada por el Director Técnico SIEMPRE con evidencia real verificada por él mismo (JAMÁS suponer nada), fix ≤50 líneas, entrada en BUGS.md y commit con causa raíz.
+- **JAMÁS saltarse ningún protocolo** (Método pBravoT, protocolo de debugging, QA de código y —si está activado en el proyecto— QA de UI), ni total ni parcialmente, ni para avanzar más rápido. Si un protocolo parece no aplicar o frena el avance, se le pregunta a {{USUARIO}} antes; nunca se recorta por decisión propia. Debugging: un bug por ciclo, FREEZE, hipótesis aprobada por el Director Técnico SIEMPRE con evidencia real verificada por él mismo (JAMÁS suponer nada), fix ≤50 líneas, entrada en BUGS.md y commit con causa raíz.
 
 El desarrollo sigue el Método pBravoT. Los roles son:
 
-- **Product Owner (Pablo):** decide QUÉ se construye y en qué orden. No aprueba fase por fase.
+- **Product Owner ({{USUARIO}}):** decide QUÉ se construye y en qué orden. No aprueba fase por fase.
 - **Director Técnico (Claude, desde el chat o la app):** arquitectura y decisiones técnicas,
   redacta los prompts de cada fase, aprueba contratos, verifica por su cuenta todo lo que
   informa el Programador y hace los commits.
@@ -19,15 +19,30 @@ El desarrollo sigue el Método pBravoT. Los roles son:
   Lo lanza el Director en modo headless (Modo PowerShell):
   - `claude-deep` (DeepSeek, `deepseek-flash`) en el horario económico de DeepSeek.
   - `claude-sonnet` (Claude Sonnet 5.5) en el horario caro de DeepSeek.
-- **Agente de QA (Claude Code headless, Sonnet 5.5):** prueba cada slice desde afuera, en un
-  navegador aislado y sin acceso al código (Fase E). Protocolo: ~/.claude/PBRAVOT-QA.md.
+- **Agente de QA (Claude Code headless, Sonnet 5.5):** solo si el proyecto tiene el QA de UI
+  activado: prueba desde afuera, en un navegador aislado y sin acceso al código (Fase E).
+  Protocolo: ~/.claude/PBRAVOT-QA.md.
 
 Modo por defecto: **Modo PowerShell** (protocolo completo en ~/.claude/PBRAVOT-MODO-POWERSHELL.md).
-Modo manual (Pablo aprueba cada fase): solo si Pablo lo pide con "modo manual".
+Modo manual ({{USUARIO}} aprueba cada fase): solo si {{USUARIO}} lo pide con "modo manual".
+
+**Paralelo por defecto:** el Director planifica los slices en oleadas y los corre en paralelo
+siempre que se pueda (un worktree por slice). Protocolo: ~/.claude/PBRAVOT-PARALELO.md.
+
+**Dos tipos de QA:**
+- **QA de código — SIEMPRE:** Fase B (tests que intentan romper), Fase D (lint, typecheck, tests,
+  build), `verificar.ps1` y la revisión propia del diff por el Director. Nunca se omite.
+- **QA de UI — OPCIONAL por proyecto:** Fase E con el Agente de QA, barrido de la UI y humo en
+  producción. Se decide UNA vez en la Sesión 0 y queda en `.pbravot/pbravot.json`
+  (`"qaUI": true | false`) y en CONTEXT-CLAUDE-CHAT.md. {{USUARIO}} lo cambia cuando quiera
+  ("activa QA de UI", "desactiva QA de UI", "haz QA de UI de este slice"); el Director no vuelve a
+  preguntarlo. Con el QA de UI desactivado, no hacer Fase E no es saltarse un protocolo.
 
 ## Si eres el Programador
 
 - Ejecuta SOLO la fase que pide el prompt y detente al terminarla. No encadenes fases por tu cuenta.
+- Puedes estar en un worktree de un slice en paralelo (carpeta `<repo>--s<N>`): trabaja solo ahí,
+  otros Programadores trabajan a la vez en las carpetas hermanas.
 - En Fase A, lista los flujos de usuario existentes que tu cambio toca: definen la regresión de QA.
 - Pega la evidencia real (salida de comandos), no declaraciones. Si algo falló, dilo tal cual.
 - Si tienes que apartarte del contrato (otra ubicación de archivo, otro enfoque), no lo hagas:
@@ -69,9 +84,9 @@ feature flags, tests existentes, y cualquier otro archivo que referencie lo que 
 - **Fase B:** Tests que intentan romper el slice (ver ~/.claude/PBRAVOT-FASE-B.md).
 - **Fase C:** Implementación mínima.
 - **Fase D:** Verificación + Feature Flag (flag nuevo en `config/feature-flags.json` con valor `false`).
-- **Fase E:** QA desde afuera por el Agente de QA; el Director verifica y decide el gate (~/.claude/PBRAVOT-QA.md).
+- **Fase E (solo con QA de UI activado):** QA desde afuera por el Agente de QA; el Director verifica y decide el gate (~/.claude/PBRAVOT-QA.md). En paralelo: una Fase E por oleada sobre la rama integrada.
   Los hallazgos quedan en `QA-REGISTRO.md`; con pendientes altos o críticos abiertos no se puede commitear.
-  Después de cada deploy, el Director corre el humo de solo lectura en producción (`qa-prod.ps1`).
+  Después de cada deploy (con QA de UI activado), el Director corre el humo de solo lectura en producción (`qa-prod.ps1`).
 - **Cierre:** resumen con evidencia, `git status --short` y `git diff --stat`.
 
 ## Debugging
@@ -90,8 +105,9 @@ Ver ~/.claude/PBRAVOT-PUNTOS-REVISION.md. Se activan por señales, no por calend
 
 ## Sesión 0
 
-Cuando Pablo describe un proyecto nuevo, generar exactamente 4 artefactos:
+Cuando {{USUARIO}} describe un proyecto nuevo, generar exactamente 4 artefactos:
 PRD.md, CLAUDE.md del proyecto, CONTEXT-CLAUDE-CHAT.md y el script PowerShell.
+Junto con la propuesta de stack se pregunta UNA vez si quiere QA de UI.
 Reglas en ~/.claude/PBRAVOT-SESION-0.md.
 
 ## Herramientas disponibles

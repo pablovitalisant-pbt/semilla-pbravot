@@ -1,7 +1,7 @@
 # pBravoT — Modo PowerShell (modo por defecto)
 
 > Se referencia desde ~/.claude/CLAUDE.md. Es la forma normal de trabajar en el Método pBravoT.
-> Modo manual (Pablo aprueba cada fase) solo si Pablo dice "modo manual".
+> Modo manual ({{USUARIO}} aprueba cada fase) solo si {{USUARIO}} dice "modo manual".
 
 ---
 
@@ -12,7 +12,7 @@ El Director toma las decisiones técnicas él mismo y **nunca confía a ciegas e
 del Programador**: todo lo que el Programador dice que hizo se comprueba con evidencia propia
 (leer el diff, correr los tests, correr `tsc`, ver el comportamiento real).
 
-Pablo es el Product Owner: decide qué se construye. Solo se le interrumpe por un gate humano.
+{{USUARIO}} es el Product Owner: decide qué se construye. Solo se le interrumpe por un gate humano.
 
 ---
 
@@ -47,6 +47,8 @@ Notas:
 | Archivo | Para qué |
 |---------|----------|
 | `deep.ps1` | Ejecuta al Programador en modo headless sobre un repo |
+| `paralelo.ps1` | Slices en paralelo: un worktree y una rama por slice (crear / estado / integrar / limpiar) — PBRAVOT-PARALELO.md |
+| `codex.ps1` | Alternativa opcional a `deep.ps1` con Codex como Programador (misma interfaz y salidas); solo si {{USUARIO}} lo pide |
 | `verificar.ps1` | Verificación independiente del Director (typecheck, lint, test, build) |
 | `qa-env-prueba.ps1` | `Set-PBravoTEnvPrueba`: aplica `envDesde` + guardas de `.pbravot/qa-entorno.json` (DATABASE_URL de pruebas). Lo usan `verificar.ps1` y `deep.ps1` (BCD/DEBUG): tests y build nunca contra producción |
 | `qa-entorno.ps1` | Fase E: levanta / detiene la app de pruebas con guardas anti-producción |
@@ -57,7 +59,7 @@ Notas:
 | `qa-registrar.ps1` | Pendientes de QA en `QA-REGISTRO.md` del repo + hook pre-commit |
 | `qa-agente.md` | Protocolo del Agente de QA (se antepone a cada encargo) |
 | `qa-prod.ps1` | Humo de solo lectura en producción después de cada deploy (sin IA; IA solo en pantallas cambiadas; `-ConIA` en release) |
-| `qa-prod-sesion.ps1` | Pablo inicia sesión una vez por app y rol en el navegador de QA (perfil propio por rol) |
+| `qa-prod-sesion.ps1` | {{USUARIO}} inicia sesión una vez por app y rol en el navegador de QA (perfil propio por rol) |
 | `pbravot-perfil.ps1` | Funciones `claude-deep`, `claude-sonnet`, `claude-orig`, `Get-PBravoTProgramador` |
 
 Las API keys se guardan cifradas con DPAPI de Windows en `%LOCALAPPDATA%\pbravot\secrets\` (solo el
@@ -89,6 +91,11 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
 
 ## Mecánica de un slice
 
+> **Por defecto los slices corren en paralelo, en oleadas** (PBRAVOT-PARALELO.md). Lo que sigue es
+> la mecánica de **un** slice; en una oleada se aplica a cada slice en su propio worktree
+> (`-Repo <repo>--s<N>`), y la integración, la verificación de integración y la Fase E se hacen una
+> vez por oleada en la rama principal.
+
 1. **Contrato (Fase A):** el Director escribe `_dt\prompts\s<N>-A.md` con el slice del PRD a
    construir y lanza:
    ```powershell
@@ -116,7 +123,9 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    - Confirma que los tests nuevos de verdad intentan romper el slice (Fase B), no solo confirman.
    - Revisa `logs\<nombre>.git.txt`: ningún archivo fuera del scope.
    - Comprueba que no quedaron procesos vivos (`next dev`, puertos ocupados).
-6. **Fase E — QA desde afuera (un comando):** el Director escribe los casos del plan QA aprobado en
+6. **Fase E — QA desde afuera (solo si el proyecto tiene QA de UI activado**, `.pbravot/pbravot.json`
+   `"qaUI": true`; si está en `false` se salta este paso y `qa-ciclo.ps1` responde `OMITIDO` sin gastar
+   nada): el Director escribe los casos del plan QA aprobado en
    Fase A en `_dt\qa\s<N>.casos.md` (o usa los criterios R<n> del PRD) y lanza:
    ```powershell
    & "$HOME\.claude\pbravot\qa-ciclo.ps1" -Repo <repo> -Name s<N> -Casos ..\_dt\qa\s<N>.casos.md -Detach
@@ -126,13 +135,13 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    Fin: `logs\qa-ciclo-s<N>.done`. El Director reproduce el mismo cada FALLA confirmada (mira la
    captura) y al menos el caso de mayor riesgo de un PASA, y decide el gate. INESTABLE = fallo una vez
    y no se repitio: el Director decide si es real.
-7. **Commit y push:** si todo está verde con evidencia propia, QA pasó y `QA-REGISTRO.md` no tiene
+7. **Commit y push:** si todo está verde con evidencia propia, la Fase E pasó (o está desactivada) y `QA-REGISTRO.md` no tiene
    pendientes altos o críticos abiertos (el hook pre-commit lo exige), el Director hace el commit
    (mensaje descriptivo + atribución) y el push. Si el repo despliega solo (ej: Vercel desde
    `main`), aplica primero la Señal 3 de Puntos de Revisión.
-   **Después de cada push que despliega:** humo de solo lectura en producción
+   **Después de cada push que despliega (con QA de UI activado):** humo de solo lectura en producción
    (`qa-prod.ps1 -Repo <repo> -EsperarDeploy -Detach`, PBRAVOT-QA.md sección 7). FALLA o
-   BLOQUEADO → notificación push a Pablo de inmediato.
+   BLOQUEADO → notificación push a {{USUARIO}} de inmediato.
 8. **Registro:** entrada en `AUTO-LOG.md` del proyecto y actualización de CONTEXT-CLAUDE-CHAT.md
    (último slice, contador ponytail). Fallas de QA del slice → MEJORAS-QA.md de la semilla y se
    corrigen antes del slice siguiente (PBRAVOT-QA.md sección 8). Siguiente slice.
@@ -160,7 +169,7 @@ Todo lo demás lo decide el Director: contratos, fases, commits, push, deploy (c
 en verde), Puntos de Revisión 1 y 2, slices de limpieza.
 
 Cuando se activa un gate humano, el Director:
-1. Envía una notificación push a Pablo con el bloqueante en una línea (si el entorno lo permite).
+1. Envía una notificación push a {{USUARIO}} con el bloqueante en una línea (si el entorno lo permite).
 2. Escribe además el detalle en el chat (nunca reemplaza uno por el otro).
 3. Detiene el trabajo autónomo hasta recibir respuesta.
 
@@ -169,7 +178,7 @@ Cuando se activa un gate humano, el Director:
 Se aplica PBRAVOT-DEBUGGING.md completo. El Director aprueba las hipótesis. La regla de los
 2 intentos fallidos se mantiene: tras dos hipótesis fallidas el Director detiene al
 Programador y hace él mismo el diagnóstico profundo. Si una tercera hipótesis también falla,
-eso es un gate humano: se avisa a Pablo antes de seguir.
+eso es un gate humano: se avisa a {{USUARIO}} antes de seguir.
 
 ---
 
@@ -180,11 +189,13 @@ Una entrada por slice en la raíz del proyecto:
 ```markdown
 ## [fecha] - Slice: [nombre corto]
 - Programador: [deep | sonnet] ([modelo], effort [nivel])
+- Oleada: [K, en paralelo con s<..> / sola]
 - Contrato: [resumen de una línea]
 - Tests: [cantidad, verde/rojo con evidencia del Director]
 - Commit: [hash]
 - Gates disparados: [ninguno / cuál y por qué]
-- QA (Fase E): [PASA/FALLA/BLOQUEADO], [casos pasados/total], [hallazgos y qué se hizo]
+- QA de código: [verificar.ps1 verde + revisión del diff, con evidencia]
+- QA de UI (Fase E): [PASA/FALLA/BLOQUEADO / OMITIDO (desactivado)], [casos pasados/total], [hallazgos y qué se hizo]
 - Desvíos del Programador: [ninguno / cuál y cómo se corrigió]
 - QA métricas: FP [n], ESC [n], ACIERTOS [n], costo [USD]; mejoras de QA aplicadas: [commit semilla / ninguna]
 ```

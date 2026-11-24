@@ -92,9 +92,9 @@ function Test-DeepSeekPeak {
     return (($h -ge 1 -and $h -lt 4) -or ($h -ge 6 -and $h -lt 10))
 }
 
-# Devuelve 'deep' (horario economico) o 'sonnet' (horario caro).
+# Devuelve 'deep' (horario economico) o 'sonnet' (horario caro, o si no hay key de DeepSeek guardada).
 function Get-PBravoTProgramador {
-    if (Test-DeepSeekPeak) { 'sonnet' } else { 'deep' }
+    if ((Test-DeepSeekPeak) -or -not (Test-PBravoTSecret 'DEEPSEEK_API_KEY')) { 'sonnet' } else { 'deep' }
 }
 
 # Programador DeepSeek, interactivo o con argumentos (ej: claude-deep -p "...").

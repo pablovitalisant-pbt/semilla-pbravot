@@ -24,64 +24,73 @@ Nadie aprueba cada paso a mano: solo se te consulta lo que es realmente tuyo dec
 | Product Owner | Tú | Decide qué se construye y responde los gates humanos |
 | Director Técnico | Claude (chat / app) | Arquitectura, decisiones técnicas, prompts, verificación propia, commits |
 | Programador | Claude Code headless | `claude-deep` (DeepSeek) en horario económico, `claude-sonnet` (Sonnet 5.5) en horario caro |
-| Agente de QA | Claude Code headless (Sonnet 5.5) | Prueba cada slice desde afuera, en un navegador aislado y sin acceso al código |
+| Agente de QA | Claude Code headless (Sonnet 5.5) | Opcional (QA de UI): prueba la app desde afuera, en un navegador aislado y sin acceso al código |
 
 ---
 
-## Requisitos (una sola vez)
+## Instalación (sin saber nada técnico)
 
-1. **Node.js** 18 o superior — https://nodejs.org
-2. **Claude Code**:
-   ```powershell
-   npm install -g @anthropic-ai/claude-code
-   ```
-   e iniciar sesión una vez con `claude`.
-3. **Git** — https://git-scm.com
-4. **Cuenta en Claude** — https://claude.ai (plan con Claude Code)
-5. **API key de DeepSeek** — https://platform.deepseek.com
-6. **App de escritorio de Claude** con acceso a PowerShell en el PC (es lo que permite al
-   Director operar al Programador).
-7. **Google Chrome** (o Microsoft Edge, que viene con Windows) para la Fase E de QA.
+### Opción A — Pídeselo a Claude Desktop (recomendada)
 
----
+Abre la app de escritorio de Claude (con acceso a PowerShell en tu PC) y pégale esto:
 
-## Instalación de la semilla
+> Instala la semilla pBravoT en este PC. Usa PowerShell de Windows. Pasos: (1) si no hay `git`,
+> instala Git for Windows (winget `Git.Git` o el instalador oficial de git-scm.com). (2) Clona
+> `https://github.com/pablovitalisant-pbt/semilla-pbravot.git` en `Documents\semilla-pbravot`
+> (si ya existe, `git pull`). (3) Ejecuta
+> `powershell -ExecutionPolicy Bypass -File "$HOME\Documents\semilla-pbravot\instalar-semilla.ps1" -NoInteractivo -Nombre "<mi nombre>"`
+> con el nombre con el que me conoces. Si Windows pide permiso de administrador, avísame para que
+> pulse "Sí". Al final dime en palabras simples qué me queda por hacer.
 
-```powershell
-git clone https://github.com/pablovitalisant-pbt/semilla-pbravot.git
-cd semilla-pbravot
-powershell -ExecutionPolicy Bypass -File .\instalar-semilla.ps1
-```
+El instalador revisa el PC, instala lo que falte y te deja una lista corta de lo único que queda de
+tu lado (normalmente: pegar tus instrucciones en claude.ai, que ya quedan copiadas al portapapeles).
+Lo que solo tú debes escribir (tu API key de DeepSeek, tu inicio de sesión en Claude Code) se abre
+en una ventana propia: nunca pasa por el chat.
 
-El instalador:
-- Copia los protocolos a `~/.claude/` y los scripts del Modo PowerShell a `~/.claude/pbravot/`.
-- Retira archivos de versiones anteriores a `~/.claude/backups/`.
-- Pide la API key de DeepSeek y la guarda cifrada con DPAPI de Windows (solo tu usuario en tu
-  equipo puede leerla). Nunca queda en texto plano ni en variables de entorno globales.
+### Opción B — A mano
+
+1. Descarga el repo (botón **Code → Download ZIP** en GitHub, y descomprímelo) o clónalo con git.
+2. Clic derecho en `instalar-semilla.ps1` → **Ejecutar con PowerShell**
+   (o: `powershell -ExecutionPolicy Bypass -File .\instalar-semilla.ps1`).
+3. Responde dos preguntas: cómo te llamas (si ya iniciaste sesión en Claude Code, propone el nombre
+   de tu cuenta) y tu API key de DeepSeek (opcional).
+
+### Qué revisa e instala solo (`instalar-requisitos.ps1`)
+
+| Requisito | Para qué | Versión |
+|-----------|----------|---------|
+| Permiso de scripts (RemoteSigned, solo tu usuario) | Que PowerShell cargue `claude-deep` / `claude-sonnet` | — |
+| Git for Windows | Repos, commits, Git Bash para Claude Code | La última |
+| Node.js | `npx` del Agente de QA y los proyectos JS/TS | **LTS vigente** (mínimo 22) |
+| PowerShell 7 | Terminal moderna (los scripts también corren en Windows PowerShell 5.1, que viene con Windows) | **LTS vigente**: soporte largo y estable, mejor que la "Stable" de soporte corto |
+| Claude Code | El Programador y el Agente de QA | Instalador oficial nativo |
+| curl, Edge/Chrome | Descargas y navegador del QA de UI | Vienen con Windows: solo se revisan |
+
+Las versiones LTS se consultan en línea al instalar (no están fijas en el script). Lo que ya está
+instalado en una versión que sirve no se toca. Los instaladores que necesitan administrador muestran
+el aviso de Windows: solo hay que pulsar "Sí". Para solo revisar sin instalar:
+`.\instalar-requisitos.ps1 -SoloRevisar`.
+
+Además necesitas (no se instalan solos): una **cuenta de Claude** con Claude Code (Pro, Max, Team o
+Enterprise) y, opcional, una **API key de DeepSeek** (https://platform.deepseek.com): sin ella el
+Programador usa Sonnet a toda hora.
+
+### Qué deja instalado la semilla
+
+- Los protocolos en `~/.claude/` y los scripts del Modo PowerShell en `~/.claude/pbravot/`,
+  **personalizados con tu nombre** (el Director Técnico te llama así).
+- La API key de DeepSeek cifrada con DPAPI de Windows (solo tu usuario en tu equipo puede leerla).
   Para cambiarla: `Set-PBravoTSecret DEEPSEEK_API_KEY`.
-- Engancha las funciones `claude-deep`, `claude-sonnet` y `claude-orig` en tus perfiles de
-  PowerShell 5.1 y 7.
-- Fusiona en `~/.claude/settings.json` los permisos, plugins y ajustes de modelo de la metodología.
-- Instala los plugins: ponytail, improve y github.
-- Deja descargado Playwright MCP (versión fijada) para el Agente de QA.
+- Las funciones `claude-deep`, `claude-sonnet` y `claude-orig` en tus perfiles de PowerShell 5.1 y 7.
+- Los permisos, plugins (ponytail, improve, github) y ajustes de modelo en `~/.claude/settings.json`.
+- Playwright MCP (versión fijada en `pbravot/playwright-mcp.txt`) para el Agente de QA.
+- Tus instrucciones de claude.ai personalizadas en `~/.claude/pbravot/instrucciones-claude-chat.md`
+  y copiadas al portapapeles: pégalas en **claude.ai → Settings → Profile → Preferencias personales**.
 
 Es re-ejecutable: para actualizar, `git pull` y volver a correrlo (`-Force` evita preguntas).
-
-Verificar en una terminal nueva:
-
-```powershell
-Get-ChildItem "$HOME\.claude\pbravot"
-Get-PBravoTProgramador      # deep o sonnet según la hora
-```
-
-### Configurar Claude chat (una sola vez)
-
-1. Abre https://claude.ai → **Settings → Profile → Preferencias personales**.
-2. Pega el contenido de `instrucciones-claude-chat.md`.
-3. Guarda.
+Cambiar el nombre: `instalar-semilla.ps1 -Force -Nombre <nombre>`.
 
 ---
-
 ## Cómo se trabaja
 
 ### Proyecto nuevo — Sesión 0
@@ -91,18 +100,22 @@ En una conversación nueva con Claude, pega el template de Sesión 0 (al final d
 confirmas, genera PRD.md, CLAUDE.md, CONTEXT-CLAUDE-CHAT.md y el script de creación, lo
 ejecuta en tu PC y empieza a construir.
 
-### Desarrollo — Modo PowerShell (por defecto)
+### Desarrollo — Modo PowerShell, en paralelo (por defecto)
 
 Le dices al Director qué proyecto avanzar ("siguiente slice", "corre el backlog de X").
-El Director, solo:
+El Director arma un **plan de oleadas**: los slices que no dependen entre sí ni tocan los mismos
+archivos corren **a la vez**, cada uno en su propia copia del repo (`paralelo.ps1`, git worktree).
+Después los integra en orden y verifica el conjunto. Detalle: `PBRAVOT-PARALELO.md`.
+
+Por cada slice, el Director, solo:
 
 1. Pide al Programador el **contrato** del slice (solo lectura) y lo aprueba o ajusta.
 2. Pide **tests que intentan romper el slice** (en rojo), la **implementación mínima** y la
    **verificación** (en verde, con la feature nueva apagada en `config/feature-flags.json`).
 3. **Verifica por su cuenta**: lee el diff, corre tests, typecheck y build él mismo.
-4. Lanza la **Fase E (QA)**: un Agente de QA independiente prueba el slice desde afuera, en un
-   navegador aislado, con los criterios de aceptación del PRD. El Director reproduce él mismo
-   cada falla antes de decidir.
+4. **Solo si activaste el QA de UI:** lanza la **Fase E**, un Agente de QA independiente que prueba
+   desde afuera, en un navegador aislado, con los criterios de aceptación del PRD (en paralelo: una
+   vez por oleada). El Director reproduce él mismo cada falla antes de decidir.
 5. Hace el **commit** y registra el slice en `AUTO-LOG.md`.
 6. Sigue con el siguiente slice.
 
@@ -139,7 +152,9 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 - **El Programador nunca commitea** — el Director commitea tras verificar con evidencia propia.
 - **Sin tocar archivos fuera del contrato.**
 - **Toda feature nueva nace apagada** en `config/feature-flags.json`.
-- **QA independiente en cada slice** — quien prueba no escribió el código ni puede leerlo; solo entornos de prueba y cuentas sintéticas.
+- **QA de código siempre** — tests que intentan romper, lint, typecheck, build y verificación propia del Director en cada slice.
+- **QA de UI opcional** — lo eliges una vez en la Sesión 0 (y lo cambias cuando quieras): quien prueba no escribió el código ni puede leerlo; solo entornos de prueba y cuentas sintéticas.
+- **Paralelo por defecto** — todo slice que puede avanzar a la vez que otro, avanza a la vez.
 - **Nada de secretos en texto plano** — las API keys se guardan cifradas (DPAPI) y solo se descifran al lanzar al Programador.
 
 ---
@@ -148,7 +163,18 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 
 | Archivo | Para qué sirve |
 |---------|----------------|
-| `instalar-semilla.ps1` | Instala o actualiza la semilla en una máquina |
+| `instalar-semilla.ps1` | Instala o actualiza la semilla en una máquina (llama a `instalar-requisitos.ps1`) |
+| `instalar-requisitos.ps1` | Revisa e instala lo que el PC necesita (Git, Node.js LTS, PowerShell 7 LTS, Claude Code) |
+| `PBRAVOT-PARALELO.md` | Slices en paralelo: plan de oleadas, worktrees, integración |
+| `pbravot/paralelo.ps1` | Un worktree y una rama por slice: crear / estado / integrar / limpiar |
+| `pbravot/codex.ps1` | Alternativa opcional a `deep.ps1` con Codex como Programador |
+| `pbravot/qa-env-prueba.ps1` | Entorno de pruebas para tests y build (nunca producción) |
+| `pbravot/qa-prod-cobertura.ps1` | Cobertura del humo en producción |
+| `pbravot/qa-prod-renovar.js` | Renueva y comprueba la sesión de cada rol del humo |
+| `pbravot/qa-prod-guardia.ps1`, `qa-prod-barrera.js`, `qa-prod-solo-lectura.js`, `qa-prod-agente.md` | Barreras de solo lectura del humo en producción |
+| `pbravot/playwright-mcp.txt` | Versión única de Playwright MCP |
+| `pbravot/pruebas/`, `pbravot/playwright-core-local.js` | Pruebas de la propia semilla (no se instalan; ver abajo) |
+| `docs/historial/` | Notas de traspaso antiguas (solo referencia) |
 | `instrucciones-claude-chat.md` | Preferencias personales de claude.ai (Director Técnico) |
 | `CLAUDE.md` | Semilla global que lee Claude Code (Programador) |
 | `PBRAVOT-MODO-POWERSHELL.md` | Protocolo del modo por defecto |
@@ -191,7 +217,16 @@ Los protocolos sí. Los scripts del Modo PowerShell están hechos para Windows (
 Un interruptor en `config/feature-flags.json`. Lo nuevo nace en `false` (apagado) hasta que se valida.
 
 **¿Y si cambio de máquina?**
-Clona el repo, corre `instalar-semilla.ps1` y pega `instrucciones-claude-chat.md` en claude.ai.
+Pídeselo a Claude Desktop (Opción A) o corre `instalar-semilla.ps1`; al final pega en claude.ai las instrucciones que quedan en el portapapeles.
+
+**¿Puedo desactivar el QA de UI a mitad de un proyecto?**
+Sí: dile al Director "desactiva QA de UI" (o "activa QA de UI"). No te lo vuelve a preguntar.
+
+## Pruebas de la semilla
+
+`pbravot/pruebas/` tiene pruebas de los propios scripts (guardas anti-producción, auditoría,
+cobertura, barreras de solo lectura). Se corren desde el repo, por ejemplo:
+`powershell -ExecutionPolicy Bypass -File .\pbravot\pruebas\probar-env-prueba.ps1`.
 
 ## Mejora continua de QA
 

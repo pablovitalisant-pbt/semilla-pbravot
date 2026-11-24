@@ -97,4 +97,4 @@ it('no crea duplicado si el producto ya existe', async () => {
 
 - Los tests se entregan en DIFF
 - Se dan comandos exactos para ejecutarlos
-- No se avanza a Fase C sin evidencia de ROJO revisada por el Director Técnico (en modo manual, aprobación de Pablo)
+- No se avanza a Fase C sin evidencia de ROJO revisada por el Director Técnico (en modo manual, aprobación de {{USUARIO}})

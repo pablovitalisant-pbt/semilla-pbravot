@@ -64,7 +64,8 @@ if ($Programador -eq 'deep') {
 
 $cliArgs = @('-p', '--output-format', 'json', '--model', $model, '--effort', $effort)
 if ($Fase -eq 'A') {
-    $cliArgs += @('--allowedTools', 'Read,Glob,Grep,Skill')
+    # Fase A = solo lectura de verdad: --allowedTools solo aprueba, no bloquea (v2-24/v2-25 editaron en Fase A)
+    $cliArgs += @('--allowedTools', 'Read,Glob,Grep,Skill', '--disallowedTools', 'Edit,Write,MultiEdit,NotebookEdit,Bash')
 } else {
     $cliArgs += @('--permission-mode', 'acceptEdits',
         '--allowedTools', 'Read,Edit,Write,Glob,Grep,Bash,WebFetch,WebSearch,Skill',

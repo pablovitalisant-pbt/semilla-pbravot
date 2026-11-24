@@ -16,6 +16,7 @@
 #  8. Deja descargado Playwright MCP (version fijada) para el Agente de QA
 #  9. Abre el inicio de sesion de Claude Code si falta
 # 10. Deja las instrucciones de claude.ai personalizadas y copiadas al portapapeles
+#     (y, si Codex esta instalado, ~/.codex/AGENTS.md con esas instrucciones adaptadas a Codex como Director)
 #
 # -NoInteractivo: para cuando lo ejecuta un agente (Claude Desktop). No hace preguntas en la consola:
 #   lo que el usuario tiene que escribir el mismo (API key, inicio de sesion) se abre en una ventana
@@ -189,6 +190,25 @@ $instr = Join-Path $destP 'instrucciones-claude-chat.md'
 Copy-Personalizado (Join-Path $repo 'instrucciones-claude-chat.md') $instr
 $clip = ''
 try { Set-Clipboard -Value ([IO.File]::ReadAllText($instr, [Text.Encoding]::UTF8)); $clip = ' (ya estan copiadas: solo pega con Ctrl+V)' } catch { }
+# --- 10b. Codex como Director (opcional): ~/.codex/AGENTS.md = las mismas instrucciones adaptadas
+$codexDir = Join-Path $HOME '.codex'
+if (Test-Path $codexDir) {
+    $ag = Join-Path $codexDir 'AGENTS.md'
+    if (Test-Path $ag) { Copy-Item $ag (Join-Path $backup 'codex-AGENTS.md') }
+    $commitSem = ''
+    try { $commitSem = (git -C $repo rev-parse HEAD 2>$null | Out-String).Trim() } catch { }
+    $t = [IO.File]::ReadAllText($instr, [Text.Encoding]::UTF8)
+    $t = [regex]::Replace($t, '(## 2\.2 Director T.cnico \()Claude( . este chat\))', '${1}Codex desktop/chat${2}')
+    $t = [regex]::Replace($t, '(conversaci.n nueva con )Claude\.', '${1}Codex.')
+    $t = [regex]::Replace($t, '(INSTRUCCI.N PARA )CLAUDE', '${1}CODEX')
+    $t = $t.Replace('Claude lo convierte en criterios', 'El Director lo convierte en criterios')
+    $cab = "<!-- Adaptacion para Codex de instrucciones-claude-chat.md (la genera instalar-semilla.ps1: no editar a mano).`n" +
+        "Fuente: https://github.com/pablovitalisant-pbt/semilla-pbravot.git`nCommit: $commitSem`nSincronizado: $(Get-Date -Format 'yyyy-MM-dd')`n" +
+        "Copia local: $repo`nCodex ejerce el rol de Director; Claude Code conserva los roles de Programador y QA.`n-->`n"
+    [IO.File]::WriteAllText($ag, $cab + $t, $utf8)
+    Ok "Codex: $ag actualizado (Codex como Director)"
+}
+
 Pend "pega tus instrucciones en claude.ai -> Settings -> Profile -> Preferencias personales$clip. Archivo: $instr"
 
 Write-Host ''

@@ -1463,9 +1463,9 @@ Archivo de imágenes: `Guia-de-diseno-UI-UX-imagenes/` (68 imágenes de Material
 4. El video de **tendencias (V13)** es de 2023: úsalo como catálogo de patrones, no como estado actual de la moda.
 5. Los **valores en píxeles** son los que aparecen en los videos y sirven como punto de partida; los propios presentadores advierten que son "guías, no reglas rígidas" (V7). Adáptalos al sistema de diseño y dispositivos del proyecto.
 6. Las **medidas de iPhone** (393 px) y Android (412 px) están en un fotograma del video V7; no se validaron contra la documentación oficial de Apple/Google.
-7. Se **excluyeron** las promociones, descuentos, patrocinios (bibliotecas de referencias, el curso, el Playbook, Patreon) por no ser contenido de diseño.
+7. Se **excluyeron** las promociones, descuentos, patrocinios (bibliotecas de referencias, cursos, libros, Patreon) por no ser contenido de diseño.
 8. Los videos son de un solo canal y de un solo equipo editorial: representan **su** criterio. Contrasta con el sistema de diseño y las guías de plataforma del proyecto (Material, Apple HIG) cuando existan.
-9. **No incluido:** el PDF "UXPeak Playbook" que ya estaba en la carpeta, y el Short "Next-Level Burger Website Animation Made in Figma".
+9. **No incluido:** el Short "Next-Level Burger Website Animation Made in Figma".
 10. En el apartado 5.17 y en algunos juicios de criterio ("Nota de criterio") se añadieron aclaraciones de uso responsable que **no** provienen de los videos; están señaladas como tales.
 11. **Resolución de choques entre fuentes** (criterio pBravoT): manda la regla de accesibilidad y la del sistema de diseño profesional **[M3][GOV][USWDS]** sobre la del video cuando chocan, salvo que `DESIGN.md` documente una razón del proyecto.
     - **Objetivos táctiles:** 48×48 (M3) sobre 44×44 (V7); 44×44 solo como mínimo absoluto o en iOS.

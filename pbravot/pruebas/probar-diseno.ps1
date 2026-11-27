@@ -28,13 +28,13 @@ Assert (-not (Test-Path (Join-Path $root 'd3\copia-identica.md'))) 'a2) duplicad
 Assert (([IO.File]::ReadAllText((Join-Path $root 'd3\INDICE.md'))) -match '\(1 guias\)|1\. \*\*mi-guia' ) 'a2) INDICE con una sola guia'
 # (a3) roles: "::" en -Guias > <archivo>.rol.txt > roles conocidos por nombre
 $gA = Join-Path $root 'Guia A.md'; [IO.File]::WriteAllText($gA, "# A`n", $utf8); [IO.File]::WriteAllText("$gA.rol.txt", "procesos y checklist", $utf8)
-$gB = Join-Path $root 'The UI-UX Playbook copia.md'; [IO.File]::WriteAllText($gB, "# B`n", $utf8)
+$gB = Join-Path $root 'Libro Externo de Diseno.md'; [IO.File]::WriteAllText($gB, "# B`n", $utf8)
 $gC = Join-Path $root 'Guia C.md'; [IO.File]::WriteAllText($gC, "# C`n", $utf8)
-$rc = Join-Path $root 'roles.json'; [IO.File]::WriteAllText($rc, '[{"patron":"ui.?ux.?playbook","rol":"fundamentos visuales"}]', $utf8)
+$rc = Join-Path $root 'roles.json'; [IO.File]::WriteAllText($rc, '[{"patron":"libro.?externo","rol":"fundamentos visuales"}]', $utf8)
 & $prep -Guias $gA, $gB, "$($gC)::color, tipografia y contraste" -Destino (Join-Path $root 'd4') -RolesConocidos $rc *>&1 | Out-Null
 $i4 = [IO.File]::ReadAllText((Join-Path $root 'd4\INDICE.md'))
 Assert ($i4 -match '\*\*guia-a\.md\*\* es PRINCIPAL para: procesos y checklist') 'a3) rol desde <archivo>.rol.txt'
-Assert ($i4 -match '\*\*the-ui-ux-playbook-copia\.md\*\* es PRINCIPAL para: fundamentos visuales') 'a3) rol desde roles conocidos'
+Assert ($i4 -match '\*\*libro-externo-de-diseno\.md\*\* es PRINCIPAL para: fundamentos visuales') 'a3) rol desde roles conocidos'
 Assert ($i4 -match '\*\*guia-c\.md\*\* es PRINCIPAL para: color, tipografia y contraste') 'a3) rol con comas desde "::" (no se parte)'
 Assert (-not (Test-Path (Join-Path $root 'd4\guia-c-color.md'))) 'a3) "::" no se toma como parte del nombre'
 # (a4) carpeta hermana <nombre>-imagenes se copia; rol "complemento" se muestra como complemento

@@ -9,7 +9,7 @@ espaciado o animación), ANTES de proponer o escribir nada:
 2. Lee `~/.claude/diseno/INDICE.md`: en "Que guia manda en cada tema" está qué guía es la principal de
    cada tema. Para cada tema que tocas, lee primero su guía principal (con los índices: línea en las
    `.md`, página e imagen en los PDF) y después las demás; si se contradicen, manda la principal.
-3. Cita en tu entrega las reglas aplicadas (ej. `[Guía 2.3 Espaciado]`, `[Playbook p.24]`).
+3. Cita en tu entrega las reglas aplicadas (ej. `[Guía 2.3 Espaciado]`, `[Guía 3.13 Mensajes de error]`).
 4. En Fase D pega el checklist del Anexo B de la guía, punto por punto.
 
 Nada de colores en duro fuera del archivo de tokens. Componentes del registry antes que a mano.

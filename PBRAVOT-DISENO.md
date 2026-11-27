@@ -23,10 +23,10 @@ vacío, texto de interfaz, colores, tipografía, espaciado, animación—, prime
    temas, elegidos por lo que cada una cubre mejor (no por orden ni por origen). Para cada tema del
    trabajo se lee PRIMERO su guía principal y después las demás como complemento. Si dos guías se
    contradicen, manda la principal del tema y la contradicción se anota en el contrato.
-   Con las guías actuales: la guía de la semilla manda en todo el diseño de UI (fundamentos,
-   accesibilidad, componentes, formularios, patrones, psicología, movimiento y checklist); *The
-   UI/UX Playbook* (si el usuario lo instaló) es complemento de ejemplos visuales. Dentro de la guía,
-   los choques entre fuentes se resuelven con su Anexo C.11.
+   La guía de la semilla manda en todo el diseño de UI (fundamentos, accesibilidad, componentes,
+   formularios, patrones, psicología, movimiento y checklist). Dentro de la guía, los choques entre
+   fuentes se resuelven con su Anexo C.11. **Fuera de la guía de la semilla y de las guías que el
+   usuario agregue explícitamente con `-GuiasDiseno`, no se usa ningún otro material de diseño.**
 3. Guías `.md`: leer con su índice (`<slug>.indice.md`) solo las secciones que aplican. Guías en PDF
    (carpeta `<slug>/`): buscar el tema en `texto.md` (marcas `## Pagina N`) y mirar las imágenes
    `paginas/p-NNN.jpg` de esas páginas: los ejemplos "bien / mal" son visuales.
@@ -34,7 +34,7 @@ vacío, texto de interfaz, colores, tipografía, espaciado, animación—, prime
 5. Antes de entregar: pasar el **checklist del Anexo B** de la guía de la semilla y pegar el resultado.
 
 **Evidencia:** todo Contrato de UI y todo cierre de un slice con UI cita las reglas aplicadas
-(ej. `[Guía 2.3 Espaciado]`, `[Guía 4.3 Ficha de producto]`, `[Playbook p.24 Whitespace]`).
+(ej. `[Guía 2.3 Espaciado]`, `[Guía 4.3 Ficha de producto]`, `[Guía 3.13 Mensajes de error]`).
 Un contrato de UI sin citas a las guías se rechaza. Si las guías no están instaladas
 (`~/.claude/diseno/INDICE.md` no existe), se dice explícitamente ("guías de diseño no instaladas")
 y se sigue solo con `DESIGN.md` y este protocolo; nunca se inventa que se leyeron.
@@ -91,7 +91,7 @@ Todo slice que crea o cambia UI incluye en su contrato, además del contrato té
 ```markdown
 ## Contrato de UI
 - Pantallas/secciones: <lista> (fila del Mapa de pantallas de DESIGN.md)
-- Patrón aplicado: <[Guía 4.x ...]>; reglas citadas: <[Guía ...], [Playbook p.N ...]>
+- Patrón aplicado: <[Guía 4.x ...]>; reglas citadas: <[Guía ...]>
 - Layout: <estructura, jerarquía: qué es lo primero que ve el usuario>
 - Componentes: <@registry/nombre por cada pieza; "a mano" solo si no existe, con justificación>
 - Estados: vacío | cargando | error | éxito | sin permiso — qué ve el usuario en cada uno
@@ -181,8 +181,8 @@ Cada instalación regenera `~/.claude/diseno/` con:
 **Rol de cada guía** (de qué temas es PRINCIPAL), por criterio técnico: qué cubre en profundidad y
 con qué evidencia (capítulos dedicados, ejemplos visuales, medidas, checklist). Se declara, en este
 orden de precedencia: `-GuiasDiseno "<archivo>::<temas>"` > archivo hermano `<archivo>.rol.txt`
-(así lo trae la guía de la semilla) > `diseno/roles-conocidos.json` (reconoce por nombre libros
-conocidos, ej. *The UI/UX Playbook*). Los temas que ninguna guía reclama los manda la primera de la
+(así lo trae la guía de la semilla) > `diseno/roles-conocidos.json` (roles por nombre de archivo;
+hoy vacío). Los temas que ninguna guía reclama los manda la primera de la
 lista (la de la semilla). Al agregar una guía nueva, el Director evalúa qué cubre mejor que las
 existentes y declara su rol; nunca la deja "principal" por defecto sin evaluarla.
 
@@ -198,6 +198,6 @@ Procesamiento:
 **Qué puede ir en `diseno/` del repo:** solo material propio o con licencia que permita
 redistribuirlo (la guía cita sus fuentes y licencias en el Anexo A: Material 3 bajo CC BY 4.0,
 GOV.UK bajo Open Government Licence v3.0, USWDS en dominio público). Libros o cursos pagos de
-terceros (ej. *The UI/UX Playbook* de UXPeak, que se vende) no se suben: quien tenga su copia la agrega con
+terceros no se suben al repo; pBravoT no los usa salvo que el usuario los agregue explícitamente con
 `-GuiasDiseno`. `deep.ps1` y `codex.ps1` le dan al Programador acceso de lectura a
 `~/.claude/diseno/` y le anteponen el recordatorio `diseno-prompt.md` en cada fase.

@@ -35,14 +35,12 @@ if ($Olvidar) {
     "app $hostP olvidada para el rol $Rol (inicia sesion de nuevo para volver a usarla)"; exit 0
 }
 
-# playwright-core que trae Playwright MCP (lo deja instalado instalar-semilla.ps1)
-$pwVer = (Get-Content (Join-Path $PSScriptRoot 'playwright-mcp.txt') -TotalCount 1).Trim()
-$pwPkg = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'npm-cache\_npx') -Recurse -Depth 4 -Filter package.json -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -match '\\@playwright\\mcp\\package\.json$' -and (Get-Content $_.FullName -Raw) -match ('"version":\s*"' + [regex]::Escape($pwVer) + '"') } | Select-Object -First 1
-if (-not $pwPkg) { throw "No encuentro Playwright MCP $pwVer. Ejecuta instalar-semilla.ps1 primero." }
-$core = Join-Path (Split-Path (Split-Path (Split-Path $pwPkg.FullName))) 'playwright-core'
-$browser = 'msedge'
-foreach ($c in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") { if (Test-Path $c) { $browser = 'chrome'; break } }
+# playwright-core que trae Playwright MCP (lo deja instalado instalar-semilla.ps1) y navegador del sistema
+. (Join-Path $PSScriptRoot 'pbravot-comun.ps1')
+$pwMCP = Get-PBravoTPlaywright
+if (-not $pwMCP.Core) { throw "No encuentro Playwright MCP $($pwMCP.Version). Ejecuta instalar-semilla.ps1 primero." }
+$core = $pwMCP.Core
+$browser = Get-PBravoTNavegador
 
 $tmp = Join-Path $env:TEMP ("pbravot-sesion-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null

@@ -21,9 +21,11 @@ $out = Join-Path $logDir "$Name.json"; $md = Join-Path $logDir "$Name.md"; $err 
 $git = Join-Path $logDir "$Name.git.txt"; $done = Join-Path $logDir "$Name.done"
 Remove-Item $out, $md, $err, $git, $done -ErrorAction SilentlyContinue
 
+. (Join-Path $PSScriptRoot 'pbravot-comun.ps1')
+
 if ($Detach) {
-    $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -Fase $Fase -DtDir `"$DtDir`""
-    Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
+    $a = "-Repo `"$Repo`" -Name `"$Name`" -Fase $Fase -DtDir `"$DtDir`""
+    Start-PBravoTDetach -Script $PSCommandPath -Argumentos $a
     "lanzado (codex): $Name (Fase $Fase). Senal de fin: $done"
     exit 0
 }

@@ -23,9 +23,11 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $log = Join-Path $logDir "verif-$Name.txt"
 Remove-Item $log -ErrorAction SilentlyContinue
 
+. (Join-Path $PSScriptRoot 'pbravot-comun.ps1')
+
 if ($Detach) {
-    $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -Scripts $($Scripts -join ',') -DtDir `"$DtDir`""
-    Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
+    $a = "-Repo `"$Repo`" -Name `"$Name`" -Scripts $($Scripts -join ',') -DtDir `"$DtDir`""
+    Start-PBravoTDetach -Script $PSCommandPath -Argumentos $a
     "lanzado: verif-$Name. Senal de fin: linea FIN en $log"
     exit 0
 }

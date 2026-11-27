@@ -61,6 +61,7 @@ Notas:
 | `qa-prod.ps1` | Humo de solo lectura en producción después de cada deploy (sin IA; IA solo en pantallas cambiadas; `-ConIA` en release) |
 | `qa-prod-sesion.ps1` | {{USUARIO}} inicia sesión una vez por app y rol en el navegador de QA (perfil propio por rol) |
 | `pbravot-perfil.ps1` | Funciones `claude-deep`, `claude-sonnet`, `claude-orig`, `Get-PBravoTProgramador` |
+| `pbravot-comun.ps1` | Helpers compartidos: version de Playwright MCP, playwright-core, navegador del sistema y relanzado `-Detach` |
 | `diseno-prompt.md` | Recordatorio de diseño de UI que `deep.ps1` y `codex.ps1` anteponen a cada prompt (PBRAVOT-DISENO.md) |
 | `diseno-preparar.ps1` | Deja las guías de diseño del usuario en `~/.claude/diseno/` (lo llama el instalador) |
 

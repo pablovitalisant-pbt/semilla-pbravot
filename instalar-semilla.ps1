@@ -40,7 +40,7 @@ $md = @('CLAUDE.md', 'PBRAVOT-MODO-POWERSHELL.md', 'PBRAVOT-DEBUGGING.md', 'PBRA
 $ps = @('deep.ps1', 'codex.ps1', 'paralelo.ps1', 'verificar.ps1', 'qa.ps1', 'qa-ciclo.ps1', 'qa-entorno.ps1', 'qa-auditar.ps1',
         'qa-cobertura.ps1', 'qa-registrar.ps1', 'qa-continuar.ps1', 'qa-env-prueba.ps1', 'qa-prod.ps1', 'qa-prod-sesion.ps1',
         'qa-prod-guardia.ps1', 'qa-prod-solo-lectura.js', 'qa-prod-agente.md', 'qa-prod-renovar.js', 'qa-prod-mecanico.js',
-        'qa-prod-barrera.js', 'qa-prod-cobertura.ps1', 'qa-agente.md', 'pbravot-perfil.ps1', 'settings-pbravot.json',
+        'qa-prod-barrera.js', 'qa-prod-cobertura.ps1', 'qa-agente.md', 'pbravot-perfil.ps1', 'pbravot-comun.ps1', 'settings-pbravot.json',
         'playwright-mcp.txt', 'diseno-preparar.ps1', 'diseno-prompt.md')
 # Legado: archivos de la version anterior del metodo (PBT-IA). Solo se retiran a backups.
 $legacy = @('PBT-IA-AUTO.md', 'PBT-IA-AUTO.md.bak', 'PBT-IA-DEBUGGING.md', 'PBT-IA-PUNTOS-REVISION.md',

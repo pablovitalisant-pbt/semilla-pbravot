@@ -274,13 +274,15 @@ if ($requisitosTxt.Count) {
     }
 }
 
+. (Join-Path $PSScriptRoot 'pbravot-comun.ps1')
+
 if ($Detach) {
     $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -DtDir `"$DtDir`" -MaxCorridas $MaxCorridas"
     if ($requisitosTxt.Count) { $a += " -Requisitos `"$($requisitosTxt -join ',')`"" }
     if ($Casos) { $a += " -Casos `"$((Resolve-Path $Casos).Path)`"" }
     if ($Barrido) { $a += ' -Barrido' }; if ($ConQAUI) { $a += ' -ConQAUI' }
     if ($flagsLista.Count) { $a += " -Flags `"$($flagsLista -join ',')`"" }
-    Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
+    Start-PBravoTDetach -Script $PSCommandPath -Argumentos $a
     "lanzado: qa-ciclo $Name. Senal de fin: $done"; exit 0
 }
 

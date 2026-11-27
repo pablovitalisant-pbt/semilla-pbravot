@@ -74,10 +74,12 @@ if ($SoloValidar) {
     'VALIDO'; exit 0
 }
 
+. (Join-Path $PSScriptRoot 'pbravot-comun.ps1')
+
 if ($Detach) {
-    $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -Programador $Programador -Effort $Effort -DtDir `"$DtDir`""
+    $a = "-Repo `"$Repo`" -Name `"$Name`" -Programador $Programador -Effort $Effort -DtDir `"$DtDir`""
     if ($Visible) { $a += ' -Visible' }; if ($SinRegistro) { $a += ' -SinRegistro' }
-    Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
+    Start-PBravoTDetach -Script $PSCommandPath -Argumentos $a
     "lanzado: QA $Name. Senal de fin: $done"
     exit 0
 }
@@ -98,12 +100,9 @@ if (Test-Path $archDir) {
 if ($Programador -eq 'deep') { Set-PBravoTDeepEnv; $model = 'deepseek-flash' }
 else { Clear-PBravoTModelEnv; $model = 'claude-sonnet-5-5' }
 
-# Navegador: Chrome si esta instalado, si no Edge (viene con Windows)
-$browser = 'msedge'
-foreach ($c in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") {
-    if (Test-Path $c) { $browser = 'chrome'; break }
-}
-$pwVer = (Get-Content (Join-Path $PSScriptRoot 'playwright-mcp.txt') -TotalCount 1).Trim()   # version unica de Playwright MCP
+# Navegador del sistema y version unica de Playwright MCP (helpers compartidos)
+$browser = Get-PBravoTNavegador
+$pwVer = Get-PBravoTPlaywrightVersion
 $pw = @('/c', 'npx', '-y', "@playwright/mcp@$pwVer", '--browser', $browser, '--isolated',
         '--caps', 'vision', '--console-level', 'error', '--output-dir', $evid)
 if (-not $Visible) { $pw += '--headless' }

@@ -47,13 +47,15 @@ function Invoke-Git([string]$Dir, [string[]]$GitArgs, [switch]$Permitir) {
     $o
 }
 
+. (Join-Path $PSScriptRoot 'pbravot-comun.ps1')
+
 if ($Accion -eq 'crear') {
     $done = Join-Path $logDir "wt-$Name.done"
     Remove-Item $done -ErrorAction SilentlyContinue
     if ($Detach) {
-        $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Accion crear -Name $Name -DtDir `"$DtDir`""
+        $a = "-Repo `"$Repo`" -Accion crear -Name $Name -DtDir `"$DtDir`""
         if ($SinDependencias) { $a += ' -SinDependencias' }
-        Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
+        Start-PBravoTDetach -Script $PSCommandPath -Argumentos $a
         "lanzado: worktree $Name. Senal de fin: $done"
         exit 0
     }

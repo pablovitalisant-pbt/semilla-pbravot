@@ -207,6 +207,7 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `pbravot/deep.ps1` | Ejecuta al Programador en modo headless |
 | `pbravot/verificar.ps1` | Verificación independiente del Director |
 | `pbravot/pbravot-perfil.ps1` | Funciones de PowerShell de la metodología |
+| `pbravot/pbravot-comun.ps1` | Helpers compartidos (version de Playwright MCP, navegador, relanzado `-Detach`) |
 | `pbravot/settings-pbravot.json` | Ajustes de Claude Code que la metodología necesita |
 
 ---

@@ -94,10 +94,12 @@ $permitirPost = Get-MapaPermitirPost $h $prodHost
 $rolDesdeJson = '-'
 if ($h.rolDesde) { $rolDesdeJson = $h.rolDesde | ConvertTo-Json -Compress -Depth 5 }
 
+. (Join-Path $PSScriptRoot 'pbravot-comun.ps1')
+
 if ($Detach) {
-    $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -DtDir `"$DtDir`""
+    $a = "-Repo `"$Repo`" -Name `"$Name`" -DtDir `"$DtDir`""
     if ($EsperarDeploy) { $a += ' -EsperarDeploy' }; if ($Visible) { $a += ' -Visible' }; if ($ConIA) { $a += ' -ConIA' }; if ($Forzar) { $a += ' -Forzar' }; if ($ConQAUI) { $a += ' -ConQAUI' }
-    Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
+    Start-PBravoTDetach -Script $PSCommandPath -Argumentos $a
     "lanzado: humo en produccion $Name. Senal de fin: $done"
     exit 0
 }
@@ -135,12 +137,11 @@ catch {
 
 . (Join-Path $PSScriptRoot 'pbravot-perfil.ps1')
 
-# playwright-core que trae Playwright MCP y navegador del sistema
-$pwPkg = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'npm-cache\_npx') -Recurse -Depth 4 -Filter package.json -ErrorAction SilentlyContinue |
-    Where-Object { $_.FullName -match '\\@playwright\\mcp\\package\.json$' -and (Get-Content $_.FullName -Raw) -match '"version":\s*"0\.0\.85"' } | Select-Object -First 1
-$pwCore = if ($pwPkg) { Join-Path (Split-Path (Split-Path (Split-Path $pwPkg.FullName))) 'playwright-core' } else { '' }
-$canal = 'msedge'
-foreach ($b in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") { if (Test-Path $b) { $canal = 'chrome'; break } }
+# Playwright MCP (version de playwright-mcp.txt) y navegador del sistema
+$pwMCP = Get-PBravoTPlaywright
+$pwCore = $pwMCP.Core
+$pwVer = $pwMCP.Version
+$canal = Get-PBravoTNavegador
 
 function Ver($r) { $v = @($r.debeVerse | Where-Object { $_ }); if ($v.Count) { ' y se ve: ' + (($v | ForEach-Object { '"' + $_ + '"' }) -join ', ') } else { '' } }
 function IdCaso([string]$tag, [int]$i) { 'QA-{0}{1:D2}' -f ($tag.Substring(0, [Math]::Min(3, $tag.Length)).ToUpper()), $i }
@@ -156,7 +157,7 @@ function Invoke-Pasada([string]$tag, [string]$perfilDir, [string]$titulo, $casos
 
     # --- Modo SIN IA (por defecto): qa-prod-mecanico.js revisa los casos con Playwright, 0 tokens
     if ($modo -eq 'mecanico') {
-        if (-not $pwCore) { return [pscustomobject]@{ tag = $tag; veredicto = 'BLOQUEADO'; motivo = 'no encuentro playwright-core (ejecutar instalar-semilla.ps1)'; costo = 0 } }
+        if (-not $pwCore) { return [pscustomobject]@{ tag = $tag; veredicto = 'BLOQUEADO'; motivo = $pwMCP.FaltaCore; costo = 0 } }
         if (Test-Path $runDir) { Remove-Item $runDir -Recurse -Force }
         New-Item -ItemType Directory -Force -Path $evid | Out-Null
         $initJs = Join-Path $runDir 'solo-lectura.js'
@@ -216,10 +217,7 @@ function Invoke-Pasada([string]$tag, [string]$perfilDir, [string]$titulo, $casos
         $initJs = Join-Path $runDir 'solo-lectura.js'
         $pre = if ($permitirPost.Count) { 'window.__pbPermitirPost = ' + ($permitirPost | ConvertTo-Json -Compress) + ';' } else { '' }
         [IO.File]::WriteAllText($initJs, $pre + [Environment]::NewLine + [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'qa-prod-solo-lectura.js')), $utf8)
-        $browser = 'msedge'
-        foreach ($b in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") { if (Test-Path $b) { $browser = 'chrome'; break } }
-        $pwVer = (Get-Content (Join-Path $PSScriptRoot 'playwright-mcp.txt') -TotalCount 1).Trim()   # version unica de Playwright MCP
-$pw = @('/c', 'npx', '-y', "@playwright/mcp@$pwVer", '--browser', $browser,
+$pw = @('/c', 'npx', '-y', "@playwright/mcp@$pwVer", '--browser', $canal,
                 '--caps', 'vision', '--console-level', 'warning', '--output-dir', $evid,
                 '--init-script', $initJs, '--block-service-workers')
         if ($perfilDir) { $pw += @('--user-data-dir', $perfilDir) } else { $pw += '--isolated' }
@@ -319,7 +317,7 @@ foreach ($rol in $roles) {
         continue
     }
     if ($h.sesionUrl -or $h.rolDesde) {
-        if (-not $pwCore) { $resultados += [pscustomobject]@{ tag = $tag; veredicto = 'BLOQUEADO'; motivo = 'no encuentro playwright-core (ejecutar instalar-semilla.ps1)'; costo = 0 }; continue }
+        if (-not $pwCore) { $resultados += [pscustomobject]@{ tag = $tag; veredicto = 'BLOQUEADO'; motivo = $pwMCP.FaltaCore; costo = 0 }; continue }
         $su = '-'
         if ($h.sesionUrl) { $su = if (([string]$h.sesionUrl).StartsWith('http')) { [string]$h.sesionUrl } else { $prodUrl + $h.sesionUrl } }
         $campo = if ($h.rolCampo) { [string]$h.rolCampo } else { '-' }

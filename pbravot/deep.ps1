@@ -41,10 +41,12 @@ $git = Join-Path $logDir "$Name.git.txt"
 $done = Join-Path $logDir "$Name.done"
 Remove-Item $out, $md, $err, $git, $done -ErrorAction SilentlyContinue
 
+. (Join-Path $PSScriptRoot 'pbravot-comun.ps1')
+
 if ($Detach) {
-    $a = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Repo `"$Repo`" -Name `"$Name`" -Fase $Fase -Programador $Programador -DtDir `"$DtDir`""
+    $a = "-Repo `"$Repo`" -Name `"$Name`" -Fase $Fase -Programador $Programador -DtDir `"$DtDir`""
     if ($Resume -ne '') { $a += " -Resume $Resume" }
-    Start-Process powershell.exe -ArgumentList $a -WindowStyle Hidden | Out-Null
+    Start-PBravoTDetach -Script $PSCommandPath -Argumentos $a
     "lanzado: $Name (Fase $Fase). Senal de fin: $done"
     exit 0
 }

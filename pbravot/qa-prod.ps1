@@ -332,9 +332,7 @@ foreach ($rol in $roles) {
             if ($ckTmp -ne '-' -and (Test-Path $ckTmp)) {
                 $nuevo = [IO.File]::ReadAllText($ckTmp)
                 if ($nuevo -and $nuevo -ne $secJson) {
-                    Initialize-PBravoTDpapi
-                    $enc = [Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($nuevo), $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-                    [IO.File]::WriteAllText((Get-PBravoTSecretPath $secRol), [Convert]::ToBase64String($enc))
+                    Set-PBravoTSecretText $secRol $nuevo
                 }
             }
         } finally { if ($ckTmp -ne '-') { Remove-Item $ckTmp -Force -ErrorAction SilentlyContinue } }

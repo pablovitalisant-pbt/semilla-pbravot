@@ -1,5 +1,5 @@
 # probar-comun.ps1 - Pruebas de pbravot/pbravot-comun.ps1 (helpers compartidos del Modo PowerShell).
-# Casos 1-7. Codigo 0 si todos pasan.
+# Casos 1-9. Codigo 0 si todos pasan.
 $ErrorActionPreference = 'Continue'
 $raiz = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $dir = Join-Path $raiz 'pbravot'
@@ -97,6 +97,25 @@ Probar 7 'el relanzado usa powershell.exe oculto y los mismos argumentos' {
     $ok
 }
 
-if ($script:fallas -eq 0) { 'RESULTADO: OK 7/7'; exit 0 }
-"RESULTADO: FALLA $($script:fallas)/7"
+Probar 8 'pbravot-comun.ps1 define el parser unico de .env' {
+    [bool](Get-Command Read-PBravoTEnvArchivos -ErrorAction SilentlyContinue) -and
+        ([IO.File]::ReadAllText($comun) -match 'function Read-PBravoTEnvArchivos')
+}
+
+Probar 9 'Read-PBravoTEnvArchivos: primero gana, comillas, comentarios y orden configurable' {
+    $r = Join-Path $env:TEMP ('pc9-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Force -Path $r | Out-Null
+    [IO.File]::WriteAllLines((Join-Path $r '.env.local'), @('A=1', 'B="dos"', '# comentario', 'SINIGUAL', ''))
+    [IO.File]::WriteAllLines((Join-Path $r '.env'), @('A=otro', "C='tres'", 'D = cuatro '))
+    $v1 = Read-PBravoTEnvArchivos -Repo $r
+    $v2 = Read-PBravoTEnvArchivos -Repo $r -Cfg ([pscustomobject]@{ envArchivos = @('.env') })
+    $ok = ($v1['A'] -eq '1') -and ($v1['B'] -eq 'dos') -and ($v1['C'] -eq 'tres') -and ($v1['D'] -eq 'cuatro') -and
+        (-not $v1.ContainsKey('SINIGUAL')) -and (-not $v1.ContainsKey('# comentario')) -and
+        ($v2['A'] -eq 'otro') -and (-not $v2.ContainsKey('B'))
+    Remove-Item $r -Recurse -Force -ErrorAction SilentlyContinue
+    $ok
+}
+
+if ($script:fallas -eq 0) { 'RESULTADO: OK 9/9'; exit 0 }
+"RESULTADO: FALLA $($script:fallas)/9"
 exit 1

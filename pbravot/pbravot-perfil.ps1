@@ -30,11 +30,18 @@ function Set-PBravoTSecret {
     param([Parameter(Mandatory = $true)][string]$Name, [Security.SecureString]$Value)
     if (-not $Value) { $Value = Read-Host "Valor para $Name" -AsSecureString }
     if ($Value.Length -eq 0) { throw "Valor vacio para $Name" }
-    Initialize-PBravoTDpapi
     $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Value)
     try { $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b) }
     finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }
-    $enc = [Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($plain), $null,
+    Set-PBravoTSecretText $Name $plain
+}
+
+# Guarda un secreto ya en texto. Mismo cifrado y ruta que Set-PBravoTSecret.
+function Set-PBravoTSecretText {
+    param([Parameter(Mandatory = $true)][string]$Name, [string]$Value)
+    if (-not $Value) { throw "Valor vacio para $Name" }
+    Initialize-PBravoTDpapi
+    $enc = [Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($Value), $null,
         [Security.Cryptography.DataProtectionScope]::CurrentUser)
     $p = Get-PBravoTSecretPath $Name
     New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null
@@ -75,8 +82,8 @@ function Set-PBravoTDeepEnv {
     Clear-PBravoTModelEnv
     $env:ANTHROPIC_BASE_URL = 'https://api.deepseek.com/anthropic'
     $env:ANTHROPIC_AUTH_TOKEN = $key
-    foreach ($v in 'ANTHROPIC_MODEL', 'ANTHROPIC_DEFAULT_OPUS_MODEL', 'ANTHROPIC_DEFAULT_SONNET_MODEL',
-                   'ANTHROPIC_DEFAULT_HAIKU_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL') {
+    foreach ($v in (Get-PBravoTModelVars)) {
+        if ($v -in 'ANTHROPIC_BASE_URL', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_EFFORT_LEVEL') { continue }
         Set-Item "Env:$v" 'deepseek-flash'
     }
     $env:CLAUDE_CODE_EFFORT_LEVEL = 'low'
@@ -97,24 +104,27 @@ function Get-PBravoTProgramador {
     if ((Test-DeepSeekPeak) -or -not (Test-PBravoTSecret 'DEEPSEEK_API_KEY')) { 'sonnet' } else { 'deep' }
 }
 
+# Ejecuta claude con el entorno del programador elegido. Interno: los comandos publicos
+# claude-deep, claude-sonnet y claude-orig conservan su nombre, mensaje y color.
+function Invoke-PBravoTClaude {
+    param([string]$Mensaje, [string]$Color, [object[]]$Argumentos, [switch]$Deep, [switch]$LimpiarAlSalir)
+    if ($Deep) { Set-PBravoTDeepEnv } else { Clear-PBravoTModelEnv }
+    Write-Host $Mensaje -ForegroundColor $Color
+    try { claude @Argumentos } finally { if ($LimpiarAlSalir) { Clear-PBravoTModelEnv } }
+}
+
 # Programador DeepSeek, interactivo o con argumentos (ej: claude-deep -p "...").
 # Al salir limpia las variables: la key no queda viva en esta terminal.
 function claude-deep {
-    Set-PBravoTDeepEnv
-    Write-Host '>>> pBravoT: Programador DeepSeek (deepseek-flash, effort low)' -ForegroundColor Cyan
-    try { claude @args } finally { Clear-PBravoTModelEnv }
+    Invoke-PBravoTClaude '>>> pBravoT: Programador DeepSeek (deepseek-flash, effort low)' Cyan $args -Deep -LimpiarAlSalir
 }
 
 # Programador Anthropic para horario caro de DeepSeek
 function claude-sonnet {
-    Clear-PBravoTModelEnv
-    Write-Host '>>> pBravoT: Programador Sonnet 5.5 (effort low)' -ForegroundColor Yellow
-    claude --model claude-sonnet-5-5 --effort low @args
+    Invoke-PBravoTClaude '>>> pBravoT: Programador Sonnet 5.5 (effort low)' Yellow (@('--model', 'claude-sonnet-5-5', '--effort', 'low') + $args)
 }
 
 # Claude de Anthropic sin ninguna variable de DeepSeek
 function claude-orig {
-    Clear-PBravoTModelEnv
-    Write-Host '>>> pBravoT: Anthropic' -ForegroundColor Green
-    claude @args
+    Invoke-PBravoTClaude '>>> pBravoT: Anthropic' Green $args
 }

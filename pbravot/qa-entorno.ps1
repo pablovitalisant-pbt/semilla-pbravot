@@ -30,6 +30,7 @@ param(
     [string]$DtDir = ''
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'pbravot-comun.ps1')
 $Repo = (Resolve-Path $Repo).Path
 if ($DtDir -eq '') { $DtDir = Join-Path (Split-Path $Repo -Parent) '_dt' }
 $qaDir = Join-Path $DtDir 'qa'
@@ -56,28 +57,8 @@ function Get-HostDe([string]$v) {
     return $v
 }
 
-function Read-EnvArchivos {
-    $vals = @{}
-    $archivos = @('.env.local', '.env')
-    if ($cfg.envArchivos) { $archivos = @($cfg.envArchivos) }
-    foreach ($a in $archivos) {
-        $p = Join-Path $Repo $a
-        if (-not (Test-Path $p)) { continue }
-        foreach ($l in [IO.File]::ReadAllLines($p)) {
-            $t = $l.Trim()
-            if ($t -eq '' -or $t.StartsWith('#')) { continue }
-            $i = $t.IndexOf('=')
-            if ($i -lt 1) { continue }
-            $k = $t.Substring(0, $i).Trim()
-            $v = $t.Substring($i + 1).Trim().Trim('"').Trim("'")
-            if (-not $vals.ContainsKey($k)) { $vals[$k] = $v }
-        }
-    }
-    return $vals
-}
-
 function Get-EnvPruebas {
-    $orig = Read-EnvArchivos
+    $orig = Read-PBravoTEnvArchivos -Repo $Repo -Cfg $cfg
     $final = @{}
     if ($cfg.envDesde) {
         foreach ($p in $cfg.envDesde.PSObject.Properties) {

@@ -172,13 +172,11 @@ try {
     & node $js $core $browser $perfil ($base + $Ruta) $Rol $imp $hostP $su $rd | ForEach-Object { if ($_ -like 'COOKIES_B64=*') { $b64 = $_ } else { Write-Host $_ } }
     $rc = $LASTEXITCODE
     if ($b64) {
-        . (Join-Path $PSScriptRoot 'pbravot-perfil.ps1'); Initialize-PBravoTDpapi
+        . (Join-Path $PSScriptRoot 'pbravot-perfil.ps1')
         $nombre = 'PBRAVOT_QA_SESION_' + (($hostP + '_' + $Rol) -replace '[^A-Za-z0-9]', '_').ToUpper()
         $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64.Substring(12)))
-        $enc = [Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($json), $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-        $p = Get-PBravoTSecretPath $nombre; New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null
-        [IO.File]::WriteAllText($p, [Convert]::ToBase64String($enc))
-        "sesion guardada (cifrada con DPAPI) para el humo: $p"
+        Set-PBravoTSecretText $nombre $json
+        "sesion guardada (cifrada con DPAPI) para el humo: $(Get-PBravoTSecretPath $nombre)"
     }
     if ($rc -eq 0) {
         $apps = @(); if (Test-Path $marca) { $apps = @(Get-Content $marca) }

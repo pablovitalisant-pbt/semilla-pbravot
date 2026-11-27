@@ -3,23 +3,11 @@
 # y se niega a seguir si alguna termina en el mismo host que la original. Uso (dot-source):
 #   . qa-env-prueba.ps1 ; Set-PBravoTEnvPrueba -Repo <repo>
 # Devuelve env_prueba=aplicado (VAR<-OTRA, host <host>) | env_prueba=no_configurado, sin valores.
-# ponytail: parser/orden duplicados de qa-entorno.ps1 (el primero que define la variable gana).
+# El parser/orden de los .env es Read-PBravoTEnvArchivos, en pbravot-comun.ps1 (el primero gana).
+. (Join-Path $PSScriptRoot 'pbravot-comun.ps1')
 function Get-PBravoTHostPrueba([string]$v) {
     try { $u = [Uri]$v; if ($u.Host) { return $u.Host.ToLower() } } catch { }
     return ''
-}
-function Read-PBravoTPruebaEnv([string]$Repo, $cfg) {
-    $vals = @{}
-    $archivos = @('.env.local', '.env'); if ($cfg.envArchivos) { $archivos = @($cfg.envArchivos) }
-    foreach ($a in $archivos) {
-        $p = Join-Path $Repo $a; if (-not (Test-Path $p)) { continue }
-        foreach ($l in [IO.File]::ReadAllLines($p)) {
-            $t = $l.Trim(); if ($t -eq '' -or $t.StartsWith('#')) { continue }
-            $i = $t.IndexOf('='); if ($i -lt 1) { continue }
-            $k = $t.Substring(0, $i).Trim(); if (-not $vals.ContainsKey($k)) { $vals[$k] = $t.Substring($i + 1).Trim().Trim('"').Trim("'") }
-        }
-    }
-    $vals
 }
 function Set-PBravoTEnvPrueba {
     param([Parameter(Mandatory = $true)][string]$Repo)
@@ -27,7 +15,7 @@ function Set-PBravoTEnvPrueba {
     if (-not (Test-Path $cfgPath)) { return 'env_prueba=no_configurado' }
     $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json
     if (-not $cfg.envDesde) { return 'env_prueba=no_configurado' }
-    $orig = Read-PBravoTPruebaEnv $Repo $cfg; $resumen = @()
+    $orig = Read-PBravoTEnvArchivos -Repo $Repo -Cfg $cfg; $resumen = @()
     foreach ($p in $cfg.envDesde.PSObject.Properties) {
         if (-not $orig.ContainsKey($p.Value)) { throw "env_prueba: falta la variable $($p.Value) (fuente de $($p.Name)) en los archivos .env" }
         Set-Item "Env:$($p.Name)" $orig[$p.Value]

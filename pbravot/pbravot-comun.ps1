@@ -48,3 +48,22 @@ function Start-PBravoTDetach {
     param([Parameter(Mandatory = $true)][string]$Script, [string]$Argumentos)
     Start-Process powershell.exe -ArgumentList (Get-PBravoTDetachArgs -Script $Script -Argumentos $Argumentos) -WindowStyle Hidden | Out-Null
 }
+
+# Lee y combina los .env del repo (el primero que define la variable gana).
+# Compartido por qa-env-prueba.ps1 y qa-entorno.ps1.
+function Read-PBravoTEnvArchivos {
+    param([Parameter(Mandatory = $true)][string]$Repo, $Cfg)
+    $vals = @{}
+    $archivos = @('.env.local', '.env')
+    if ($Cfg -and $Cfg.envArchivos) { $archivos = @($Cfg.envArchivos) }
+    foreach ($a in $archivos) {
+        $p = Join-Path $Repo $a; if (-not (Test-Path $p)) { continue }
+        foreach ($l in [IO.File]::ReadAllLines($p)) {
+            $t = $l.Trim(); if ($t -eq '' -or $t.StartsWith('#')) { continue }
+            $i = $t.IndexOf('='); if ($i -lt 1) { continue }
+            $k = $t.Substring(0, $i).Trim()
+            if (-not $vals.ContainsKey($k)) { $vals[$k] = $t.Substring($i + 1).Trim().Trim('"').Trim("'") }
+        }
+    }
+    $vals
+}

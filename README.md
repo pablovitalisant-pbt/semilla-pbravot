@@ -174,7 +174,7 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `PBRAVOT-PARALELO.md` | Slices en paralelo: plan de oleadas, worktrees, integración |
 | `PBRAVOT-DISENO.md` | Diseño de UI: DESIGN.md, Contrato de UI, guías de diseño, fuentes de componentes, reglas anti-slop |
 | `skills/pbravot-diseno-ui/` | Skill de Claude Code que se activa al diseñar o tocar UI |
-| `diseno/` | Guías de diseño de UI que la semilla instala a todo usuario (la primera es la principal) |
+| `diseno/` | Guías de diseño de UI que la semilla instala a todo usuario; cada una declara de qué temas es principal (`*.rol.txt`, `roles-conocidos.json`) |
 | `pbravot/diseno-preparar.ps1`, `pbravot/diseno-prompt.md` | Instala las guías de diseño en `~/.claude/diseno/` y recordatorio que se antepone a cada prompt |
 | `pbravot/paralelo.ps1` | Un worktree y una rama por slice: crear / estado / integrar / limpiar |
 | `pbravot/codex.ps1` | Alternativa opcional a `deep.ps1` con Codex como Programador |

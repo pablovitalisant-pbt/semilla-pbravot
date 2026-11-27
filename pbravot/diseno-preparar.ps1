@@ -1,10 +1,13 @@
 # diseno-preparar.ps1 - Deja las guias de diseno del usuario en ~/.claude/diseno (Metodo pBravoT, PBRAVOT-DISENO.md).
 #
 # Uso:
-#   diseno-preparar.ps1 -Guias <archivo.md>,<archivo.pdf>,<carpeta>,... [-Destino <ruta>]
+#   diseno-preparar.ps1 -Guias <archivo.md>,<archivo.pdf>,<carpeta>,<archivo::rol>,... [-Destino <ruta>] [-RolesConocidos <json>]
 #
 # - Una carpeta aporta sus .md y .pdf de primer nivel (orden alfabetico). Archivos identicos (mismo hash) se instalan una vez.
-# - La primera guia de la lista es la principal.
+# - Rol de cada guia = de que temas es la guia PRINCIPAL (la que manda si dos guias se contradicen).
+#   Se toma de: "<archivo>::<rol>" en -Guias  >  archivo hermano "<archivo>.rol.txt"  >  -RolesConocidos
+#   (json [{ "patron": "<regex sobre el nombre del archivo>", "rol": "<temas>" }]). Los temas que ninguna
+#   guia reclama los manda la primera de la lista.
 # - .md : se copia como <slug>.md y se genera <slug>.indice.md (titulos con numero de linea).
 # - .pdf: carpeta <slug>\ con el PDF original, texto.md (marcas "## Pagina N") y paginas\p-NNN.jpg
 #         (pdftotext / pdftoppm de Poppler o MiKTeX). Sin esas herramientas: solo el PDF y un aviso.
@@ -13,7 +16,8 @@
 # Salida: lineas "OK: ..." / "AVISO: ..."; exit 1 si no quedo ninguna guia.
 param(
     [Parameter(Mandatory = $true)][string[]]$Guias,
-    [string]$Destino = (Join-Path $HOME '.claude\diseno')
+    [string]$Destino = (Join-Path $HOME '.claude\diseno'),
+    [string]$RolesConocidos = ''
 )
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object Text.UTF8Encoding $false
@@ -34,12 +38,20 @@ function Get-Slug([string]$nombre) {
 
 # 1. Resolver la lista de archivos (en el orden dado)
 $archivos = @()
-foreach ($g in @($Guias | ForEach-Object { $_ -split ',' } | Where-Object { $_.Trim() })) {
+$rolDado = @{}
+# Una entrada con "::" trae su rol (que puede tener comas): no se parte por comas
+foreach ($g in @($Guias | ForEach-Object { if ($_ -match '::') { $_ } else { $_ -split ',' } } | Where-Object { $_.Trim() })) {
     $g = $g.Trim().Trim('"')
+    $rol = ''
+    $k = $g.IndexOf('::')
+    if ($k -ge 0) { $rol = $g.Substring($k + 2).Trim(); $g = $g.Substring(0, $k).Trim().Trim('"') }
     if (Test-Path $g -PathType Container) {
         $archivos += @(Get-ChildItem $g -File | Where-Object { $_.Extension -in '.md', '.pdf' } | Sort-Object Name | ForEach-Object { $_.FullName })
     } elseif (Test-Path $g -PathType Leaf) {
-        if ((Get-Item $g).Extension -in '.md', '.pdf') { $archivos += (Resolve-Path $g).Path } else { Warn "no es .md ni .pdf, se omite: $g" }
+        if ((Get-Item $g).Extension -in '.md', '.pdf') {
+            $rp = (Resolve-Path $g).Path; $archivos += $rp
+            if ($rol) { $rolDado[$rp] = $rol }
+        } else { Warn "no es .md ni .pdf, se omite: $g" }
     } else { Warn "no existe: $g" }
 }
 $archivos = @($archivos | Select-Object -Unique)
@@ -47,6 +59,18 @@ $archivos = @($archivos | Select-Object -Unique)
 $hashes = @{}
 $archivos = @($archivos | Where-Object { $h = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($_))); if ($hashes.ContainsKey($h)) { Ok "duplicada, se omite: $_"; $false } else { $hashes[$h] = $true; $true } })
 if ($archivos.Count -eq 0) { Warn 'ninguna guia de diseno valida'; exit 1 }
+
+# Roles: dado en -Guias > <archivo>.rol.txt > roles conocidos por nombre de archivo
+$conocidos = @()
+if ($RolesConocidos -and (Test-Path $RolesConocidos)) { $conocidos = @([IO.File]::ReadAllText($RolesConocidos, [Text.Encoding]::UTF8) | ConvertFrom-Json) }
+$roles = @{}
+foreach ($a in $archivos) {
+    $r = ''
+    if ($rolDado.ContainsKey($a)) { $r = $rolDado[$a] }
+    elseif (Test-Path "$a.rol.txt") { $r = ([IO.File]::ReadAllText("$a.rol.txt", [Text.Encoding]::UTF8)).Trim() }
+    else { foreach ($kc in $conocidos) { if ((Split-Path $a -Leaf) -match $kc.patron) { $r = [string]$kc.rol; break } } }
+    $roles[$a] = $r
+}
 
 # 2. Regenerar el destino (dentro de ~/.claude; se vacia solo esta carpeta)
 if (Test-Path $Destino) { Remove-Item $Destino -Recurse -Force }
@@ -62,7 +86,7 @@ foreach ($a in $archivos) {
     $base = $slug; $k = 2
     while ($usados.ContainsKey($slug)) { $slug = "$base-$k"; $k++ }
     $usados[$slug] = $true
-    $e = [ordered]@{ origen = $item.FullName; slug = $slug; tipo = $item.Extension.TrimStart('.') }
+    $e = [ordered]@{ origen = $item.FullName; slug = $slug; tipo = $item.Extension.TrimStart('.'); rol = $roles[$a] }
 
     if ($item.Extension -eq '.md') {
         $dst = Join-Path $Destino "$slug.md"
@@ -123,15 +147,21 @@ $sb = New-Object Text.StringBuilder
 [void]$sb.Append("> Generado por diseno-preparar.ps1 el $(Get-Date -Format 'yyyy-MM-dd HH:mm'). No editar: se regenera en cada instalacion de la semilla.`n")
 [void]$sb.Append("> Protocolo: ~/.claude/PBRAVOT-DISENO.md. Leer SIEMPRE antes de disenar o tocar una UI o una parte de ella.`n`n")
 [void]$sb.Append("## Como usarlas`n`n")
-[void]$sb.Append("1. La guia principal es la primera de la lista. Si trae su propia seccion de uso (ej. 'Como usar este documento'), seguirla.`n")
+[void]$sb.Append("1. Ver abajo 'Que guia manda en cada tema': para cada tema se lee PRIMERO la guia principal de ese tema; las demas complementan. Si dos guias se contradicen, manda la principal del tema y se anota la contradiccion en el contrato. Si una guia trae su propia seccion de uso (ej. 'Como usar este documento'), seguirla.`n")
 [void]$sb.Append("2. Guias .md: abrir su indice (<slug>.indice.md) y leer con Read solo las secciones que aplican (offset = linea del titulo).`n")
 [void]$sb.Append("3. Guias .pdf: buscar el tema con Grep en <slug>/texto.md (marcas '## Pagina N') y mirar con Read las imagenes <slug>/paginas/p-NNN.jpg de esas paginas: los ejemplos bien/mal son visuales. La numeracion impresa del libro puede diferir de N.`n")
 [void]$sb.Append("4. Citar en la entrega las reglas aplicadas: [Guia 2.3 Espaciado], [<slug> p.N].`n`n")
+[void]$sb.Append("## Que guia manda en cada tema`n`n")
+foreach ($e in $entradas) {
+    $nom = if ($e.tipo -eq 'md') { "$($e.slug).md" } else { "$($e.slug)/" }
+    if ($e.rol) { [void]$sb.Append("- **$nom** es PRINCIPAL para: $($e.rol)`n") }
+}
+[void]$sb.Append("- Temas que ninguna guia reclama: manda **$(if ($entradas[0].tipo -eq 'md') { "$($entradas[0].slug).md" } else { "$($entradas[0].slug)/" })** (la primera de la lista).`n`n")
 [void]$sb.Append("## Guias instaladas`n`n")
 $i = 0
 foreach ($e in $entradas) {
     $i++
-    $rol = if ($i -eq 1) { ' (PRINCIPAL)' } else { '' }
+    $rol = ''
     if ($e.tipo -eq 'md') {
         [void]$sb.Append("$i. **$($e.slug).md**$rol - $($e.lineas) lineas. Indice: $($e.slug).indice.md. Origen: $($e.origen)`n")
     } else {

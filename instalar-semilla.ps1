@@ -9,7 +9,8 @@
 #     los protocolos con ese nombre ({{USUARIO}}) y la ruta de este repo ({{SEMILLA}})
 #  2. Copia los protocolos .md a ~/.claude, los scripts del Modo PowerShell a ~/.claude/pbravot y los skills a ~/.claude/skills
 #  2b. Guias de diseno de UI -> ~/.claude/diseno: las de la semilla (carpeta diseno\, siempre) + las propias del usuario
-#      (-GuiasDiseno <archivos .md/.pdf o carpeta>, opcional; se recuerda en usuario.json)
+#      (-GuiasDiseno <archivos .md/.pdf o carpeta; '<archivo>::<temas>' fija de que temas es principal>, opcional;
+#      se recuerda en usuario.json). Roles: diseno\*.rol.txt y diseno\roles-conocidos.json (PBRAVOT-DISENO.md seccion 8)
 #  3. Retira archivos de versiones anteriores (PBT-IA) a ~/.claude/backups
 #  4. API key de DeepSeek cifrada con DPAPI (nunca en texto plano ni en el entorno)
 #  5. Engancha pbravot-perfil.ps1 en los perfiles de PowerShell 5.1 y 7 (claude-deep, claude-sonnet, claude-orig)
@@ -87,7 +88,7 @@ if (-not $NoInteractivo) {
 }
 if (-not $Nombre) { $Nombre = $env:USERNAME; Pend "no se pudo saber tu nombre: se usa '$Nombre'. Para cambiarlo: instalar-semilla.ps1 -Force -Nombre <tu nombre>" }
 if ($GuiasDiseno.Count -eq 0) { $GuiasDiseno = $guiasGuardadas }
-$GuiasDiseno = @($GuiasDiseno | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().Trim('"') } | Where-Object { $_ })
+$GuiasDiseno = @($GuiasDiseno | ForEach-Object { if ($_ -match '::') { $_ } else { $_ -split ',' } } | ForEach-Object { $_.Trim().Trim('"') } | Where-Object { $_ })
 [IO.File]::WriteAllText($usuarioJson, (@{ nombre = $Nombre; semilla = $repo; guiasDiseno = @($GuiasDiseno) } | ConvertTo-Json), $utf8)
 Ok "te llamaremos: $Nombre"
 
@@ -109,13 +110,13 @@ foreach ($sk in Get-ChildItem (Join-Path $repo 'skills') -Directory -ErrorAction
     Ok "skill $skDest"
 }
 
-# --- 2b. Guias de diseno de UI (PBRAVOT-DISENO.md): las de la semilla siempre (la primera es la principal)
+# --- 2b. Guias de diseno de UI (PBRAVOT-DISENO.md): las de la semilla siempre (cada una con su rol: de que temas es principal)
 #      + las propias del usuario (-GuiasDiseno). Material de terceros con derechos (libros) no va en el repo.
 $guiasSemilla = @(Get-ChildItem (Join-Path $repo 'diseno') -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.md', '.pdf' } | Sort-Object Name | ForEach-Object { $_.FullName })
 $todasGuias = @($guiasSemilla + $GuiasDiseno)
 if ($todasGuias.Count -gt 0) {
     try {
-        & (Join-Path $destP 'diseno-preparar.ps1') -Guias $todasGuias -Destino (Join-Path $dest 'diseno')
+        & (Join-Path $destP 'diseno-preparar.ps1') -Guias $todasGuias -Destino (Join-Path $dest 'diseno') -RolesConocidos (Join-Path $repo 'diseno\roles-conocidos.json')
         if ($LASTEXITCODE -eq 1) { Pend 'no se pudo instalar ninguna guia de diseno: revisa las rutas en -GuiasDiseno' } else { Ok "guias de diseno en $dest\diseno (INDICE.md)" }
     } catch { Pend "guias de diseno: $($_.Exception.Message)" }
 } else { Pend 'falta la carpeta diseno\ de la semilla: vuelve a clonar el repo' }

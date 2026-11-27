@@ -17,14 +17,18 @@ construya o corrija una UI o una parte de una UI —pantalla, sección, componen
 vacío, texto de interfaz, colores, tipografía, espaciado, animación—, primero lee las guías:
 
 1. `~/.claude/diseno/INDICE.md` (qué guías hay y dónde está cada tema, con números de línea y página).
-2. De la guía principal (la marcada PRINCIPAL en `INDICE.md`): la Parte 1 (proceso) y la Parte 2 (fundamentos visuales)
-   la primera vez en la sesión; después, el patrón de pantalla (Parte 4) y los componentes (Parte 3)
-   que el trabajo toca; la Parte 5 (psicología) para textos, orden y énfasis.
-3. Del Playbook (cada PDF tiene su carpeta `<slug>/`): el capítulo del tema (jerarquía, proximidad, alineación,
-   contraste, espacio en blanco, layout, color, tipografía, costo de interacción...). Buscar en
-   `texto.md` (marcas `## Pagina N`) y mirar las imágenes `paginas/p-NNN.jpg` de esas páginas:
-   los ejemplos "bien / mal" son visuales.
-4. Antes de entregar: pasar el **checklist del Anexo B** de la guía principal y pegar el resultado.
+2. La sección **"Que guia manda en cada tema"** de `INDICE.md`: cada guía es PRINCIPAL para ciertos
+   temas, elegidos por lo que cada una cubre mejor (no por orden ni por origen). Para cada tema del
+   trabajo se lee PRIMERO su guía principal y después las demás como complemento. Si dos guías se
+   contradicen, manda la principal del tema y la contradicción se anota en el contrato.
+   Con las guías actuales: la guía UXPeak (`.md`) manda en proceso, componentes con medidas, patrones
+   de pantalla, psicología/textos, movimiento, recetas y el checklist final; *The UI/UX Playbook*
+   (si el usuario lo instaló) manda en fundamentos visuales (jerarquía, proximidad, alineación,
+   contraste, espacio en blanco, layout, balance, color, tipografía, costo de interacción).
+3. Guías `.md`: leer con su índice (`<slug>.indice.md`) solo las secciones que aplican. Guías en PDF
+   (carpeta `<slug>/`): buscar el tema en `texto.md` (marcas `## Pagina N`) y mirar las imágenes
+   `paginas/p-NNN.jpg` de esas páginas: los ejemplos "bien / mal" son visuales.
+4. Antes de entregar: pasar el **checklist del Anexo B** de la guía UXPeak y pegar el resultado.
 
 **Evidencia:** todo Contrato de UI y todo cierre de un slice con UI cita las reglas aplicadas
 (ej. `[Guía 2.3 Espaciado]`, `[Guía 4.3 Ficha de producto]`, `[Playbook p.24 Whitespace]`).
@@ -166,10 +170,18 @@ usuario ve), y el Programador mueve los colores en duro a tokens. Desde ahí rig
 Cada instalación regenera `~/.claude/diseno/` con:
 
 1. **Las guías de la semilla** (carpeta `diseno/` del repo), siempre y para todo usuario: no hay que
-   hacer nada. La primera es la principal.
+   hacer nada. Su rol viene en `<archivo>.rol.txt`.
 2. **Las guías propias del usuario**, opcionales: `instalar-semilla.ps1 -GuiasDiseno <archivo.md>,<archivo.pdf>,...`
    (o una carpeta: toma sus `.md` y `.pdf` de primer nivel). Quedan en `~/.claude/pbravot/usuario.json`
    y se reinstalan solas. Un archivo idéntico a uno ya incluido se instala una sola vez.
+
+**Rol de cada guía** (de qué temas es PRINCIPAL), por criterio técnico: qué cubre en profundidad y
+con qué evidencia (capítulos dedicados, ejemplos visuales, medidas, checklist). Se declara, en este
+orden de precedencia: `-GuiasDiseno "<archivo>::<temas>"` > archivo hermano `<archivo>.rol.txt`
+(así lo trae la guía de la semilla) > `diseno/roles-conocidos.json` (reconoce por nombre libros
+conocidos, ej. *The UI/UX Playbook*). Los temas que ninguna guía reclama los manda la primera de la
+lista (la de la semilla). Al agregar una guía nueva, el Director evalúa qué cubre mejor que las
+existentes y declara su rol; nunca la deja "principal" por defecto sin evaluarla.
 
 Procesamiento:
 

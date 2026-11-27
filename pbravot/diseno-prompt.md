@@ -6,9 +6,9 @@ componente, formulario, estado vacío/cargando/error, textos de interfaz, colore
 espaciado o animación), ANTES de proponer o escribir nada:
 
 1. Lee `~/.claude/PBRAVOT-DISENO.md` y `DESIGN.md` del repo (si existe).
-2. Lee `~/.claude/diseno/INDICE.md` y, siguiendo sus índices, las secciones de las guías de diseño
-   que aplican (guía principal: Parte 1 y 2 + el patrón de pantalla y los componentes que tocas;
-   guías en PDF: texto e imágenes de las páginas del tema).
+2. Lee `~/.claude/diseno/INDICE.md`: en "Que guia manda en cada tema" está qué guía es la principal de
+   cada tema. Para cada tema que tocas, lee primero su guía principal (con los índices: línea en las
+   `.md`, página e imagen en los PDF) y después las demás; si se contradicen, manda la principal.
 3. Cita en tu entrega las reglas aplicadas (ej. `[Guía 2.3 Espaciado]`, `[Playbook p.24]`).
 4. En Fase D pega el checklist del Anexo B de la guía, punto por punto.
 

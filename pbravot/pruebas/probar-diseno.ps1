@@ -18,7 +18,7 @@ Assert ($idx -match '\s5\s+## Parte 1') 'a) indice: Parte 1 en la linea 5'
 Assert ($idx -match '\s9\s+### 1.1 Espaciado') 'a) indice: 1.1 en la linea 9'
 Assert ($idx -notmatch 'no es titulo') 'a) indice: ignora lineas dentro de bloques de codigo'
 $ind = [IO.File]::ReadAllText((Join-Path $dest 'INDICE.md'))
-Assert ($ind -match 'mi-guia-de-diseno\.md\*\* \(PRINCIPAL\)') 'a) INDICE.md marca la primera como PRINCIPAL'
+Assert ($ind -match 'ninguna guia reclama: manda \*\*mi-guia-de-diseno\.md\*\*') 'a) temas sin rol: manda la primera'
 Assert ($ind -match 'no existe') 'a) INDICE.md registra el aviso de la guia que falta'
 
 # (a2) la misma guia en dos rutas: se instala una sola vez
@@ -26,6 +26,17 @@ $g2 = Join-Path $root 'copia-identica.md'; Copy-Item $g $g2
 & $prep -Guias $g, $g2 -Destino (Join-Path $root 'd3') *>&1 | Out-Null
 Assert (-not (Test-Path (Join-Path $root 'd3\copia-identica.md'))) 'a2) duplicada por contenido: se omite'
 Assert (([IO.File]::ReadAllText((Join-Path $root 'd3\INDICE.md'))) -match '\(1 guias\)|1\. \*\*mi-guia' ) 'a2) INDICE con una sola guia'
+# (a3) roles: "::" en -Guias > <archivo>.rol.txt > roles conocidos por nombre
+$gA = Join-Path $root 'Guia A.md'; [IO.File]::WriteAllText($gA, "# A`n", $utf8); [IO.File]::WriteAllText("$gA.rol.txt", "procesos y checklist", $utf8)
+$gB = Join-Path $root 'The UI-UX Playbook copia.md'; [IO.File]::WriteAllText($gB, "# B`n", $utf8)
+$gC = Join-Path $root 'Guia C.md'; [IO.File]::WriteAllText($gC, "# C`n", $utf8)
+$rc = Join-Path $root 'roles.json'; [IO.File]::WriteAllText($rc, '[{"patron":"ui.?ux.?playbook","rol":"fundamentos visuales"}]', $utf8)
+& $prep -Guias $gA, $gB, "$($gC)::color, tipografia y contraste" -Destino (Join-Path $root 'd4') -RolesConocidos $rc *>&1 | Out-Null
+$i4 = [IO.File]::ReadAllText((Join-Path $root 'd4\INDICE.md'))
+Assert ($i4 -match '\*\*guia-a\.md\*\* es PRINCIPAL para: procesos y checklist') 'a3) rol desde <archivo>.rol.txt'
+Assert ($i4 -match '\*\*the-ui-ux-playbook-copia\.md\*\* es PRINCIPAL para: fundamentos visuales') 'a3) rol desde roles conocidos'
+Assert ($i4 -match '\*\*guia-c\.md\*\* es PRINCIPAL para: color, tipografia y contraste') 'a3) rol con comas desde "::" (no se parte)'
+Assert (-not (Test-Path (Join-Path $root 'd4\guia-c-color.md'))) 'a3) "::" no se toma como parte del nombre'
 # (b) sin ninguna guia valida: exit 1
 & $prep -Guias (Join-Path $root 'nada.md') -Destino (Join-Path $root 'd2') *>&1 | Out-Null
 Assert ($LASTEXITCODE -eq 1) 'b) sin guias validas: exit 1'

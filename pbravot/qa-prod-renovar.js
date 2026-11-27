@@ -7,6 +7,7 @@
 // Salida: una linea JSON { ok, motivo, rol, expira }
 const { chromium } = require(process.argv[2]);
 const fs = require('fs');
+const VENCE_SESION_S = 30 * 24 * 3600;
 (async () => {
   const [, , , channel, perfil, url, campo, rol, cookiesFile, appUrl, rolDesdeJson] = process.argv;
   const ctx = await chromium.launchPersistentContext(perfil, { channel, headless: true });
@@ -14,7 +15,7 @@ const fs = require('fs');
   if (cookiesFile && cookiesFile !== '-' && fs.existsSync(cookiesFile)) { try { await ctx.addCookies(JSON.parse(fs.readFileSync(cookiesFile, 'utf8'))); } catch (e) { } }
   let rd = null; try { if (rolDesdeJson && rolDesdeJson !== '-') rd = JSON.parse(rolDesdeJson); } catch (e) { }
   const fijarVencimiento = async (host) => {
-    const e = Math.floor(Date.now() / 1000) + 30 * 24 * 3600;
+    const e = Math.floor(Date.now() / 1000) + VENCE_SESION_S;
     const s = (await ctx.cookies()).filter(c => host.endsWith((c.domain || '').replace(/^\./, '')) && !(c.expires > 0)).map(c => ({ ...c, expires: e }));
     if (s.length) await ctx.addCookies(s);
   };
@@ -66,7 +67,7 @@ const fs = require('fs');
       }
     }
   } catch (e) { out = { ok: false, motivo: 'no se pudo consultar la sesion: ' + e.message }; }
-  if (out && out.ok && cookiesFile && cookiesFile !== '-') { try { const host = new URL(appUrl || url).host; const e = Math.floor(Date.now() / 1000) + 30 * 24 * 3600; const cs = (await ctx.cookies()).filter(c => host.endsWith((c.domain || '').replace(/^\./, ''))).map(c => (c.expires > 0 ? c : { ...c, expires: e })); fs.writeFileSync(cookiesFile, JSON.stringify(cs)); } catch (e) { } }
+  if (out && out.ok && cookiesFile && cookiesFile !== '-') { try { const host = new URL(appUrl || url).host; const e = Math.floor(Date.now() / 1000) + VENCE_SESION_S; const cs = (await ctx.cookies()).filter(c => host.endsWith((c.domain || '').replace(/^\./, ''))).map(c => (c.expires > 0 ? c : { ...c, expires: e })); fs.writeFileSync(cookiesFile, JSON.stringify(cs)); } catch (e) { } }
   await ctx.close();
   console.log(JSON.stringify(out));
 })();

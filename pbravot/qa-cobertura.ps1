@@ -48,7 +48,6 @@ $menu = New-Object System.Collections.Generic.HashSet[string]
 foreach ($f in ($Evidencia | ForEach-Object { Get-ChildItem $_ -Filter 'page-*.yml' -ErrorAction SilentlyContinue })) {
     $ruta = $mapa[$f.Name]
     if (-not $ruta) { continue }
-    if ($ruta -eq '/login') { $ruta = '/login' }
     $lineas = [IO.File]::ReadAllLines($f.FullName)
     $pila = @()   # (indent, rol)
     $ultimoLink = $null
@@ -79,7 +78,6 @@ foreach ($f in ($Evidencia | ForEach-Object { Get-ChildItem $_ -Filter 'page-*.y
     }
     foreach ($it in $items) {
         if ($it.menu) { [void]$menu.Add("$($it.rol) `"$($it.nombre)`""); continue }
-        if ($it.rol -eq 'option') { continue }
         if ($it.rol -eq 'radio') { $inv["$ruta | radio (grupo de opciones)"] = 'radio (grupo de opciones)'; continue }
         if ($it.fila) {
             $k = "$($it.rol)|$($it.nombre)"

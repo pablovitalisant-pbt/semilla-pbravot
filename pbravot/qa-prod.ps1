@@ -143,6 +143,7 @@ $canal = 'msedge'
 foreach ($b in "$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") { if (Test-Path $b) { $canal = 'chrome'; break } }
 
 function Ver($r) { $v = @($r.debeVerse | Where-Object { $_ }); if ($v.Count) { ' y se ve: ' + (($v | ForEach-Object { '"' + $_ + '"' }) -join ', ') } else { '' } }
+function IdCaso([string]$tag, [int]$i) { 'QA-{0}{1:D2}' -f ($tag.Substring(0, [Math]::Min(3, $tag.Length)).ToUpper()), $i }
 
 # --- Una pasada = un encargo + una corrida del agente + auditoria + registro
 function Invoke-Pasada([string]$tag, [string]$perfilDir, [string]$titulo, $casos, [string]$modo = 'ia') {
@@ -164,7 +165,7 @@ function Invoke-Pasada([string]$tag, [string]$perfilDir, [string]$titulo, $casos
         $i = 0; $lista = @()
         foreach ($c in $casos) {
             $i++
-            $lista += [pscustomobject]@{ id = ('QA-{0}{1:D2}' -f ($tag.Substring(0, [Math]::Min(3, $tag.Length)).ToUpper()), $i); ruta = $c.ruta; tipo = $c.tipo; textos = @($c.textos | Where-Object { $_ }); esperado = $c.entonces }
+            $lista += [pscustomobject]@{ id = (IdCaso $tag $i); ruta = $c.ruta; tipo = $c.tipo; textos = @($c.textos | Where-Object { $_ }); esperado = $c.entonces }
         }
         $enc = [pscustomobject]@{ canal = $canal; perfil = $perfilDir; base = $prodUrl; login = $login; permitirPost = $permitirPost; initScript = $initJs; evidencia = $evid; informe = $md; casos = $lista }
         $encJson = Join-Path $runDir 'encargo.json'
@@ -194,7 +195,7 @@ function Invoke-Pasada([string]$tag, [string]$perfilDir, [string]$titulo, $casos
     $L.Add('## Casos'); $L.Add('')
     $i = 0
     foreach ($c in $casos) {
-        $i++; $id = 'QA-{0}{1:D2}' -f ($tag.Substring(0, [Math]::Min(3, $tag.Length)).ToUpper()), $i
+        $i++; $id = IdCaso $tag $i
         $L.Add("### $id (obligatorio) $($c.ruta)"); $L.Add("- Dado: $($c.dado)")
         $L.Add("- Cuando: navego a $prodUrl$($c.ruta)"); $L.Add("- Entonces: $($c.entonces)"); $L.Add('')
     }
@@ -325,9 +326,8 @@ foreach ($rol in $roles) {
         $prevE = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
         # Sesion guardada por qa-prod-sesion.ps1 (DPAPI): se inyecta y se guarda renovada. Asi no depende de que este
         # proceso pueda descifrar las cookies que Chrome guardo en el proceso del usuario.
-        $secNombre = 'PBRAVOT_QA_SESION_' + (($prodHost + '_' + $rol) -replace '[^A-Za-z0-9]', '_').ToUpper()
         $ckTmp = '-'
-        $secJson = Get-PBravoTSecret $secNombre
+        $secJson = Get-PBravoTSecret $secRol
         if ($secJson) { $ckTmp = Join-Path $env:TEMP ("pbravot-ck-" + [guid]::NewGuid().ToString('N') + '.json'); [IO.File]::WriteAllText($ckTmp, $secJson, $utf8) }
         try {
             $sj = (& node (Join-Path $PSScriptRoot 'qa-prod-renovar.js') $pwCore $canal $perfil $su $campo $rol $ckTmp $prodUrl $rolDesdeJson 2>$null | Select-Object -Last 1)
@@ -336,7 +336,7 @@ foreach ($rol in $roles) {
                 if ($nuevo -and $nuevo -ne $secJson) {
                     Initialize-PBravoTDpapi
                     $enc = [Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($nuevo), $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-                    [IO.File]::WriteAllText((Get-PBravoTSecretPath $secNombre), [Convert]::ToBase64String($enc))
+                    [IO.File]::WriteAllText((Get-PBravoTSecretPath $secRol), [Convert]::ToBase64String($enc))
                 }
             }
         } finally { if ($ckTmp -ne '-') { Remove-Item $ckTmp -Force -ErrorAction SilentlyContinue } }

@@ -342,17 +342,20 @@ function Ejecutar([string]$n, [string]$modo) {
     [IO.File]::WriteAllText($enc, (Cabecera) + (Cuerpo $modo), $utf8)
     $kv = Correr $n; $script:corridas += $n
     $mdN = Join-Path $logDir "qa-$n.md"
+    $accion = Get-AccionCorrida $kv $n
+    $caido = $null
     if ($kv['causa'] -eq 'autenticacion') { Log 'agente sin sesion de Claude Code: claude /login (no se reintenta)' | Out-Null; $script:parar = $true }
-    elseif ((Get-AccionCorrida $kv $n) -eq 'bloqueo_login') {
+    elseif ($accion -eq 'bloqueo_login') {
         $script:bloqueoLogin = $true
         Log 'login de cuentas sinteticas fallo: no se reintenta (revisar preparar)' | Out-Null
     }
-    elseif ((Get-AccionCorrida $kv $n) -eq 'barrido_parcial' -and -not (ServidorCaido $mdN)) {
+    elseif ($accion -eq 'barrido_parcial' -and -not ($caido = ServidorCaido $mdN)) {
         Log 'barrido parcial tratado como INCOMPLETO' | Out-Null
         $kv['veredicto_final'] = 'INCOMPLETO'
     }
-    elseif ($kv['veredicto_final'] -in 'BLOQUEADO', 'INVALIDO' -or (ServidorCaido $mdN)) {
-        if (ServidorCaido $mdN) { Log 'servidor de pruebas caido: se levanta de nuevo' | Out-Null; [void](Levantar); [IO.File]::WriteAllText($enc, (Cabecera) + (Cuerpo $modo), $utf8) }
+    elseif ($kv['veredicto_final'] -in 'BLOQUEADO', 'INVALIDO' -or ($caido = ServidorCaido $mdN)) {
+        if ($null -eq $caido) { $caido = ServidorCaido $mdN }
+        if ($caido) { Log 'servidor de pruebas caido: se levanta de nuevo' | Out-Null; [void](Levantar); [IO.File]::WriteAllText($enc, (Cabecera) + (Cuerpo $modo), $utf8) }
         $int = Save-Intento $n
         Log "corrida previa conservada como intento$int; repitiendo una vez por $($kv['veredicto_final'])" | Out-Null
         $kv = Correr $n

@@ -26,7 +26,7 @@ Antes de responder sobre un proyecto, lee sus archivos reales en mi PC (CONTEXT-
 
 ## 2.2 Director Técnico (Claude — este chat)
 - Diseña arquitectura y toma las decisiones técnicas él mismo
-- Conduce la Sesión 0 generando PRD.md, CLAUDE.md, CONTEXT-CLAUDE-CHAT.md y script PowerShell
+- Conduce la Sesión 0 generando PRD.md, CLAUDE.md, CONTEXT-CLAUDE-CHAT.md, DESIGN.md y script PowerShell
 - Opera al Programador en Modo PowerShell: redacta los prompts, lanza cada fase, aprueba contratos
 - Verifica SIEMPRE por su cuenta lo que informa el Programador (diff, tests, tsc, build). Nunca confía a ciegas en sus informes
 - Hace commit, push y deploy cuando la verificación propia está verde
@@ -75,6 +75,7 @@ Protocolo completo: ~/.claude/PBRAVOT-MODO-POWERSHELL.md
 - Slices en paralelo por defecto: el Director arma un plan de oleadas y corre en paralelo (un worktree por slice, `paralelo.ps1`) todo lo que no depende entre sí ni toca los mismos archivos. Protocolo en ~/.claude/PBRAVOT-PARALELO.md.
 - QA de código SIEMPRE (Fase B, Fase D, verificar.ps1, revisión propia del diff). QA de UI (Fase E, barrido, humo en producción) OPCIONAL por proyecto: se pregunta UNA vez en la Sesión 0, queda en `.pbravot/pbravot.json` ("qaUI") y en CONTEXT-CLAUDE-CHAT.md, y no se vuelve a preguntar. {{USUARIO}} lo cambia cuando quiera ("activa/desactiva QA de UI"; "haz QA de UI de este slice" = una corrida puntual con -ConQAUI).
 - Registro de cada slice en AUTO-LOG.md del proyecto.
+- Diseño de UI desde el día 1 (protocolo ~/.claude/PBRAVOT-DISENO.md): SIEMPRE que yo, el Programador o un agente diseñemos o toquemos una UI o una parte de ella, primero se leen en el PC de {{USUARIO}} `~/.claude/diseno/INDICE.md` y las secciones de las guías de diseño que aplican, y se citan las reglas aplicadas. DESIGN.md (tokens, mapa de pantallas) manda; componentes del registry (shadcn/ui → ReUI, Origin UI, Kibo UI → Magic UI solo marketing; 21st.dev como inspiración) instalados con la CLI de shadcn; cero colores en duro (`verificar.ps1` da `diseno=OK|FALLA`).
 - Modo manual ({{USUARIO}} aprueba cada fase): solo si {{USUARIO}} dice "modo manual".
 
 ---
@@ -83,8 +84,8 @@ Protocolo completo: ~/.claude/PBRAVOT-MODO-POWERSHELL.md
 
 ## Sesión 0 (este chat)
 1. {{USUARIO}} describe el proyecto usando el template (sección 12)
-2. El Director propone stack, pregunta UNA vez si quiere QA de UI y espera confirmación
-3. El Director genera exactamente 4 artefactos: PRD.md, CLAUDE.md del proyecto, CONTEXT-CLAUDE-CHAT.md, crear-proyecto-[nombre].ps1
+2. El Director propone stack, pregunta UNA vez si quiere QA de UI, presenta 2–3 direcciones visuales (basadas en las guías de diseño) y espera confirmación
+3. El Director genera exactamente 5 artefactos: PRD.md, CLAUDE.md del proyecto, CONTEXT-CLAUDE-CHAT.md, DESIGN.md (solo se omite si no hay UI), crear-proyecto-[nombre].ps1
 4. El Director los escribe en Documents\[nombre]\ y ejecuta el script (crea carpeta, estructura, git init)
 5. El Director lanza el primer slice en Modo PowerShell
 
@@ -115,6 +116,9 @@ Detalle: ~/.claude/PBRAVOT-SESION-0.md
 ## PRD.md debe incluir la sección "Flujos críticos y criterios de aceptación"
 Por cada ítem del MVP, ejemplos con ID estable (R1, R2...): Rol, Dado, Cuando, Entonces (lo que el usuario VE) y riesgo (alto/medio/bajo). Son la base de QA.
 
+## DESIGN.md (si el proyecto tiene UI)
+Dirección visual aprobada, tokens (única fuente de color, tipografía, espaciado, radio), mapa de pantallas ligado a los R<n> del PRD, fuentes de componentes y reglas anti-slop. Detalle: ~/.claude/PBRAVOT-DISENO.md sección 2.
+
 ## PRD.md debe incluir al final
 | Archivo / módulo | Riesgo | Qué no tocar sin revisar |
 |-----------------|--------|--------------------------|
@@ -139,6 +143,7 @@ Todo lo demás (contratos, commits, push, deploy con Señal 3 verde) lo decide e
 - El Programador propone un contrato ejecutable según el stack del proyecto
 - Lista endpoints/funciones/eventos cubiertos, con ejemplos de inputs/outputs
 - El Director redacta el plan QA del slice desde el PRD (casos Dado/Cuando/Entonces, regresión de flujos tocados, flag apagado, exploración acotada) y lo aprueba junto con el contrato
+- Si el slice toca UI: Contrato de UI (pantallas, patrón y reglas citadas de las guías, componentes @registry verificados por el Director, estados vacío/cargando/error/éxito/sin permiso, responsive, textos reales). Sin citas a las guías se rechaza
 - No se avanza a Fase B sin aprobación del Director
 
 ## Revisión de impacto lateral (OBLIGATORIO antes de cerrar Fase A)
@@ -160,6 +165,7 @@ Detalle: ~/.claude/PBRAVOT-FASE-B.md
 ## Fase D — Verificación + Feature Flag
 - lint, typecheck, tests y build con evidencia real
 - Entry en config/feature-flags.json con flag en false
+- Si hay UI: checklist de la guía de diseño punto por punto, `diseno=OK` en verificar.ps1 y revisión visual propia del Director (móvil y escritorio)
 
 ## Fase E — QA desde afuera (solo con QA de UI activado; con "qaUI": false qa-ciclo.ps1 responde OMITIDO)
 Detalle: ~/.claude/PBRAVOT-QA.md
@@ -220,18 +226,20 @@ Sesión 0 — Nuevo Proyecto pBravoT
 
 INSTRUCCIÓN PARA CLAUDE — LEER COMPLETO ANTES DE GENERAR CUALQUIER COSA:
 
-Debes generar exactamente 4 artefactos en este orden:
+Debes generar exactamente 5 artefactos en este orden:
 1. PRD.md
 2. CLAUDE.md del proyecto
 3. CONTEXT-CLAUDE-CHAT.md
-4. Script PowerShell crear-proyecto-[nombre].ps1
+4. DESIGN.md (solo se omite si el proyecto no tiene UI)
+5. Script PowerShell crear-proyecto-[nombre].ps1
 
 REGLAS OBLIGATORIAS:
-- Primero propón el stack, pregúntame UNA vez si quiero QA de UI (respondo en la sección 9) y espera confirmación. Luego genera los 4 artefactos.
-- No omitas ninguno. Los 4 son obligatorios.
+- Primero propón el stack, pregúntame UNA vez si quiero QA de UI (respondo en la sección 9), muéstrame 2–3 direcciones visuales basadas en las guías de ~/.claude/diseno/ (uso mi sección 10) y espera confirmación. Luego genera los artefactos.
+- No omitas ninguno. Todos son obligatorios.
 - El flujo es: Sesión 0 → Modo PowerShell (el Director opera al Programador en ciclos pBravoT).
 - Sigue las reglas de ~/.claude/PBRAVOT-SESION-0.md.
-- Escribe los 4 archivos en Documents\[nombre]\ y ejecuta tú el script.
+- Lee ~/.claude/PBRAVOT-DISENO.md y las guías de ~/.claude/diseno/ antes de proponer la dirección visual y DESIGN.md.
+- Escribe los archivos en Documents\[nombre]\ y ejecuta tú el script.
 
 ### 1. Qué es el proyecto
 [Describe en 2-3 oraciones qué hace el software. Sin tecnicismos aún.]
@@ -259,3 +267,6 @@ REGLAS OBLIGATORIAS:
 
 ### 9. QA de UI
 [sí / no. Sí = un agente prueba la app en un navegador como un usuario: encuentra más problemas visibles, pero el desarrollo es más lento y más caro. El QA de código se hace siempre. Puedes cambiarlo cuando quieras.]
+
+### 10. Dirección visual
+[2-3 apps o sitios reales cuyo aspecto te guste y qué te gusta de cada uno; tono (sobrio, cálido, técnico, juvenil...); colores o tipografía de marca si ya existen; móvil, escritorio o ambos. Si no sabes: "elige tú".]

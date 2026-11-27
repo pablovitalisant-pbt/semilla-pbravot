@@ -1,0 +1,17 @@
+<!-- Antepuesto por deep.ps1 / codex.ps1 a cada prompt del Programador (Metodo pBravoT, PBRAVOT-DISENO.md). -->
+## Diseño de UI (obligatorio si esta tarea toca la UI)
+
+Si esta tarea diseña, construye o corrige una UI o cualquier parte de ella (pantalla, sección,
+componente, formulario, estado vacío/cargando/error, textos de interfaz, colores, tipografía,
+espaciado o animación), ANTES de proponer o escribir nada:
+
+1. Lee `~/.claude/PBRAVOT-DISENO.md` y `DESIGN.md` del repo (si existe).
+2. Lee `~/.claude/diseno/INDICE.md` y, siguiendo sus índices, las secciones de las guías de diseño
+   que aplican (guía principal: Parte 1 y 2 + el patrón de pantalla y los componentes que tocas;
+   guías en PDF: texto e imágenes de las páginas del tema).
+3. Cita en tu entrega las reglas aplicadas (ej. `[Guía 2.3 Espaciado]`, `[Playbook p.24]`).
+4. En Fase D pega el checklist del Anexo B de la guía, punto por punto.
+
+Nada de colores en duro fuera del archivo de tokens. Componentes del registry antes que a mano.
+Si `~/.claude/diseno/INDICE.md` no existe, dilo explícitamente ("guías de diseño no instaladas") y
+sigue solo con DESIGN.md y PBRAVOT-DISENO.md. Si la tarea no toca la UI, ignora esta sección.

@@ -171,6 +171,10 @@ El Director aprueba el contrato junto con su **plan QA**, que redacta él desde 
 - **Regresión:** flujos críticos existentes que el slice toca (revisión de impacto lateral).
   Siempre incluye el comportamiento con el feature flag **apagado**.
 - **Exploración:** área de riesgo y máximo de acciones (típico: 15-20).
+- **Casos visuales (slices con UI):** el Director traduce el Contrato de UI y las reglas citadas de
+  las guías de diseño (PBRAVOT-DISENO.md) a casos observables: estado vacío y de error visibles y
+  con salida, acción principal visible sin scroll en móvil, nada se corta ni se superpone en ~390 px
+  y en escritorio. El Agente de QA no lee las guías: solo ve los casos.
 - **Slice sin efecto visible:** el contrato declara qué verificación técnica lo cubre. Igual se
   corre la regresión de los flujos que dependen de él.
 

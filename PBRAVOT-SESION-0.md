@@ -11,9 +11,13 @@
    problemas visibles pero hace el desarrollo más lento y más caro. El QA de código se hace siempre.)"
    Espera la confirmación de {{USUARIO}}. La respuesta queda en `.pbravot/pbravot.json` y en
    CONTEXT-CLAUDE-CHAT.md; no se vuelve a preguntar (se puede cambiar cuando quiera).
-3. El Director genera exactamente 4 artefactos: PRD.md, CLAUDE.md del proyecto,
-   CONTEXT-CLAUDE-CHAT.md y `crear-proyecto-[nombre].ps1`.
-4. En Modo PowerShell el Director escribe los 4 archivos en `Documents\[nombre]\` y ejecuta
+   En el mismo mensaje, si el proyecto tiene UI, presenta 2–3 **direcciones visuales** basadas en
+   las guías de `~/.claude/diseno/` (leerlas antes) para que {{USUARIO}} elija una
+   (PBRAVOT-DISENO.md sección 2).
+3. El Director genera exactamente 5 artefactos: PRD.md, CLAUDE.md del proyecto,
+   CONTEXT-CLAUDE-CHAT.md, DESIGN.md (solo se omite si el proyecto no tiene UI) y
+   `crear-proyecto-[nombre].ps1`.
+4. En Modo PowerShell el Director escribe los archivos en `Documents\[nombre]\` y ejecuta
    él mismo el script. En modo manual, {{USUARIO}} los descarga y ejecuta el script.
 5. El Director lanza el primer slice (ver PBRAVOT-MODO-POWERSHELL.md).
 
@@ -50,6 +54,16 @@ Los datos operativos van en `.pbravot/qa-entorno.json` (URL, comando, `envDesde`
 - Reiniciar datos de prueba: <comando exacto>
 - Feature flags: se encienden solo en el entorno de pruebas
 - Nunca producción ni datos reales
+```
+
+Y, si el proyecto tiene UI, una sección **Diseño de UI**:
+
+```markdown
+## Diseño de UI
+Protocolo: ~/.claude/PBRAVOT-DISENO.md — DESIGN.md en la raíz (tokens, mapa de pantallas, reglas)
+Antes de diseñar o tocar cualquier parte de la UI: leer DESIGN.md y ~/.claude/diseno/INDICE.md
+Componentes: CLI de shadcn (`npx shadcn@latest add ...`), registries en components.json
+Prohibido: colores, fuentes o radios en duro fuera de <archivo de tokens>
 ```
 
 ---
@@ -102,6 +116,21 @@ Activado: sí | no   (decidido en Sesión 0; se cambia solo si {{USUARIO}} lo pi
 Slices desde último audit: 0
 ```
 
+```markdown
+## Diseño
+DESIGN.md: sí | no (proyecto sin UI)
+Dirección visual elegida: <cuál y por qué, o "delegada al Director">
+```
+
+---
+
+## 3b — DESIGN.md
+
+Contenido y reglas en ~/.claude/PBRAVOT-DISENO.md sección 2 (dirección visual aprobada, tokens,
+mapa de pantallas ligado a los R<n> del PRD, fuentes de componentes y reglas anti-slop).
+El Director lo redacta después de leer las guías de `~/.claude/diseno/` y cita las reglas en que
+se basa cada decisión.
+
 ---
 
 ## 4 — Script PowerShell `crear-proyecto-[nombre].ps1`
@@ -114,6 +143,8 @@ Reglas sin excepción:
   sin acentos dentro de here-strings).
 - Crear la subcarpeta del proyecto (el repo), copiar los 3 archivos adentro, crear la
   estructura de carpetas, BUGS.md, AUTO-LOG.md y `config\feature-flags.json` con `{}`.
+- Copiar también DESIGN.md si está en la carpeta del script; si el proyecto tiene UI y falta,
+  abortar con mensaje claro.
 - Crear la carpeta hermana `_dt\prompts`, `_dt\logs` y `_dt\qa` (fuera del repo).
 - Crear `.pbravot\pbravot.json` con la decisión de QA de UI: `{ "qaUI": true }` o `{ "qaUI": false }`.
 - Crear `.pbravot\qa-entorno.json` con la URL y el comando de pruebas del stack elegido, y

@@ -32,6 +32,8 @@ $utf8 = New-Object Text.UTF8Encoding $false
 $prompt = [IO.File]::ReadAllText($promptFile, [Text.Encoding]::UTF8)
 $base = Join-Path $promptDir '_base.md'
 if ((Test-Path $base) -and ($Name -ne '_base')) { $prompt = [IO.File]::ReadAllText($base, [Text.Encoding]::UTF8) + "`n`n" + $prompt }
+$disenoPrompt = Join-Path $PSScriptRoot 'diseno-prompt.md'
+if (Test-Path $disenoPrompt) { $prompt = [IO.File]::ReadAllText($disenoPrompt, [Text.Encoding]::UTF8) + "`n`n" + $prompt }
 $prompt = "Lee primero AGENTS.md/CLAUDE.md del repo y ~/.claude/CLAUDE.md si existe. NUNCA hagas git commit, push, reset, checkout, stash ni rebase. No dejes procesos vivos.`n`n" + $prompt
 $ErrorActionPreference = 'Continue'
 $OutputEncoding = $utf8; [Console]::OutputEncoding = $utf8

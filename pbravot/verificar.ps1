@@ -7,6 +7,7 @@
 # Salida: <DtDir>\logs\verif-<Name>.txt  (una linea "script=exit" por script + extracto de errores)
 #         termina con la linea FIN (senal de fin)
 # Si el proyecto no tiene script "typecheck" pero si tsconfig.json, corre "npx tsc --noEmit".
+# Con DESIGN.md en el repo agrega la linea diseno=OK|FALLA (colores en duro en lo que cambia el slice, PBRAVOT-DISENO.md).
 param(
     [Parameter(Mandatory = $true)][string]$Repo,
     [Parameter(Mandatory = $true)][string]$Name,
@@ -55,4 +56,28 @@ foreach ($s in $Scripts) {
     "$s=$c" | Add-Content $log
     ($o -split "`n" | Select-String -Pattern $patron | Select-Object -First 20) | ForEach-Object { '    ' + $_.Line.Trim() } | Add-Content $log
 }
+# Diseno (PBRAVOT-DISENO.md regla 1): colores en duro en los archivos que cambia el slice.
+# Solo en repos con DESIGN.md. Excluye el archivo de tokens, la config de Tailwind y los tests.
+if (Test-Path (Join-Path $Repo 'DESIGN.md')) {
+    $cambiados = @(git diff --name-only HEAD 2>$null) + @(git ls-files --others --exclude-standard 2>$null)
+    $ext = '\.(tsx|jsx|ts|js|mjs|vue|svelte|astro|html|css|scss)$'
+    $fuera = '(^|/)(globals?|tokens?|theme)\.(css|scss|ts|js)$|tailwind\.config\.|\.(test|spec)\.|(^|/)(node_modules|\.next|dist|build|coverage)/'
+    $hallazgos = @()
+    foreach ($a in @($cambiados | Where-Object { $_ -match $ext -and $_ -notmatch $fuera } | Select-Object -Unique)) {
+        $p = Join-Path $Repo $a
+        if (-not (Test-Path $p -PathType Leaf)) { continue }
+        $n = 0
+        foreach ($l in [IO.File]::ReadAllLines($p)) {
+            $n++
+            if ($l -match '(?<![\w&/#-])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])' -or
+                $l -match '\b(rgba?|hsla?|oklch|oklab)\(\s*[\d.]' -or $l -match '-\[#') {
+                $hallazgos += "    ${a}:${n}: $($l.Trim())"
+            }
+        }
+    }
+    if ($hallazgos.Count) {
+        "diseno=FALLA colores_en_duro=$($hallazgos.Count) (usar tokens de DESIGN.md o justificar en el contrato)" | Add-Content $log
+        $hallazgos | Select-Object -First 20 | Add-Content $log
+    } else { 'diseno=OK' | Add-Content $log }
+} else { 'diseno=NO_APLICA (sin DESIGN.md)' | Add-Content $log }
 'FIN' | Add-Content $log

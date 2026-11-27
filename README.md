@@ -84,6 +84,9 @@ Programador usa Sonnet a toda hora.
 - Las funciones `claude-deep`, `claude-sonnet` y `claude-orig` en tus perfiles de PowerShell 5.1 y 7.
 - Los permisos, plugins (ponytail, improve, github) y ajustes de modelo en `~/.claude/settings.json`.
 - Playwright MCP (versión fijada en `pbravot/playwright-mcp.txt`) para el Agente de QA.
+- El skill `pbravot-diseno-ui` en `~/.claude/skills/` y, si se las das, tus **guías de diseño de UI** en
+  `~/.claude/diseno/` (texto, índices e imágenes por página): `instalar-semilla.ps1 -GuiasDiseno <guia.md>,<libro.pdf>`.
+  Se recuerdan para las próximas instalaciones. No se suben al repo (pueden tener derechos de terceros).
 - Tus instrucciones de claude.ai personalizadas en `~/.claude/pbravot/instrucciones-claude-chat.md`
   y copiadas al portapapeles: pégalas en **claude.ai → Settings → Profile → Preferencias personales**.
 
@@ -97,7 +100,7 @@ Cambiar el nombre: `instalar-semilla.ps1 -Force -Nombre <nombre>`.
 
 En una conversación nueva con Claude, pega el template de Sesión 0 (al final de
 `instrucciones-claude-chat.md`) con tu proyecto descrito. Claude propone el stack; cuando
-confirmas, genera PRD.md, CLAUDE.md, CONTEXT-CLAUDE-CHAT.md y el script de creación, lo
+confirmas (y eliges una de las 2-3 direcciones visuales que te muestra), genera PRD.md, CLAUDE.md, CONTEXT-CLAUDE-CHAT.md, DESIGN.md y el script de creación, lo
 ejecuta en tu PC y empieza a construir.
 
 ### Desarrollo — Modo PowerShell, en paralelo (por defecto)
@@ -154,6 +157,7 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 - **Toda feature nueva nace apagada** en `config/feature-flags.json`.
 - **QA de código siempre** — tests que intentan romper, lint, typecheck, build y verificación propia del Director en cada slice.
 - **QA de UI opcional** — lo eliges una vez en la Sesión 0 (y lo cambias cuando quieras): quien prueba no escribió el código ni puede leerlo; solo entornos de prueba y cuentas sintéticas.
+- **Diseño desde el día 1** — la dirección visual se elige en la Sesión 0 (`DESIGN.md`), cada slice con UI trae su Contrato de UI y todos leen tus guías de diseño antes de tocar la UI. Componentes de registries (shadcn/ui y compatibles), nunca colores en duro (`PBRAVOT-DISENO.md`).
 - **Paralelo por defecto** — todo slice que puede avanzar a la vez que otro, avanza a la vez.
 - **Nada de secretos en texto plano** — las API keys se guardan cifradas (DPAPI) y solo se descifran al lanzar al Programador.
 
@@ -166,6 +170,9 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `instalar-semilla.ps1` | Instala o actualiza la semilla en una máquina (llama a `instalar-requisitos.ps1`) |
 | `instalar-requisitos.ps1` | Revisa e instala lo que el PC necesita (Git, Node.js LTS, PowerShell 7 LTS, Claude Code) |
 | `PBRAVOT-PARALELO.md` | Slices en paralelo: plan de oleadas, worktrees, integración |
+| `PBRAVOT-DISENO.md` | Diseño de UI: DESIGN.md, Contrato de UI, guías de diseño, fuentes de componentes, reglas anti-slop |
+| `skills/pbravot-diseno-ui/` | Skill de Claude Code que se activa al diseñar o tocar UI |
+| `pbravot/diseno-preparar.ps1`, `pbravot/diseno-prompt.md` | Instala las guías de diseño en `~/.claude/diseno/` y recordatorio que se antepone a cada prompt |
 | `pbravot/paralelo.ps1` | Un worktree y una rama por slice: crear / estado / integrar / limpiar |
 | `pbravot/codex.ps1` | Alternativa opcional a `deep.ps1` con Codex como Programador |
 | `pbravot/qa-env-prueba.ps1` | Entorno de pruebas para tests y build (nunca producción) |

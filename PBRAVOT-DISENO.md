@@ -1,0 +1,177 @@
+# pBravoT — Diseño de UI (desde el día 1)
+
+> Se referencia desde ~/.claude/CLAUDE.md, PBRAVOT-SESION-0.md y PBRAVOT-MODO-POWERSHELL.md.
+> Principio: **el Programador nunca decide cómo se ve algo.** Arma piezas que ya fueron decididas
+> en `DESIGN.md` (Sesión 0) y en el Contrato de UI de cada slice (Fase A).
+
+---
+
+## 1. Guías de diseño obligatorias
+
+La semilla instala en `~/.claude/diseno/` las guías de diseño de {{USUARIO}} (instalar-semilla.ps1
+`-GuiasDiseno`, ver sección 8). Punto de entrada: **`~/.claude/diseno/INDICE.md`**.
+
+**REGLA SIN EXCEPCIÓN:** cada vez que alguien (Director, Programador o un agente) diseñe, proponga,
+construya o corrija una UI o una parte de una UI —pantalla, sección, componente, formulario, estado
+vacío, texto de interfaz, colores, tipografía, espaciado, animación—, primero lee las guías:
+
+1. `~/.claude/diseno/INDICE.md` (qué guías hay y dónde está cada tema, con números de línea y página).
+2. De la guía principal (la marcada PRINCIPAL en `INDICE.md`): la Parte 1 (proceso) y la Parte 2 (fundamentos visuales)
+   la primera vez en la sesión; después, el patrón de pantalla (Parte 4) y los componentes (Parte 3)
+   que el trabajo toca; la Parte 5 (psicología) para textos, orden y énfasis.
+3. Del Playbook (cada PDF tiene su carpeta `<slug>/`): el capítulo del tema (jerarquía, proximidad, alineación,
+   contraste, espacio en blanco, layout, color, tipografía, costo de interacción...). Buscar en
+   `texto.md` (marcas `## Pagina N`) y mirar las imágenes `paginas/p-NNN.jpg` de esas páginas:
+   los ejemplos "bien / mal" son visuales.
+4. Antes de entregar: pasar el **checklist del Anexo B** de la guía principal y pegar el resultado.
+
+**Evidencia:** todo Contrato de UI y todo cierre de un slice con UI cita las reglas aplicadas
+(ej. `[Guía 2.3 Espaciado]`, `[Guía 4.3 Ficha de producto]`, `[Playbook p.24 Whitespace]`).
+Un contrato de UI sin citas a las guías se rechaza. Si las guías no están instaladas
+(`~/.claude/diseno/INDICE.md` no existe), se dice explícitamente ("guías de diseño no instaladas")
+y se sigue solo con `DESIGN.md` y este protocolo; nunca se inventa que se leyeron.
+
+Las cifras de "mejora de conversión" de las guías son afirmaciones de los presentadores, no datos
+verificados: sirven para entender la lógica, nunca se citan como hechos (Anexo C de la guía).
+
+---
+
+## 2. Sesión 0 — `DESIGN.md` (quinto artefacto)
+
+Va en la raíz del repo, junto al PRD. Contenido mínimo:
+
+```markdown
+# DESIGN.md — <proyecto>
+
+## Dirección visual (aprobada por {{USUARIO}} en Sesión 0)
+- Tono: <sobrio | cálido | técnico | ...> y por qué (usuario y negocio del PRD)
+- Referencias: <2-3 productos reales que se parecen a lo que queremos> y qué se toma de cada una
+- Plataforma principal: <móvil | escritorio | ambas>; ancho de referencia
+
+## Tokens (única fuente de color, tipografía, espaciado, radio y sombra)
+- Archivo: <src/app/globals.css | ...> (variables CSS del tema shadcn; generado con tweakcn)
+- Color: primario, neutros, éxito/aviso/error; modo oscuro sí/no
+- Tipografía: familia(s) (máximo 2) y escala
+- Espaciado: escala (ej. 4/8/12/16/24/32/48)
+- Radio: uno solo (ej. 0.5rem); sombras: <niveles>
+
+## Mapa de pantallas
+| Pantalla | Rol | Requisitos (R<n> del PRD) | Patrón de la guía (Parte 4) | Bloques/componentes base |
+
+## Fuentes de componentes (en orden)
+<ver sección 4; las que usa este proyecto y su configuración en components.json>
+
+## Reglas anti-slop del proyecto
+<las de la sección 5 + las propias del proyecto>
+```
+
+**Dirección visual:** en el mismo mensaje en que propone el stack y pregunta por el QA de UI, el
+Director presenta 2–3 direcciones visuales (renderizadas cuando el entorno lo permite: una pantalla
+clave con tokens distintos) basadas en las guías, y {{USUARIO}} elige. Es una decisión de producto:
+se toma UNA vez en la Sesión 0 y después el Director no vuelve a preguntar por estilo salvo que
+aparezca un tipo de pantalla que `DESIGN.md` no cubre y cambie la experiencia del usuario
+(gate humano 1). Si {{USUARIO}} delega ("elige tú"), el Director elige y lo registra.
+
+Proyectos sin UI (API, scripts): `DESIGN.md` no se crea y se declara en CONTEXT-CLAUDE-CHAT.md.
+
+---
+
+## 3. Fase A — Contrato de UI
+
+Todo slice que crea o cambia UI incluye en su contrato, además del contrato técnico:
+
+```markdown
+## Contrato de UI
+- Pantallas/secciones: <lista> (fila del Mapa de pantallas de DESIGN.md)
+- Patrón aplicado: <[Guía 4.x ...]>; reglas citadas: <[Guía ...], [Playbook p.N ...]>
+- Layout: <estructura, jerarquía: qué es lo primero que ve el usuario>
+- Componentes: <@registry/nombre por cada pieza; "a mano" solo si no existe, con justificación>
+- Estados: vacío | cargando | error | éxito | sin permiso — qué ve el usuario en cada uno
+- Responsive: <qué cambia en móvil (~390 px) y en escritorio (≥1280 px)>
+- Textos: los reales (nada de lorem ipsum), en el idioma del producto
+- Accesibilidad: contraste suficiente, foco visible, áreas táctiles ≥44 px, labels en inputs
+```
+
+- El Director fija en el prompt de Fase A los componentes candidatos y verifica que existen
+  (WebFetch a la página del registry o `npx shadcn@latest view @registry/item` en su terminal);
+  la Fase A es de solo lectura y el Programador no tiene red ni terminal.
+- El Director aprueba el Contrato de UI junto con el contrato técnico y el plan QA.
+- Si el slice necesita un tipo de pantalla que no está en `DESIGN.md`, primero se agrega su fila.
+
+---
+
+## 4. Fuentes de componentes (en este orden)
+
+| # | Fuente | Costo | Uso |
+|---|--------|-------|-----|
+| 1 | shadcn/ui (`npx shadcn@latest add <item>`) | Gratis | Base de todo |
+| 2 | ReUI (`@reui/...`), Origin UI, Kibo UI | Gratis (ReUI tiene bloques pagos: no usarlos sin acuerdo) | Apps internas, dashboards, tablas, formularios |
+| 3 | Magic UI | Gratis | Solo landings y webs de marketing; nunca dentro de la app operativa |
+| 4 | 21st.dev | Freemium (plan gratis: copia limitada por día y créditos de IA limitados) | Inspiración y catálogo; no como canal principal |
+
+- Instalación siempre con la CLI de shadcn (funciona en modo headless): `add`, `view`, `search`
+  con registries con namespace (`@registry/nombre`), configurados en `components.json` según la
+  documentación vigente de cada registry (verificarla antes: las URLs de registry cambian).
+- El MCP de shadcn (`npx shadcn@latest mcp init --client claude`) es opcional, para sesiones
+  interactivas; el ciclo no depende de él.
+- Todo componente instalado se adapta a los tokens de `DESIGN.md`: nunca se dejan colores o
+  fuentes propios del ejemplo.
+- Stacks que no son React + Tailwind (ej. WordPress): no se usan estos registries; `DESIGN.md`
+  define tokens y patrones, y las guías de la sección 1 aplican igual.
+
+---
+
+## 5. Reglas anti-slop (todas las UIs)
+
+1. **Cero colores en duro** fuera del archivo de tokens: ni hex, ni rgb/hsl, ni clases arbitrarias
+   tipo `bg-[#...]`. Lo revisa `verificar.ps1` (línea `diseno=`) en los archivos que cambia el slice.
+2. Una familia tipográfica (máximo dos), una escala de espaciado, un solo radio.
+3. Prohibido por defecto: degradados morados/azules genéricos, emojis como íconos, glassmorphism,
+   sombras grandes en todo, animaciones decorativas en la app operativa, tres tarjetas iguales con
+   ícono como sección "por defecto". Solo si `DESIGN.md` lo pide.
+4. Íconos de un solo set (lucide por defecto), mismo tamaño y grosor.
+5. Jerarquía clara: una acción principal por pantalla; lo secundario se ve secundario.
+6. Componentes del registry primero; uno a mano solo si no existe, y se justifica en el contrato.
+7. Todo estado (vacío, cargando, error) se diseña: nunca una pantalla en blanco ni un error crudo.
+
+---
+
+## 6. Fases B–D y cierre
+
+- **Fase C:** el Programador relee las secciones de la guía citadas en el contrato antes de
+  escribir la UI.
+- **Fase D:** el Programador pega el checklist del Anexo B con cada punto marcado
+  (cumple / no aplica / no cumple + por qué) y la salida de la búsqueda de colores en duro.
+- **Verificación del Director:** `verificar.ps1` debe dar `diseno=OK` (o cada hallazgo justificado
+  en el contrato). Además el Director mira él mismo la pantalla en móvil y escritorio antes del
+  commit (su navegador o capturas) y la compara con el Contrato de UI y las guías.
+- **Fase E (si hay QA de UI):** el plan QA del slice incluye casos visuales observables derivados del
+  Contrato de UI (estados vacío/error, responsive, acción principal visible). El Agente de QA no lee
+  las guías: el Director traduce las reglas a casos concretos.
+
+---
+
+## 7. Proyectos existentes
+
+Antes del siguiente slice con UI, un **slice de diseño**: el Director extrae los tokens reales del
+código actual, redacta `DESIGN.md` (dirección visual confirmada con {{USUARIO}} si cambia lo que el
+usuario ve), y el Programador mueve los colores en duro a tokens. Desde ahí rige este protocolo.
+`verificar.ps1` solo aplica la revisión de diseño en repos que tienen `DESIGN.md`.
+
+---
+
+## 8. Instalación de las guías (`diseno-preparar.ps1`)
+
+`instalar-semilla.ps1 -GuiasDiseno <archivo.md>,<archivo.pdf>,...` (o una carpeta: toma sus `.md` y
+`.pdf` de primer nivel). La ruta queda en `~/.claude/pbravot/usuario.json` y cada reinstalación
+regenera `~/.claude/diseno/`:
+
+- `.md`: se copia y se genera su índice de títulos con número de línea.
+- `.pdf`: se copia, se extrae el texto por página (`texto.md`, marcas `## Pagina N`) y cada página
+  como imagen (`paginas/p-NNN.jpg`), con `pdftotext` / `pdftoppm` (Poppler o MiKTeX). Sin esas
+  herramientas queda solo el PDF y se avisa.
+- `INDICE.md`: lista de guías, cómo usarlas y los índices.
+
+Las guías no se suben al repo de la semilla (pueden tener derechos de autor de terceros): cada
+usuario instala las suyas. `deep.ps1` y `codex.ps1` le dan al Programador acceso de lectura a
+`~/.claude/diseno/` y le anteponen el recordatorio `diseno-prompt.md` en cada fase.

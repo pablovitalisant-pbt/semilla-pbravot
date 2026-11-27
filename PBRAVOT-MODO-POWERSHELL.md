@@ -61,6 +61,8 @@ Notas:
 | `qa-prod.ps1` | Humo de solo lectura en producción después de cada deploy (sin IA; IA solo en pantallas cambiadas; `-ConIA` en release) |
 | `qa-prod-sesion.ps1` | {{USUARIO}} inicia sesión una vez por app y rol en el navegador de QA (perfil propio por rol) |
 | `pbravot-perfil.ps1` | Funciones `claude-deep`, `claude-sonnet`, `claude-orig`, `Get-PBravoTProgramador` |
+| `diseno-prompt.md` | Recordatorio de diseño de UI que `deep.ps1` y `codex.ps1` anteponen a cada prompt (PBRAVOT-DISENO.md) |
+| `diseno-preparar.ps1` | Deja las guías de diseño del usuario en `~/.claude/diseno/` (lo llama el instalador) |
 
 Las API keys se guardan cifradas con DPAPI de Windows en `%LOCALAPPDATA%\pbravot\secrets\` (solo el
 mismo usuario en el mismo equipo puede leerlas). Se descifran solo al lanzar al Programador y
@@ -102,6 +104,9 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    & "$HOME\.claude\pbravot\deep.ps1" -Repo <repo> -Name s<N>-A -Fase A -Detach
    ```
    Fase A es de solo lectura (Read, Glob, Grep).
+   Si el slice toca UI, el prompt pide el **Contrato de UI** (PBRAVOT-DISENO.md sección 3) y trae los
+   componentes candidatos que el Director ya verificó que existen. `deep.ps1` antepone siempre
+   `diseno-prompt.md` y da lectura a `~/.claude/diseno/` (las guías de diseño).
 2. **Esperar:** la tool de PowerShell corta a los 60 s, por eso siempre `-Detach`. El fin
    lo marca `logs\<nombre>.done` (exit, programador, modelo, session_id, costo).
    Leer `logs\<nombre>.md` para el informe.
@@ -123,6 +128,9 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    - Confirma que los tests nuevos de verdad intentan romper el slice (Fase B), no solo confirman.
    - Revisa `logs\<nombre>.git.txt`: ningún archivo fuera del scope.
    - Comprueba que no quedaron procesos vivos (`next dev`, puertos ocupados).
+   - Si el slice toca UI: línea `diseno=OK` en `verif-<nombre>.txt` (o cada hallazgo justificado en
+     el contrato), reglas de las guías citadas, checklist pegado y revisión visual propia de la
+     pantalla en móvil y escritorio (PBRAVOT-DISENO.md sección 6).
 6. **Fase E — QA desde afuera (solo si el proyecto tiene QA de UI activado**, `.pbravot/pbravot.json`
    `"qaUI": true`; si está en `false` se salta este paso y `qa-ciclo.ps1` responde `OMITIDO` sin gastar
    nada): el Director escribe los casos del plan QA aprobado en
@@ -195,6 +203,7 @@ Una entrada por slice en la raíz del proyecto:
 - Commit: [hash]
 - Gates disparados: [ninguno / cuál y por qué]
 - QA de código: [verificar.ps1 verde + revisión del diff, con evidencia]
+- Diseño: [no aplica / Contrato de UI con reglas citadas, diseno=OK, checklist, revisión visual]
 - QA de UI (Fase E): [PASA/FALLA/BLOQUEADO / OMITIDO (desactivado)], [casos pasados/total], [hallazgos y qué se hizo]
 - Desvíos del Programador: [ninguno / cuál y cómo se corrigió]
 - QA métricas: FP [n], ESC [n], ACIERTOS [n], costo [USD]; mejoras de QA aplicadas: [commit semilla / ninguna]

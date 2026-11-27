@@ -7,7 +7,8 @@
 #     Claude Code, politica de ejecucion). -SinRequisitos lo salta.
 #  1. Averigua el nombre del usuario (-Nombre, o el de su cuenta de Claude, o lo pregunta) y personaliza
 #     los protocolos con ese nombre ({{USUARIO}}) y la ruta de este repo ({{SEMILLA}})
-#  2. Copia los protocolos .md a ~/.claude y los scripts del Modo PowerShell a ~/.claude/pbravot
+#  2. Copia los protocolos .md a ~/.claude, los scripts del Modo PowerShell a ~/.claude/pbravot y los skills a ~/.claude/skills
+#  2b. Guias de diseno de UI (-GuiasDiseno <archivos .md/.pdf o carpeta>; se recuerda en usuario.json) -> ~/.claude/diseno
 #  3. Retira archivos de versiones anteriores (PBT-IA) a ~/.claude/backups
 #  4. API key de DeepSeek cifrada con DPAPI (nunca en texto plano ni en el entorno)
 #  5. Engancha pbravot-perfil.ps1 en los perfiles de PowerShell 5.1 y 7 (claude-deep, claude-sonnet, claude-orig)
@@ -21,7 +22,7 @@
 # -NoInteractivo: para cuando lo ejecuta un agente (Claude Desktop). No hace preguntas en la consola:
 #   lo que el usuario tiene que escribir el mismo (API key, inicio de sesion) se abre en una ventana
 #   propia, para que nunca pase por el chat.
-param([switch]$Force, [string]$Nombre = '', [switch]$NoInteractivo, [switch]$SinRequisitos)
+param([switch]$Force, [string]$Nombre = '', [switch]$NoInteractivo, [switch]$SinRequisitos, [string[]]$GuiasDiseno = @())
 $ErrorActionPreference = 'Stop'
 if ($NoInteractivo) { $Force = $true }
 
@@ -33,12 +34,12 @@ $backup = Join-Path $dest "backups\semilla-$stamp"
 $utf8 = New-Object Text.UTF8Encoding $false
 
 $md = @('CLAUDE.md', 'PBRAVOT-MODO-POWERSHELL.md', 'PBRAVOT-DEBUGGING.md', 'PBRAVOT-PUNTOS-REVISION.md',
-        'PBRAVOT-FASE-B.md', 'PBRAVOT-SESION-0.md', 'PBRAVOT-QA.md', 'PBRAVOT-PARALELO.md')
+        'PBRAVOT-FASE-B.md', 'PBRAVOT-SESION-0.md', 'PBRAVOT-QA.md', 'PBRAVOT-PARALELO.md', 'PBRAVOT-DISENO.md')
 $ps = @('deep.ps1', 'codex.ps1', 'paralelo.ps1', 'verificar.ps1', 'qa.ps1', 'qa-ciclo.ps1', 'qa-entorno.ps1', 'qa-auditar.ps1',
         'qa-cobertura.ps1', 'qa-registrar.ps1', 'qa-continuar.ps1', 'qa-env-prueba.ps1', 'qa-prod.ps1', 'qa-prod-sesion.ps1',
         'qa-prod-guardia.ps1', 'qa-prod-solo-lectura.js', 'qa-prod-agente.md', 'qa-prod-renovar.js', 'qa-prod-mecanico.js',
         'qa-prod-barrera.js', 'qa-prod-cobertura.ps1', 'qa-agente.md', 'pbravot-perfil.ps1', 'settings-pbravot.json',
-        'playwright-mcp.txt')
+        'playwright-mcp.txt', 'diseno-preparar.ps1', 'diseno-prompt.md')
 # Legado: archivos de la version anterior del metodo (PBT-IA). Solo se retiran a backups.
 $legacy = @('PBT-IA-AUTO.md', 'PBT-IA-AUTO.md.bak', 'PBT-IA-DEBUGGING.md', 'PBT-IA-PUNTOS-REVISION.md',
             'FASE-B-REFORMULADA.md', 'SESION-0-ACTUALIZACIONES-DEBUGGING.md')
@@ -64,7 +65,8 @@ New-Item -ItemType Directory -Force -Path $dest, $destP, $backup | Out-Null
 # --- 1. Nombre del usuario (el de su cuenta de Claude si ya inicio sesion en Claude Code)
 $usuarioJson = Join-Path $destP 'usuario.json'
 $guardado = $null
-if (Test-Path $usuarioJson) { try { $guardado = (Get-Content $usuarioJson -Raw | ConvertFrom-Json).nombre } catch { } }
+$guiasGuardadas = @()
+if (Test-Path $usuarioJson) { try { $uj = Get-Content $usuarioJson -Raw | ConvertFrom-Json; $guardado = $uj.nombre; if ($uj.guiasDiseno) { $guiasGuardadas = @($uj.guiasDiseno) } } catch { } }
 $deClaude = $null
 $cj = Join-Path $HOME '.claude.json'
 if (Test-Path $cj) {
@@ -83,7 +85,9 @@ if (-not $NoInteractivo) {
     }
 }
 if (-not $Nombre) { $Nombre = $env:USERNAME; Pend "no se pudo saber tu nombre: se usa '$Nombre'. Para cambiarlo: instalar-semilla.ps1 -Force -Nombre <tu nombre>" }
-[IO.File]::WriteAllText($usuarioJson, (@{ nombre = $Nombre; semilla = $repo } | ConvertTo-Json), $utf8)
+if ($GuiasDiseno.Count -eq 0) { $GuiasDiseno = $guiasGuardadas }
+$GuiasDiseno = @($GuiasDiseno | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().Trim('"') } | Where-Object { $_ })
+[IO.File]::WriteAllText($usuarioJson, (@{ nombre = $Nombre; semilla = $repo; guiasDiseno = @($GuiasDiseno) } | ConvertTo-Json), $utf8)
 Ok "te llamaremos: $Nombre"
 
 function Copy-Personalizado([string]$origen, [string]$destino) {
@@ -96,6 +100,23 @@ function Copy-Personalizado([string]$origen, [string]$destino) {
 # --- 2. Copiar archivos
 foreach ($f in $md) { Copy-Personalizado (Join-Path $repo $f) (Join-Path $dest $f); Ok "$dest\$f" }
 foreach ($f in $ps) { Copy-Personalizado (Join-Path $repo "pbravot\$f") (Join-Path $destP $f); Ok "$destP\$f" }
+# Skills de la metodologia (Claude Code los activa solo segun su descripcion)
+foreach ($sk in Get-ChildItem (Join-Path $repo 'skills') -Directory -ErrorAction SilentlyContinue) {
+    $skDest = Join-Path $dest "skills\$($sk.Name)"
+    New-Item -ItemType Directory -Force -Path $skDest | Out-Null
+    foreach ($sf in Get-ChildItem $sk.FullName -File) { Copy-Personalizado $sf.FullName (Join-Path $skDest $sf.Name) }
+    Ok "skill $skDest"
+}
+
+# --- 2b. Guias de diseno de UI (PBRAVOT-DISENO.md). No van en el repo: cada usuario instala las suyas.
+if ($GuiasDiseno.Count -gt 0) {
+    try {
+        & (Join-Path $destP 'diseno-preparar.ps1') -Guias $GuiasDiseno -Destino (Join-Path $dest 'diseno')
+        if ($LASTEXITCODE -eq 1) { Pend 'no se pudo instalar ninguna guia de diseno: revisa las rutas en -GuiasDiseno' } else { Ok "guias de diseno en $dest\diseno (INDICE.md)" }
+    } catch { Pend "guias de diseno: $($_.Exception.Message)" }
+} else {
+    Pend 'sin guias de diseno de UI: instalar-semilla.ps1 -GuiasDiseno <guia.md>,<libro.pdf> (opcional; ver PBRAVOT-DISENO.md)'
+}
 
 # --- 3. Retirar versiones anteriores
 foreach ($f in $legacy) {

@@ -71,11 +71,17 @@ if ($Fase -eq 'A') {
         '--allowedTools', 'Read,Edit,Write,Glob,Grep,Bash,WebFetch,WebSearch,Skill',
         '--disallowedTools', 'Bash(git commit:*),Bash(git push:*),Bash(git reset:*),Bash(git checkout:*),Bash(git stash:*),Bash(git rebase:*),Bash(rm -rf:*)')
 }
+# Guias de diseno (PBRAVOT-DISENO.md): lectura fuera del repo, en todas las fases
+$disenoDir = Join-Path $HOME '.claude\diseno'
+if (Test-Path $disenoDir) { $cliArgs += @('--add-dir', $disenoDir) }
 if ($Resume -ne '') { $cliArgs += @('--resume', $Resume) }
 
 $prompt = [IO.File]::ReadAllText($promptFile, [Text.Encoding]::UTF8)
 $base = Join-Path $promptDir '_base.md'
 if ((Test-Path $base) -and ($Name -ne '_base')) { $prompt = [IO.File]::ReadAllText($base, [Text.Encoding]::UTF8) + "`n`n" + $prompt }
+# Recordatorio de diseno de UI (obligatorio si la tarea toca la UI): PBRAVOT-DISENO.md
+$disenoPrompt = Join-Path $PSScriptRoot 'diseno-prompt.md'
+if (Test-Path $disenoPrompt) { $prompt = [IO.File]::ReadAllText($disenoPrompt, [Text.Encoding]::UTF8) + "`n`n" + $prompt }
 
 $utf8 = New-Object Text.UTF8Encoding $false
 $OutputEncoding = $utf8

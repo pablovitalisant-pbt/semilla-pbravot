@@ -44,6 +44,10 @@ siempre que se pueda (un worktree por slice). Protocolo: ~/.claude/PBRAVOT-PARAL
 - Puedes estar en un worktree de un slice en paralelo (carpeta `<repo>--s<N>`): trabaja solo ahí,
   otros Programadores trabajan a la vez en las carpetas hermanas.
 - En Fase A, lista los flujos de usuario existentes que tu cambio toca: definen la regresión de QA.
+- Si la tarea toca la UI (cualquier parte: pantalla, sección, componente, estado, texto de interfaz,
+  color, tipografía, espaciado), aplica ~/.claude/PBRAVOT-DISENO.md: antes de proponer o escribir
+  lee `DESIGN.md` del repo y las guías de `~/.claude/diseno/INDICE.md`, cita las reglas aplicadas y
+  en Fase D pega el checklist de la guía. Nunca colores en duro fuera de los tokens.
 - Pega la evidencia real (salida de comandos), no declaraciones. Si algo falló, dilo tal cual.
 - Si tienes que apartarte del contrato (otra ubicación de archivo, otro enfoque), no lo hagas:
   explica por qué y espera la decisión del Director.
@@ -65,6 +69,7 @@ siempre que se pueda (un worktree por slice). Protocolo: ~/.claude/PBRAVOT-PARAL
 Se activa con: "ciclo", "slice", "pBravoT", "siguiente slice".
 
 - **Fase A: Contrato** (BLOQUEANTE — el Programador entrega el contrato y se detiene; el Director aprueba o ajusta, junto con el plan QA del slice).
+  Si el slice toca UI, el contrato incluye el **Contrato de UI** (PBRAVOT-DISENO.md sección 3).
 
 ### Revisión de impacto lateral (OBLIGATORIO antes de cerrar Fase A)
 
@@ -89,6 +94,17 @@ feature flags, tests existentes, y cualquier otro archivo que referencie lo que 
   Después de cada deploy (con QA de UI activado), el Director corre el humo de solo lectura en producción (`qa-prod.ps1`).
 - **Cierre:** resumen con evidencia, `git status --short` y `git diff --stat`.
 
+## Diseño de UI
+
+Protocolo completo: ~/.claude/PBRAVOT-DISENO.md. El diseño se decide desde el día 1, no lo improvisa el Programador:
+`DESIGN.md` (Sesión 0: dirección visual, tokens, mapa de pantallas) + Contrato de UI en cada Fase A con UI.
+
+**SIEMPRE que se diseñe, construya o corrija una UI o una parte de una UI**, quien lo haga (Director,
+Programador o agente) lee primero las guías de diseño de {{USUARIO}}: `~/.claude/diseno/INDICE.md` y, con
+sus índices, las secciones que aplican. Se citan las reglas aplicadas en el contrato y en el cierre.
+Si las guías no están instaladas, se dice explícitamente; nunca se afirma haberlas leído sin leerlas.
+Skill de apoyo: `pbravot-diseno-ui`.
+
 ## Debugging
 
 Protocolo completo: ~/.claude/PBRAVOT-DEBUGGING.md
@@ -105,9 +121,11 @@ Ver ~/.claude/PBRAVOT-PUNTOS-REVISION.md. Se activan por señales, no por calend
 
 ## Sesión 0
 
-Cuando {{USUARIO}} describe un proyecto nuevo, generar exactamente 4 artefactos:
-PRD.md, CLAUDE.md del proyecto, CONTEXT-CLAUDE-CHAT.md y el script PowerShell.
-Junto con la propuesta de stack se pregunta UNA vez si quiere QA de UI.
+Cuando {{USUARIO}} describe un proyecto nuevo, generar exactamente 5 artefactos:
+PRD.md, CLAUDE.md del proyecto, CONTEXT-CLAUDE-CHAT.md, DESIGN.md (se omite solo si el
+proyecto no tiene UI) y el script PowerShell.
+Junto con la propuesta de stack se pregunta UNA vez si quiere QA de UI y se presentan 2–3
+direcciones visuales para que elija una (PBRAVOT-DISENO.md sección 2).
 Reglas en ~/.claude/PBRAVOT-SESION-0.md.
 
 ## Herramientas disponibles

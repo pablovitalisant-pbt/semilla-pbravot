@@ -100,6 +100,14 @@ foreach ($a in $archivos) {
         }
         $idx = "# Indice de $slug.md (linea  titulo)`n`nAbrir con Read: offset = linea, limit = hasta el titulo siguiente.`n`n``````text`n" + ($titulos -join "`n") + "`n```````n"
         [IO.File]::WriteAllText((Join-Path $Destino "$slug.indice.md"), $idx, $utf8)
+        # Carpeta hermana de imagenes (<nombre>-imagenes): se copia con el mismo nombre para que los enlaces relativos funcionen
+        $imgDir = Join-Path $item.DirectoryName ($item.BaseName + '-imagenes')
+        if (Test-Path $imgDir -PathType Container) {
+            Copy-Item $imgDir (Join-Path $Destino (Split-Path $imgDir -Leaf)) -Recurse -Force
+            $e.imagenes = @(Get-ChildItem $imgDir -File -Filter *.jpg).Count + @(Get-ChildItem $imgDir -File -Filter *.png).Count
+            $e.carpetaImagenes = Split-Path $imgDir -Leaf
+            Ok "$(Split-Path $imgDir -Leaf) ($($e.imagenes) imagenes)"
+        }
         $e.lineas = $lineas.Length
         $e.titulos = $titulos.Count
         Ok "$slug.md ($($lineas.Length) lineas, $($titulos.Count) titulos)"
@@ -154,7 +162,7 @@ $sb = New-Object Text.StringBuilder
 [void]$sb.Append("## Que guia manda en cada tema`n`n")
 foreach ($e in $entradas) {
     $nom = if ($e.tipo -eq 'md') { "$($e.slug).md" } else { "$($e.slug)/" }
-    if ($e.rol) { [void]$sb.Append("- **$nom** es PRINCIPAL para: $($e.rol)`n") }
+    if ($e.rol -match '^complemento') { [void]$sb.Append("- **$nom** es $($e.rol)`n") } elseif ($e.rol) { [void]$sb.Append("- **$nom** es PRINCIPAL para: $($e.rol)`n") }
 }
 [void]$sb.Append("- Temas que ninguna guia reclama: manda **$(if ($entradas[0].tipo -eq 'md') { "$($entradas[0].slug).md" } else { "$($entradas[0].slug)/" })** (la primera de la lista).`n`n")
 [void]$sb.Append("## Guias instaladas`n`n")
@@ -163,7 +171,7 @@ foreach ($e in $entradas) {
     $i++
     $rol = ''
     if ($e.tipo -eq 'md') {
-        [void]$sb.Append("$i. **$($e.slug).md**$rol - $($e.lineas) lineas. Indice: $($e.slug).indice.md. Origen: $($e.origen)`n")
+        $im = if ($e.carpetaImagenes) { " Imagenes de ejemplo: $($e.carpetaImagenes)/ ($($e.imagenes))." } else { '' }; [void]$sb.Append("$i. **$($e.slug).md**$rol - $($e.lineas) lineas. Indice: $($e.slug).indice.md.$im Origen: $($e.origen)`n")
     } else {
         [void]$sb.Append("$i. **$($e.slug)/**$rol - PDF de $($e.paginas) paginas: $($e.slug)/$($e.slug).pdf, $($e.slug)/texto.md, $($e.slug)/paginas/ ($($e.imagenes) imagenes). Origen: $($e.origen)`n")
     }

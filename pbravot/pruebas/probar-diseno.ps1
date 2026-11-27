@@ -37,6 +37,16 @@ Assert ($i4 -match '\*\*guia-a\.md\*\* es PRINCIPAL para: procesos y checklist')
 Assert ($i4 -match '\*\*the-ui-ux-playbook-copia\.md\*\* es PRINCIPAL para: fundamentos visuales') 'a3) rol desde roles conocidos'
 Assert ($i4 -match '\*\*guia-c\.md\*\* es PRINCIPAL para: color, tipografia y contraste') 'a3) rol con comas desde "::" (no se parte)'
 Assert (-not (Test-Path (Join-Path $root 'd4\guia-c-color.md'))) 'a3) "::" no se toma como parte del nombre'
+# (a4) carpeta hermana <nombre>-imagenes se copia; rol "complemento" se muestra como complemento
+$gI = Join-Path $root 'Guia con fotos.md'; [IO.File]::WriteAllText($gI, "# G`n![x](Guia con fotos-imagenes/a.jpg)`n", $utf8)
+New-Item -ItemType Directory -Force -Path (Join-Path $root 'Guia con fotos-imagenes') | Out-Null
+[IO.File]::WriteAllBytes((Join-Path $root 'Guia con fotos-imagenes\a.jpg'), [byte[]](255, 216, 255, 217))
+$gP = Join-Path $root 'Otra.md'; [IO.File]::WriteAllText($gP, "# O`n", $utf8)
+& $prep -Guias $gI, "$($gP)::complemento de la otra" -Destino (Join-Path $root 'd5') *>&1 | Out-Null
+Assert (Test-Path (Join-Path $root 'd5\Guia con fotos-imagenes\a.jpg')) 'a4) copia la carpeta hermana de imagenes'
+$i5 = [IO.File]::ReadAllText((Join-Path $root 'd5\INDICE.md'))
+Assert ($i5 -match 'Imagenes de ejemplo: Guia con fotos-imagenes/ \(1\)') 'a4) INDICE menciona la carpeta de imagenes'
+Assert ($i5 -match '\*\*otra\.md\*\* es complemento de la otra') 'a4) rol complemento sin "PRINCIPAL"'
 # (b) sin ninguna guia valida: exit 1
 & $prep -Guias (Join-Path $root 'nada.md') -Destino (Join-Path $root 'd2') *>&1 | Out-Null
 Assert ($LASTEXITCODE -eq 1) 'b) sin guias validas: exit 1'

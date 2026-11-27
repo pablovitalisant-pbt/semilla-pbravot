@@ -1,7 +1,11 @@
-# CURSO DE DISEÑO UI/UX PARA CLAUDE — basado en los 22 videos de UXPeak
+# GUÍA DE DISEÑO UI/UX PARA CLAUDE — Método pBravoT
 
-> Documento de referencia para que Claude diseñe interfaces (apps móviles y sitios web) con criterio profesional.
-> Está construido a partir de las transcripciones de los 22 videos del canal UXPeak, cruzadas con los fotogramas (lo que se ve en pantalla). Cada regla indica el video de origen con un código **[V#]** y, cuando sirve, el minuto. La tabla de códigos está en el Anexo A.
+> Documento de referencia para que el agente que ejecute pBravoT diseñe interfaces (apps móviles, web y sistemas internos) con criterio profesional.
+> Une dos fuentes en una sola guía:
+> 1. **Los 22 videos públicos del canal UXPeak** (transcripciones cruzadas con fotogramas). Sus reglas llevan el código **[V#]**.
+> 2. **Sistemas de diseño profesionales con licencia abierta**, con ejemplos reales probados con usuarios: **Material Design 3** de Google **[M3]** (texto e imágenes "Hacer / No hacer", CC BY 4.0), **GOV.UK Design System** **[GOV]** (formularios, errores y textos; Open Government Licence v3.0) y **U.S. Web Design System** **[USWDS]** (tipografía, espaciado y contraste; dominio público CC0).
+>
+> Las imágenes de ejemplo están en la carpeta `Guia-de-diseno-UI-UX-imagenes/`, junto a este archivo: ábrelas con Read cuando la regla diga "ver imagen". Las licencias y atribuciones están en el Anexo A.
 
 ## Cómo usar este documento (instrucciones para Claude)
 
@@ -10,9 +14,11 @@
 3. **Para cada componente, aplica la Parte 3** (botones, formularios, navegación inferior, tarjetas, badges, iconos, estados vacíos).
 4. **Usa la Parte 5 (psicología) para decidir la redacción, el orden y el énfasis** de la pantalla, no solo su aspecto.
 5. **Usa la Parte 6 (movimiento) y la Parte 7 (recetas completas)** cuando el encargo incluya animación, web de impacto o una landing completa. La Parte 7 trae medidas exactas de tres diseños construidos paso a paso.
-6. **Antes de entregar, pasa el checklist del Anexo B.**
-7. **No inventes números de "mejora de conversión".** Las cifras de pruebas A/B y estudios que aparecen aquí son afirmaciones de los presentadores y no están verificadas; sirven para entender la lógica, no para citarlas como datos.
-8. Los valores en píxeles son **puntos de partida probados en los videos**, no estándares universales. Adáptalos al tamaño de pantalla y al sistema de diseño del proyecto.
+6. **Mira las imágenes de ejemplo** de las secciones que aplican (`Guia-de-diseno-UI-UX-imagenes/...`): son casos reales de Material 3, no ilustraciones decorativas.
+7. **Si dos reglas chocan**, aplica la resolución del Anexo C (punto 11).
+8. **Antes de entregar, pasa el checklist del Anexo B.**
+9. **No inventes números de "mejora de conversión".** Las cifras de pruebas A/B y estudios que aparecen aquí son afirmaciones de los presentadores y no están verificadas; sirven para entender la lógica, no para citarlas como datos.
+10. Los valores en píxeles son **puntos de partida probados en los videos**, no estándares universales. Adáptalos al tamaño de pantalla y al sistema de diseño del proyecto.
 
 ## Convenciones
 
@@ -138,6 +144,18 @@ Caso ilustrativo del propio canal: cambiar la imagen de portada de un producto d
 - **Elementos primarios** llevan mayor énfasis de color; los secundarios se atenúan. **[V2]**
 - **Divisores:** deben separar, no dominar. Si son oscuros y pesados, la página parece partida en bloques duros; suavízalos (gris muy claro, o ninguno). "Los pequeños detalles son lo que hace que una interfaz se sienta premium." **[V2]**
 
+**Reglas de los sistemas de diseño [M3]**
+- Da prominencia a lo más importante (contenido, tarea o acción) con **espacio generoso y la superficie más clara/brillante**; lo secundario se ve secundario.
+- **Puntos focales consistentes:** las acciones e información clave aparecen en el **mismo lugar en todas las páginas** (carruseles, categorías y títulos siempre en la misma posición).
+  ![Ejemplo: carrusel, categorías y títulos en el mismo lugar en cada página](Guia-de-diseno-UI-UX-imagenes/espacio-09.jpg)
+- **Espacio negativo para dar énfasis:** enmarcar con espacio generoso lo que importa (ej. la cabecera de un curso).
+  ![Ejemplo: el espacio negativo da forma y énfasis a la cabecera](Guia-de-diseno-UI-UX-imagenes/espacio-10.jpg)
+- **No metas todo en tarjetas:** si espaciado, títulos o divisores bastan, la jerarquía queda más simple sin tarjetas.
+  ![No hacer: forzar contenido en tarjetas cuando el espaciado y los títulos bastan](Guia-de-diseno-UI-UX-imagenes/tarjeta-02-no.jpg)
+  ![Hacer: tarjetas solo cuando agrupan algo con sentido](Guia-de-diseno-UI-UX-imagenes/tarjeta-01-hacer.jpg)
+- **No llenes la UI de botones:** las acciones de baja prioridad van a un menú de desborde o como botones de icono.
+  ![No hacer: demasiados botones compitiendo](Guia-de-diseno-UI-UX-imagenes/boton-02-no.jpg)
+
 ## 2.2 Alineación, grid y márgenes
 
 - Texto, iconos, precios, botones y secciones siguen **una grid clara**. Si algo queda unos píxeles a la izquierda o a la derecha, el usuario no lo nombra pero lo **siente**: la pantalla se percibe menos calmada, menos estructurada y menos confiable. **[V2]**
@@ -146,6 +164,17 @@ Caso ilustrativo del propio canal: cambiar la imagen de portada de un producto d
 - **Desktop (caso Pride):** frame 1920×1080; grid de **4 columnas**, tipo *stretch*, **margen 200 px**, **gutter 30 px**; todo se alinea a la grid. **[V16]**
 - **Desktop (caso Crown Burger):** frame "MacBook 16 in", altura 992 px para presentar cómodamente. **[V17]**
 - Usa *nudge* para evitar tamaños decimales (ver Parte 8). **[V14][V16]**
+
+**Reglas de los sistemas de diseño [GOV][USWDS][M3]**
+- **Diseña primero para pantallas pequeñas**, con una sola columna; en escritorio, el contenido principal va en una columna de **dos tercios** (o dos tercios + un tercio). Ancho máximo de página por defecto: **1020 px** (puede crecer si el contenido lo exige). Diseña para tamaños de pantalla, no para dispositivos concretos. **[GOV]**
+- **Largo de línea:** idealmente **45 a 90 caracteres**, con **~66** como objetivo para textos largos **[USWDS]**; en formularios y páginas de servicio, **no más de ~75** **[GOV]**.
+- Los **elementos iniciales** de una fila (miniaturas, avatares, iconos) van **siempre alineados**. **[M3]**
+- Ajusta los márgenes en pantallas anchas para mantener un largo de línea cómodo; si el contenido escala, ajusta también el resto (no estires solo el componente). **[M3]**
+  ![Hacer: márgenes ajustados para un largo de línea cómodo](Guia-de-diseno-UI-UX-imagenes/lista-03-hacer.jpg)
+  ![No hacer: escalar componentes sin ajustar el largo de línea](Guia-de-diseno-UI-UX-imagenes/lista-04-no.jpg)
+- Los campos de texto **no deben ocupar todo el ancho** de una pantalla grande. **[M3]**
+  ![No hacer: campos a ancho completo en pantalla grande](Guia-de-diseno-UI-UX-imagenes/campo-06-no.jpg)
+- Texto **alineado a la izquierda**; evita el justificado. **[USWDS]**
 
 ## 2.3 Espaciado
 
@@ -158,6 +187,26 @@ Caso ilustrativo del propio canal: cambiar la imagen de portada de un producto d
   - Gap entre links de nav: **48 px** (Pride) / **54 px** (Crown Burger). **[V16][V17]**
 - **Ritmo:** rompe la monotonía con variaciones intencionales (tarjeta central con más padding inferior; 2.ª y 4.ª tarjeta desplazadas 80 px hacia abajo). **[V16]**
 - Usa auto layout con "space between" para espaciado dinámico y posición absoluta solo para superponer (icono de play sobre imagen, imagen que sobresale del contenedor). **[V16]**
+
+**Reglas de los sistemas de diseño [M3][USWDS]**
+- **Escala de espaciado con base 8 px** (con 4 px para ajustes finos): 4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64, 72, 80, 120. Usa solo valores de la escala, nunca arbitrarios. **[USWDS]**
+- **Agrupación implícita:** cercanía y espacio abierto (sin líneas ni sombras). Una leyenda bajo su imagen forma un grupo. **[M3]**
+  ![Ejemplo: la leyenda bajo la imagen crea un grupo implícito](Guia-de-diseno-UI-UX-imagenes/espacio-02.jpg)
+  ![Ejemplo: el espacio estrecho agrupa las imágenes del carrusel](Guia-de-diseno-UI-UX-imagenes/espacio-04.jpg)
+- **Agrupación explícita:** contornos, divisores o sombras encierran lo relacionado y además pueden indicar que es interactivo. **[M3]**
+  ![Ejemplo: el contorno define un grupo explícito](Guia-de-diseno-UI-UX-imagenes/espacio-03.jpg)
+- **Ritmo:** espaciado horizontal consistente entre tarjetas aunque varíe su altura. **[M3]**
+  ![Ejemplo: espaciado consistente entre tarjetas de alturas distintas](Guia-de-diseno-UI-UX-imagenes/espacio-05.jpg)
+- **Similitud:** elementos del mismo tipo con el mismo tamaño y estilo (miniaturas idénticas en un carrito aunque las fotos originales tengan otra proporción). **[M3]**
+  ![Ejemplo: miniaturas idénticas en el carrito](Guia-de-diseno-UI-UX-imagenes/espacio-06.jpg)
+- **Proximidad con la acción:** los botones van **cerca del contenido que afectan**. **[M3]**
+  ![Ejemplo: dos botones agrupados junto al contenido que afectan](Guia-de-diseno-UI-UX-imagenes/espacio-07.jpg)
+- **Continuidad:** una fila de chips se lee como un único control. **[M3]**
+  ![Ejemplo: fila de chips como control unificado](Guia-de-diseno-UI-UX-imagenes/espacio-08.jpg)
+- **Densidad:** un layout denso se siente serio y concentrado; uno espacioso, calmo y abierto. En escritorio se puede usar más espacio que en móvil. **[M3]**
+  ![Ejemplo: escritorio con espaciado más generoso que móvil](Guia-de-diseno-UI-UX-imagenes/espacio-01.jpg)
+- **Texto:** separa párrafos con espacio (sin sangría): entre **1 em y 1,5 em**; entre ítems de lista, **al menos 0,5 em**; el espacio **sobre un título** debe ser **al menos 1,5 veces** el espacio bajo él (el título queda más cerca del texto que introduce). **[USWDS]**
+- **Separación entre objetivos táctiles:** al menos **8 dp/px**. **[M3]**
 
 ## 2.4 Tipografía
 
@@ -182,6 +231,20 @@ Caso ilustrativo del propio canal: cambiar la imagen de portada de un producto d
 - **Tamaños mínimos:** etiquetas de bottom nav 10–12 px (menos genera problemas de accesibilidad; más, ruido). **[V7]**
 - **Anti-ejemplo:** nombre de restaurante 13 px con el resto a 11.5 px en una sola línea gris del mismo color = cero jerarquía. **[V1]**
 
+**Reglas de los sistemas de diseño [M3][USWDS][GOV]**
+- **Tamaño mínimo del cuerpo de texto: 16 px.** Por debajo, solo para leyendas, notas al pie o elementos de UI especializados. **[USWDS]**
+- **Interlineado:** títulos ~**1,2×** el tamaño; cuerpo y etiquetas ~**1,5×** **[M3]**. Textos largos, **mínimo 1,5**; títulos y textos de una o dos líneas, **1 a 1,35** **[USWDS]**. Muy apretado rompe el flujo; muy suelto, las líneas no se sienten unidas.
+- **Cinco roles tipográficos** con tres tamaños cada uno (grande/mediano/pequeño): *display* (texto corto e importante en pantallas grandes), *headline* (texto corto de alto énfasis), *title* (énfasis medio), *body* (pasajes largos) y *label* (texto de componentes, como botones). Las fuentes expresivas solo en display/headline; **nunca en body**. **[M3]**
+- **Mayúsculas de oración** (*sentence case*) en botones, títulos y etiquetas; no "Title Case". **[M3][GOV]**
+  ![Hacer: mayúscula solo en la primera palabra](Guia-de-diseno-UI-UX-imagenes/texto-03-hacer.jpg)
+  ![No hacer: Title Case](Guia-de-diseno-UI-UX-imagenes/texto-04-no.jpg)
+- Las etiquetas de botón **no se parten en dos líneas**. **[M3]**
+  ![No hacer: etiqueta de botón en dos líneas](Guia-de-diseno-UI-UX-imagenes/boton-05-no.jpg)
+- **Números tabulares** (monoespaciados) en tablas y valores que cambian (relojes, contadores): alinean y evitan saltos de layout. **[M3]**
+- **Enlaces subrayados** y en color primario. **[M3]**
+- Evita pasajes largos en cursiva, negrita o MAYÚSCULAS. Serif para lectura larga y sans serif para UI son guías, no leyes. **[USWDS]**
+- **Espaciado entre letras:** +1 en texto muy pequeño y botones en mayúsculas; negativo en títulos grandes. **[USWDS]**
+
 ## 2.5 Color
 
 **REGLA:** el color fija el ánimo, apoya el producto y ayuda a enfocar; no debe competir con él. **[V2]**
@@ -200,6 +263,22 @@ Caso ilustrativo del propio canal: cambiar la imagen de portada de un producto d
 - **Fondos con color por categoría:** tarjetas de color suave sólido (amarillo fruta, verde crucíferas, rosa melones) con imagen aislada del mismo estilo. **[V6]**
 - **Opacidad para decoración:** elementos de fondo (fruta decorativa) al ~20 % para no tapar el texto; en fondos claros, texto con contraste. **[V20]**
 
+**Reglas de los sistemas de diseño [M3][USWDS][GOV]**
+- **Contraste mínimo (WCAG AA):** **4,5:1** para texto normal; **3:1** para texto grande (desde 18 pt regular o 14 pt negrita) y para elementos gráficos y contenedores de controles. **[M3]**
+- Componentes **agrupados** (ej. varios botones juntos): cada uno con **≥ 3:1** contra el fondo. Un componente aislado y prominente (como un FAB) no lo necesita. **[M3]**
+- **Nunca uses el color como única señal** (agrega texto, icono o forma). Empieza a diseñar en blanco y negro. **[USWDS]**
+- **"Número mágico" para elegir pares de color sin calculadora:** en una escala de grados de 0 (blanco) a 100 (negro), una diferencia de **50+** grados garantiza AA para texto normal; **40+**, AA para texto grande; **70+**, AAA. **[USWDS]**
+- **Empareja los roles de color como fueron diseñados** (ej. *primary* con *on primary*): así el texto sigue legible al cambiar el contraste. **[M3]**
+  ![Hacer: pares de roles correctos, legibles en todos los niveles de contraste](Guia-de-diseno-UI-UX-imagenes/color-01-hacer.jpg)
+  ![No hacer: pares incorrectos que se vuelven ilegibles](Guia-de-diseno-UI-UX-imagenes/color-02-no.jpg)
+- **Divisores con el color de contorno suave** (*outline variant*), no con el contorno fuerte; y no uses el contorno suave para marcar los límites de un objetivo interactivo (ahí se necesita 3:1). **[M3]**
+  ![No hacer: divisores con el color de contorno fuerte](Guia-de-diseno-UI-UX-imagenes/color-03-no.jpg)
+  ![No hacer: contorno suave para definir los límites de un objetivo](Guia-de-diseno-UI-UX-imagenes/color-04-no.jpg)
+- **Colores de acento fijos** (que no cambian con tema claro/oscuro) solo donde no se necesite contraste; para acentos con contraste usa los roles primario/secundario/terciario. **[M3]**
+  ![No hacer: acentos fijos donde importa el contraste](Guia-de-diseno-UI-UX-imagenes/color-05-no.jpg)
+  ![Hacer: roles primario/secundario/terciario como acento](Guia-de-diseno-UI-UX-imagenes/color-06-hacer.jpg)
+- Botón blanco sobre fondo oscuro: **≥ 4,5:1** entre botón y fondo. **[GOV]**
+
 ## 2.6 Sombras, vidrio y efectos de luz
 
 **REGLA:** las sombras duras se ven poco profesionales; usa sombras **suaves y difusas**. **[V11]**
@@ -212,6 +291,12 @@ Caso ilustrativo del propio canal: cambiar la imagen de portada de un producto d
 - **Reflejo/sombra de color bajo tarjetas:** una copia desenfocada de la imagen (layer blur **49**) bajo cada card. Tomar el color de la sombra de la propia foto en avatares (drop shadow con el color de la imagen). **[V16]**
 - **Fondos de luz (neon mists):** brillos y neblinas de color suaves detrás de CTAs o fondos, que guían la vista. Rectángulo con degradado angular (rosa + azul) y *layer blur* ≈ **190**. **[V13][V16]**
 - **Brillo ("shine") sobre un objeto:** un reflejo sutil que se mueve ligeramente en la animación; reposiciónalo encima del objeto al final. **[V17]**
+
+**Reglas de los sistemas de diseño [M3]**
+- Los elementos **flotantes** deben tener **contraste suficiente con la superficie de abajo**: la relación entre superficies tiene que ser evidente.
+  ![Hacer: elemento flotante con contraste suficiente](Guia-de-diseno-UI-UX-imagenes/elevacion-01-hacer.jpg)
+  ![No hacer: superficies sin contraste](Guia-de-diseno-UI-UX-imagenes/elevacion-02-no.jpg)
+- Al **arrastrar** una tarjeta, **sube su elevación** y pasa delante de todo (salvo barras de app y navegación); no empuja a los demás elementos.
 
 ## 2.7 Formas, radios y lenguaje de forma
 
@@ -252,6 +337,14 @@ Radios que aparecen en los tutoriales (úsalos como escala):
 - **Tamaño:** 24 px en navegación; set Phosphor (estilo *filled*, 24 px) en el caso Crown Burger; Google Icons / Heroicons para búsqueda. **[V7][V17][V15]**
 - **Icono con función de pista visual:** el avatar con inicial de color, la foto de la persona o el logo de la empresa para identificar remitente (ver 3.10). **[V10]**
 
+**Reglas de los sistemas de diseño [M3]**
+- En botones con texto, el icono va **a la izquierda de la etiqueta** (en idiomas de izquierda a derecha); **un solo icono** por botón; icono y texto alineados, no apilados.
+  ![No hacer: icono y texto apilados en el centro del botón](Guia-de-diseno-UI-UX-imagenes/boton-06-no.jpg)
+  ![No hacer: dos iconos en el mismo botón](Guia-de-diseno-UI-UX-imagenes/boton-07-no.jpg)
+- Texto o iconos **sobre imágenes**: asegura contraste accesible; si hace falta, usa una **forma de fondo** detrás.
+  ![Cuidado: texto sobre imagen debe cumplir contraste](Guia-de-diseno-UI-UX-imagenes/tarjeta-03-cuidado.jpg)
+  ![Cuidado: forma de fondo para asegurar contraste](Guia-de-diseno-UI-UX-imagenes/tarjeta-04-cuidado.jpg)
+
 ## 2.10 Etiquetas (labels) y badges
 
 - **Badge corto y escaneable:** "20% off" y nada más (sin icono ni la palabra "discount"). **[V2]**
@@ -261,6 +354,18 @@ Radios que aparecen en los tutoriales (úsalos como escala):
 - Etiquetas pequeñas en mayúsculas: añade letter-spacing. **[V2]**
 - Etiquetas redundantes: quita "Price:" delante de un precio con símbolo de moneda. Si decides etiquetar el precio por accesibilidad, etiqueta también el selector de cantidad para mantener consistencia. Mejor: quitar la etiqueta. **[V2]**
 - **Un chip informativo en el momento de decisión:** "Popular time" junto a la hora preseleccionada; "MOST POPULAR" sobre la opción de suscripción. **[V3][V5]**
+
+## 2.11 Accesibilidad mínima (no negociable) **[M3][GOV][USWDS]**
+
+- **Objetivos táctiles de al menos 48 × 48 dp/px** (≈ 9 mm físicos), aunque el icono visible mida 24 px: el resto es relleno tocable. iOS recomienda 44 × 44; con puntero (mouse), mínimo 44 × 44. **[M3]**
+- **Separación entre objetivos:** al menos 8 dp/px. **[M3]**
+- **Contraste:** 4,5:1 texto normal; 3:1 texto grande, iconos y bordes de controles (2.5).
+- **El color nunca es la única señal** (2.5). **[USWDS]**
+- **Etiquetas accesibles:** describen la tarea ("búsqueda por voz"), **sin** el tipo de control ("botón", "menú"): el lector de pantalla ya lo anuncia y quedaría "Entendido botón botón". **[M3]**
+- **El placeholder no es una etiqueta:** desaparece al escribir, no todos los lectores de pantalla lo leen y su gris por defecto suele no cumplir contraste. **[GOV]**
+- **Sin arrastre obligatorio:** si usas un slider o cualquier gesto de arrastre, ofrece otra forma de elegir (WCAG 2.5.1). **[GOV]**
+- **No desactives copiar y pegar** en campos. **[GOV]**
+
 ---
 
 # PARTE 3 — Componentes
@@ -278,7 +383,7 @@ Radios que aparecen en los tutoriales (úsalos como escala):
 
 ### Conoce a tu usuario
 
-- Público joven y tech: puede ir **solo con iconos**.
+- Público joven y tech: puede ir **solo con iconos** **[V7]**. *Resolución pBravoT: por defecto, siempre con etiquetas, como exige Material 3; solo iconos si `DESIGN.md` lo justifica para ese público (Anexo C.11).*
 - Público mayor o menos familiarizado: **etiquetas bajo los iconos**.
 - Pregúntate: ¿qué tan cómodo está con la tecnología?, ¿edad?, ¿qué problema resuelve la app?, ¿qué dispositivos usa?
 
@@ -292,7 +397,7 @@ Radios que aparecen en los tutoriales (úsalos como escala):
 | Ítem (cota en el video) | ≈ 74 px de ancho × ≈ 58 px de alto |
 | Padding lateral | **12 px** |
 | Ancho de la barra | el ancho del dispositivo |
-| Objetivo táctil | **mínimo 44×44 px** (24×24 provoca toques errados) |
+| Objetivo táctil | **mínimo 48×48 px** (Material 3; iOS 44×44); 24×24 provoca toques errados |
 | Número de pestañas | **3 a 5** (máximo 6) |
 | Diseñar para | **2–3 anchos** de dispositivo |
 
@@ -367,6 +472,27 @@ Permitidos (formas, posiciones, interacciones distintas) **pero nunca sacrifican
 
 ---
 
+### Reglas de Material 3 para la barra de navegación **[M3]**
+
+- **3 a 5 destinos.** Con menos de 3, usa pestañas (*tabs*); con más de 5, otro patrón.
+  ![No hacer: más de cinco destinos](Guia-de-diseno-UI-UX-imagenes/navbar-01-no.jpg)
+  ![No hacer: barra de navegación con menos de tres destinos](Guia-de-diseno-UI-UX-imagenes/navbar-03-no.jpg)
+- **No quites las etiquetas** de los destinos; deben ser breves y no partirse, truncarse ni achicarse para caber.
+  ![No hacer: destinos sin etiqueta](Guia-de-diseno-UI-UX-imagenes/navbar-02-no.jpg)
+  ![No hacer: etiquetas partidas o truncadas](Guia-de-diseno-UI-UX-imagenes/navbar-07-no.jpg)
+- **Icono relleno (*filled*) en el destino activo**; si no existe la versión rellena, sube el grosor del icono.
+  ![Hacer: icono relleno en el destino activo](Guia-de-diseno-UI-UX-imagenes/navbar-04-hacer.jpg)
+- **Indicador de activo solo en un destino** a la vez.
+  ![No hacer: indicador de activo en más de un destino](Guia-de-diseno-UI-UX-imagenes/navbar-06-no.jpg)
+- **Nada de varios colores o colores de bajo contraste** en la barra: cuesta distinguir el destino activo.
+  ![No hacer: barra multicolor y de bajo contraste](Guia-de-diseno-UI-UX-imagenes/navbar-05-no.jpg)
+- Los destinos tienen **posición fija**: no se desplazan ni cambian de lugar.
+- El **botón flotante (FAB) va alineado a la derecha, sobre la barra**, nunca tapándola.
+  ![Hacer: FAB a la derecha sobre la barra](Guia-de-diseno-UI-UX-imagenes/navbar-08-hacer.jpg)
+  ![No hacer: FAB que tapa la barra](Guia-de-diseno-UI-UX-imagenes/navbar-09-no.jpg)
+- **En escritorio no se usa barra inferior**: usa riel de navegación (*navigation rail*) lateral o pestañas.
+  ![No hacer: barra inferior en un layout de escritorio](Guia-de-diseno-UI-UX-imagenes/navbar-10-no.jpg)
+
 ## 3.2 Botones y CTA
 
 - **Un CTA primario por pantalla** con el color de acción; todo lo demás, secundario. **[V16][V17][V4]**
@@ -388,6 +514,25 @@ Permitidos (formas, posiciones, interacciones distintas) **pero nunca sacrifican
   - Botones de flecha de carrusel: **55 px**, circulares, trazo **2,2 px**, gap 24 px; solo una flecha "activa". **[V16]**
 - **Barra de acción pegada (sticky) inferior** para el CTA de compra: el usuario no siempre decide arriba; cuando lo decide puede actuar al instante. **[V2]**
 - **Posición:** la acción principal en la zona de pulgar (3.9). **[V10]**
+
+### Reglas de los sistemas de diseño para botones **[M3][GOV]**
+
+- **Botones para acciones concretas**; el ancho del botón se ajusta a su etiqueta y **nunca es más angosto que el texto**. **[M3]**
+  ![Hacer: botones para acciones concretas](Guia-de-diseno-UI-UX-imagenes/boton-01-hacer.jpg)
+  ![No hacer: botón más angosto que su etiqueta](Guia-de-diseno-UI-UX-imagenes/boton-03-no.jpg)
+- **Mayúscula solo en la primera palabra** de la etiqueta. **[M3][GOV]**
+  ![Hacer: etiqueta en mayúscula de oración](Guia-de-diseno-UI-UX-imagenes/boton-04-hacer.jpg)
+- **No estires un botón** hasta volverlo una barra larga y plana con poco contenido; icono y texto siempre agrupados y centrados. **[M3]**
+  ![No hacer: botón estirado, largo y plano](Guia-de-diseno-UI-UX-imagenes/boton-09-no.jpg)
+- Botón con contorno sobre una imagen: cuidado con la legibilidad; dale relleno de contraste o usa un botón relleno. **[M3]**
+  ![Cuidado: botón con contorno sobre imagen](Guia-de-diseno-UI-UX-imagenes/boton-08-cuidado.jpg)
+- **La etiqueta describe la acción:** "Comenzar", "Iniciar sesión", "Continuar", "Pagar". "Continuar" si no se guarda nada; "Guardar y continuar" si se guarda; "Agregar otro/a" para sumar ítems; "Confirmar y enviar" en la revisión final. Agrega palabras si dan claridad ("Agregar otra dirección"). **[GOV]**
+- **Un solo botón principal por página**; antes de sumar botones secundarios, simplifica o divide la página. **[GOV]**
+- **En formularios, el botón principal va alineado a la izquierda**, con el borde del formulario (así no se pierde). **[GOV]**
+- **Botón de advertencia (rojo) solo para acciones graves e irreversibles** (ej. eliminar una cuenta), y siempre con un **paso de confirmación**: la primera acción usa otro estilo y el rojo queda para la confirmación final. El texto debe explicar qué pasará: el rojo solo no basta. **[GOV]**
+- **Evita botones deshabilitados:** tienen poco contraste y confunden; úsalos solo si la investigación con usuarios lo justifica. **[GOV]** (Excepción en diálogos: ver 3.14.)
+- **Doble envío:** protege en el servidor siempre; en la interfaz, muestra un indicador de carga en conexiones lentas. **[GOV]**
+- Agrupa botones y enlaces relacionados (ej. "Continuar" + enlace "Cancelar"). **[GOV]**
 
 ## 3.3 Formularios e inputs
 
@@ -416,6 +561,55 @@ Permitidos (formas, posiciones, interacciones distintas) **pero nunca sacrifican
 - **Personalización conversacional en el título:** "Hi Emily, how long did you sleep last night?" en vez de "How long would you say you slept yesterday?". **[V8]**
 - **Campo de email con botón de enviar** circular a su lado (24 px). **[V16]**
 - **Búsqueda (barra):** icono de lupa, placeholder atenuado, auto layout con fill y stroke. **[V15]**
+
+### Reglas de los sistemas de diseño para formularios **[GOV][M3]**
+
+**Preguntar**
+- Pregunta **solo lo que necesitas** y sabe por qué preguntas cada cosa; explica por qué la pides cuando no sea obvio. **[GOV]**
+- **Empieza con una pregunta por página**; agrupa varias solo si la investigación lo respalda (ej. sistemas internos de uso intensivo). **[GOV]**
+- Marca los campos opcionales con **"(opcional)"** en la etiqueta; **nunca asteriscos** para los obligatorios. **[GOV]**
+- Permite "No lo sé" o "No estoy seguro" cuando sean respuestas válidas. **[GOV]**
+- **Pide cada dato una sola vez** por recorrido; si ya lo tienes, precárgalo. **[GOV]**
+- Botón **"Continuar"**, no "Siguiente"; enlace **"Volver"** arriba, sin romper el botón atrás del navegador. **[GOV]**
+- Indicador de progreso: prueba primero sin él; si hace falta, uno simple ("Pregunta 3 de 9"). **[GOV]**
+
+**Etiquetas, ayudas y anchos**
+- **Toda entrada lleva etiqueta visible, encima del campo**, corta, directa, en mayúscula de oración y **sin dos puntos** al final. **[GOV]**
+- **El placeholder no reemplaza a la etiqueta ni al texto de ayuda** (ver 2.11). **[GOV]**
+- **Texto de ayuda:** solo para información que la mayoría necesita, en una oración corta, **sin enlaces**. **[GOV]**
+- **Ancho del campo según el dato:** fijo para datos de largo conocido (código postal, teléfono: anchos de 2, 3, 4, 5, 10 o 20 caracteres); fluido para el resto. **[GOV]**
+- Etiqueta del campo **completa y en una sola línea**: no la trunques ni la partas. **[M3]**
+  ![No hacer: etiqueta truncada](Guia-de-diseno-UI-UX-imagenes/campo-03-no.jpg)
+  ![No hacer: etiqueta en varias líneas](Guia-de-diseno-UI-UX-imagenes/campo-04-no.jpg)
+- No mezcles los dos estilos de campo (relleno y con contorno) en el mismo formulario; si conviven, sepáralos por región. **[M3]**
+  ![Hacer: estilos de campo separados por región](Guia-de-diseno-UI-UX-imagenes/campo-01-hacer.jpg)
+  ![No hacer: dos estilos mezclados en el mismo formulario](Guia-de-diseno-UI-UX-imagenes/campo-02-no.jpg)
+
+**Datos especiales**
+- Números enteros: `inputmode="numeric"`; decimales: `inputmode="decimal"`. **Evita `type="number"`** (cambia el valor al hacer scroll y no avisa si se escribe algo no numérico). **[GOV]**
+- Usa el atributo **`autocomplete`** con su propósito (ej. `postal-code`). **[GOV]**
+- **Evita `maxlength`**: corta sin avisar; si hay límite, dilo en la ayuda, acepta más y valida después. **[GOV]**
+- Códigos que nadie memoriza (referencias, cuentas): **espaciado entre letras** para distinguir cada carácter. **[GOV]**
+- Prefijos y sufijos ($, kg) **fuera del campo**, y además di el tipo de dato en la etiqueta ("Costo, en pesos"): el lector de pantalla no los lee. Si el usuario los escribe igual, acéptalo sin error. **[GOV]**
+- `spellcheck="false"` en nombres, correos y números de referencia. **[GOV]**
+
+**Opciones (radios y casillas)**
+- **Radio** si se elige una sola opción; **casillas** si pueden ser varias. Radio **a la izquierda** de su etiqueta, agrupados en `fieldset` con una `legend` que es la pregunta. **[GOV]**
+- Ordena alfabéticamente por defecto; por frecuencia solo con cuidado (puede reforzar sesgos). **[GOV]**
+- Radios en línea **solo con dos opciones cortas**; si no, apilados. Un divisor "o" separa una opción distinta del resto. **[GOV]**
+- Revelado condicional: solo para **una pregunta simple** relacionada con la opción elegida (ej. teléfono si eligió "Teléfono"); si es compleja, va en la página siguiente. **[GOV]**
+- **Preselección:** ver la resolución entre 5.1 y GOV.UK en el Anexo C.11.
+
+**Validación**
+- **Valida al enviar** (botón Continuar/Enviar), **no al salir del campo** y, en general, no mientras escribe. **[GOV]**
+- **Acepta variaciones razonables** (espacios en códigos, guiones, tildes y apóstrofos en nombres) e ignora espacios y signos que no cambian el dato. **[GOV]**
+- Al fallar: **vuelve a mostrar la página con lo que escribió** (no borres nada), agrega "Error: " al título de la página, pon un **resumen de errores arriba con foco** y el mensaje junto a cada campo. **[GOV]**
+- **Validación en el servidor siempre**, aunque haya validación en el cliente. **[GOV]**
+- El **texto de error reemplaza al texto de ayuda** (no se suman: el contenido saltaría). Si el error ocupa varias líneas, deja espacio para que no empuje el layout. **[M3]**
+  ![Cuidado: errores largos que no deben empujar el contenido](Guia-de-diseno-UI-UX-imagenes/campo-05-cuidado.jpg)
+- Errores de campo, **en línea**; errores que no son de un campo, en un diálogo o aviso. **[M3]**
+  ![Hacer: errores de campo en línea](Guia-de-diseno-UI-UX-imagenes/dialogo-10-hacer.jpg)
+- Mensajes de error: ver 3.13.
 
 ## 3.4 Selección en tarjetas en lugar de radios **[V10]**
 
@@ -454,6 +648,13 @@ Permitidos (formas, posiciones, interacciones distintas) **pero nunca sacrifican
 - **Tarjeta de vidrio:** ver 2.6 y Parte 7.
 - **Tarjeta de contenido que se desliza sobre la imagen:** esquinas redondeadas y sombra sutil; sube sobre la foto al hacer scroll y el título pasa a la barra superior fija. **[V2]**
 
+### Reglas de Material 3 para tarjetas **[M3]**
+
+- Una tarjeta **no tiene scroll interno** (aparecerían dos barras de desplazamiento): para mostrar más, se **expande**.
+- **Una sola acción de deslizar** por tarjeta; nada de carruseles ni paginación dentro de una tarjeta.
+- Texto sobre imagen con contraste accesible (ver 2.9).
+- No uses tarjetas si el espaciado y los títulos bastan (ver 2.1).
+
 ## 3.9 Zona del pulgar **[V10]**
 
 - La mayoría de usuarios usa el móvil con una mano y el pulgar. Zonas: **difícil de alcanzar / estiramiento aceptable / fácil de alcanzar** (esta última, la parte inferior).
@@ -484,6 +685,66 @@ Permitidos (formas, posiciones, interacciones distintas) **pero nunca sacrifican
 - Feedback inmediato al tocar; transición suave entre estados; nada de "teletransportes". **[V7]**
 - **Tooltip en hover** que responde al miedo en el momento de duda (ej. descripción de un sabor: "Light, tart, and not overly sweet"). **[V5]**
 - **Cursor personalizado** en web de impacto (ver 6.2). **[V13]**
+
+## 3.13 Mensajes de error **[GOV]**
+
+- **Dónde:** en rojo, después de la pregunta y su ayuda, con borde rojo en el campo; el mismo texto en el resumen de errores. Prefijo oculto "Error:" para lectores de pantalla.
+- **Qué decir:** qué pasó y cómo arreglarlo, en lenguaje simple y positivo, reutilizando las palabras de la etiqueta. **Instrucción para campos vacíos; descripción para reglas incumplidas.** Mensajes distintos para vacío, muy largo, muy corto, caracteres no permitidos y formato incorrecto.
+- **Plantillas** (adaptadas al español):
+  - Vacío: "Ingresa [el dato]" → "Ingresa tu nombre".
+  - Muy largo: "[El dato] debe tener [n] caracteres o menos".
+  - Muy corto: "[El dato] debe tener [n] caracteres o más".
+  - Entre dos largos: "[El dato] debe tener entre [n] y [m] caracteres".
+  - No es número: "[El dato] debe ser un número".
+  - Fuera de rango: "[El dato] debe estar entre [mín] y [máx]".
+  - Radio sí/no sin responder: "Selecciona sí si [afirmación]"; con varias opciones: "Selecciona [el ítem]".
+  - Fecha: "La fecha de [x] debe estar en el pasado".
+- **Prohibido:** mensajes genéricos ("Ocurrió un error", "Campo obligatorio", "Selecciona una opción"), jerga técnica o códigos, palabras de culpa ("prohibido", "ilegal", "olvidaste"), **"por favor"** (sugiere que es opcional), **"lo sentimos"** (no ayuda a arreglar), **"válido/inválido"** (no aportan) y el humor ("¡Ups!").
+- No uses mensajes de error para cosas que el usuario no puede arreglar (falta de permisos, no elegible, servicio caído): eso va en una página propia que explique qué hacer.
+
+## 3.14 Diálogos **[M3][GOV]**
+
+- **Solo para lo que bloquea** el uso normal o información crítica que exige una decisión; lo de prioridad baja o media va en un aviso breve (snackbar, 3.15). **[M3]**
+  ![Hacer: diálogo para una decisión crítica](Guia-de-diseno-UI-UX-imagenes/dialogo-01-hacer.jpg)
+  ![No hacer: diálogo para información de baja prioridad](Guia-de-diseno-UI-UX-imagenes/dialogo-02-no.jpg)
+- **Título con una pregunta concreta** que explique la decisión, y acciones claras; nada de preguntas ambiguas. **[M3]**
+  ![Hacer: título con pregunta concreta](Guia-de-diseno-UI-UX-imagenes/dialogo-03-hacer.jpg)
+  ![No hacer: pregunta ambigua](Guia-de-diseno-UI-UX-imagenes/dialogo-04-no.jpg)
+- **La acción de cancelar va a la izquierda** de la de confirmar. **[M3]**
+  ![No hacer: cancelar a la derecha de confirmar](Guia-de-diseno-UI-UX-imagenes/dialogo-06-no.jpg)
+- La acción de confirmar puede quedar **deshabilitada hasta que se elija algo**; la de cancelar, nunca. **[M3]**
+  ![Hacer: confirmar deshabilitado hasta elegir](Guia-de-diseno-UI-UX-imagenes/dialogo-05-hacer.jpg)
+- **El botón dice lo que hace** ("Crear", "Eliminar"), no "Aceptar"; no ofrezcas "Cancelar" si no hay una acción clara que cancelar. **[M3]**
+  ![Hacer: botón Crear que dice qué pasará](Guia-de-diseno-UI-UX-imagenes/dialogo-08-hacer.jpg)
+  ![No hacer: opciones confusas](Guia-de-diseno-UI-UX-imagenes/dialogo-07-no.jpg)
+- Usa un diálogo simple para **confirmar descartar cambios** sin guardar. **[M3]**
+  ![Hacer: confirmar descartar cambios](Guia-de-diseno-UI-UX-imagenes/dialogo-09-hacer.jpg)
+- Acciones destructivas: confirmación con botón de advertencia y texto explícito (ver 3.2). **[GOV]**
+
+## 3.15 Avisos breves (snackbars) **[M3]**
+
+- Para confirmar una acción sin interrumpir; **una línea** si se puede (en móvil, hasta dos); sin iconos, sin texto estilizado ni enlaces dentro (si hace falta, un botón).
+  ![No hacer: enlaces o texto estilizado en el aviso](Guia-de-diseno-UI-UX-imagenes/snackbar-03-no.jpg)
+- Ofrece **"Deshacer"** cuando la acción se puede revertir; no hace falta botón de cerrar (desaparece solo).
+  ![Hacer: acción Deshacer](Guia-de-diseno-UI-UX-imagenes/snackbar-01-hacer.jpg)
+- Aparece **delante del contenido, nunca delante de la navegación** ni del botón flotante; no se apilan varios a la vez.
+  ![No hacer: aviso delante de la navegación](Guia-de-diseno-UI-UX-imagenes/snackbar-02-no.jpg)
+
+## 3.16 Listas **[M3]**
+
+- Las miniaturas e imágenes de apoyo van **al inicio de la fila** (borde izquierdo), no al centro: así la lista se escanea.
+  ![Hacer: miniaturas al inicio de cada fila](Guia-de-diseno-UI-UX-imagenes/lista-01-hacer.jpg)
+  ![Cuidado: imágenes al centro dificultan escanear](Guia-de-diseno-UI-UX-imagenes/lista-02-cuidado.jpg)
+- Divisores solo en listas sin contenedor; en listas agrupadas, separa con espacio y relleno.
+
+## 3.17 Textos de interfaz **[M3][GOV]**
+
+- **Explica las consecuencias:** di qué pasará si el usuario actúa y cómo deshacerlo; nunca exageres ni manipules la decisión. **[M3]**
+  ![Hacer: explicar la consecuencia y cómo deshacer](Guia-de-diseno-UI-UX-imagenes/texto-01-hacer.jpg)
+  ![No hacer: tergiversar consecuencias para influir](Guia-de-diseno-UI-UX-imagenes/texto-02-no.jpg)
+- **Mayúscula de oración** en todo (ver 2.4). Abreviaturas solo si no hay espacio para la palabra completa. **[M3]**
+- Lenguaje simple y directo; lee el texto en voz alta para ver si suena natural. **[GOV]**
+
 ---
 
 # PARTE 4 — Patrones de pantalla (de "mal" a "mejor")
@@ -703,6 +964,8 @@ Paleta final: fondo crema/beige cálido, verde bosque (producto), botón primari
 - **Solución:** preselecciona la opción más común en cada campo; el trabajo del usuario pasa de "llenar desde cero" a "**escanear y ajustar**". Un default se lee como recomendación ("esto es lo que elige la mayoría").
 - **Aplicación:** reserva de mesa → "Tomorrow", 7:00 con chip "Popular time", 2 invitados, Indoor/Outdoor/Bar, botón "Search 12 Available Tables". El botón muestra que ya hay resultados esperando.
 - **REGLA:** "No hagas pensar al usuario cuando ya sabes la respuesta."
+- **Límite (resolución pBravoT con [GOV]):** preselecciona solo cuando el valor por defecto es seguro, es el más común y el usuario lo ve y puede cambiarlo (fecha, hora, cantidad, envío estándar). **Nunca preselecciones** respuestas sobre datos personales, consentimiento, elegibilidad, declaraciones legales ni nada con costo para el usuario: ahí, como en GOV.UK, ninguna opción marcada (Anexo C.11).
+
 
 ## 5.2 Efecto de gradiente de meta — nunca empieces en cero **[V3]**
 
@@ -1124,6 +1387,19 @@ Enlace al canal: https://www.youtube.com/@uxpeak (existe además 1 Short públic
 
 ---
 
+
+## Fuentes de sistemas de diseño y licencias
+
+Estas fuentes se citan con **[M3]**, **[GOV]** y **[USWDS]**. Los textos son traducciones y adaptaciones; las imágenes de Material 3 se redimensionaron y convirtieron a JPG.
+
+| Código | Fuente | Licencia y atribución |
+|---|---|---|
+| [M3] | Material Design 3, Google — https://m3.material.io (Typography, Color roles, Elevation, Grids & spacing, Accessibility, Content design, y las guías de Buttons, Text fields, Navigation bar, Cards, Dialogs, Lists y Snackbar) | Contenido, guías e imágenes bajo **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/) o Apache 2.0. © Google. Cambios: traducción al español, resumen y redimensionado de imágenes. |
+| [GOV] | GOV.UK Design System — https://design-system.service.gov.uk (Text input, Error message, Button, Radios, Question pages, Validation, Layout) | Documentación © Crown copyright bajo la **Open Government Licence v3.0** (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). *Contains public sector information licensed under the Open Government Licence v3.0.* Cambios: traducción y adaptación al español. |
+| [USWDS] | U.S. Web Design System — https://designsystem.digital.gov (Typography, Spacing units, Color) | Dominio público (**CC0 1.0**); se cita por trazabilidad. |
+
+Archivo de imágenes: `Guia-de-diseno-UI-UX-imagenes/` (68 imágenes de Material 3, nombradas `<tema>-<nn>-<hacer|no|cuidado>.jpg`).
+
 # ANEXO B — Checklist de revisión antes de entregar un diseño
 
 **Objetivo y usuario**
@@ -1166,6 +1442,16 @@ Enlace al canal: https://www.youtube.com/@uxpeak (existe además 1 Short públic
 **Sistema**
 - [ ] ¿Text styles y color styles creados y aplicados? ¿Capas con nombre y auto layout en todo?
 - [ ] ¿Probado en 2–3 anchos y, si es móvil, en un dispositivo real?
+**Accesibilidad y formularios [M3][GOV][USWDS]**
+- [ ] ¿Contraste 4,5:1 en texto normal y 3:1 en texto grande, iconos y bordes de controles? ¿El color nunca es la única señal?
+- [ ] ¿Objetivos táctiles de 48×48 (mínimo 44×44) con 8 px de separación?
+- [ ] ¿Cuerpo de texto ≥ 16 px, interlineado ~1,5 en cuerpo y ~1,2 en títulos, líneas de 45–90 caracteres (≤ 75 en formularios)?
+- [ ] ¿Espaciado solo con valores de la escala de 8 px?
+- [ ] ¿Cada campo con etiqueta visible encima (sin placeholder como etiqueta), "(opcional)" en lugar de asteriscos, ancho según el dato?
+- [ ] ¿Validación al enviar, sin borrar lo escrito, con resumen de errores arriba y mensaje junto al campo según 3.13?
+- [ ] ¿Diálogos solo para decisiones críticas, con título-pregunta, cancelar a la izquierda y botón que dice lo que hace?
+- [ ] ¿Barra inferior con 3–5 destinos con etiqueta, icono relleno en el activo, sin multicolor, y riel lateral en escritorio?
+
 
 ---
 
@@ -1181,3 +1467,10 @@ Enlace al canal: https://www.youtube.com/@uxpeak (existe además 1 Short públic
 8. Los videos son de un solo canal y de un solo equipo editorial: representan **su** criterio. Contrasta con el sistema de diseño y las guías de plataforma del proyecto (Material, Apple HIG) cuando existan.
 9. **No incluido:** el PDF "UXPeak Playbook" que ya estaba en la carpeta, y el Short "Next-Level Burger Website Animation Made in Figma".
 10. En el apartado 5.17 y en algunos juicios de criterio ("Nota de criterio") se añadieron aclaraciones de uso responsable que **no** provienen de los videos; están señaladas como tales.
+11. **Resolución de choques entre fuentes** (criterio pBravoT): manda la regla de accesibilidad y la del sistema de diseño profesional **[M3][GOV][USWDS]** sobre la del video cuando chocan, salvo que `DESIGN.md` documente una razón del proyecto.
+    - **Objetivos táctiles:** 48×48 (M3) sobre 44×44 (V7); 44×44 solo como mínimo absoluto o en iOS.
+    - **Etiquetas en la navegación inferior:** siempre con etiqueta (M3) salvo justificación en DESIGN.md (V7 permitía solo iconos para público joven).
+    - **Valores por defecto (5.1) vs. "no preseleccionar radios" (GOV):** preseleccionar solo valores seguros, comunes, visibles y editables; nunca en datos personales, consentimiento, elegibilidad, declaraciones legales o costos.
+    - **Sliders (4.17, 3.3) vs. "evitar sliders" (GOV):** si usas slider, ofrece siempre otra forma de ingresar el valor (campo o botones).
+    - **Barra de progreso de pasos (3.9b, 5.2) vs. "probar primero sin indicador" (GOV):** en formularios de servicio, empieza sin indicador o con uno simple ("Paso 2 de 4"); el progreso inicial (5.2) aplica a onboarding de producto.
+12. Las imágenes de Material 3 muestran el estilo visual de Google (formas, color dinámico): tómalas como ejemplos del **principio**, no como estética a copiar. La estética del proyecto la define `DESIGN.md`.

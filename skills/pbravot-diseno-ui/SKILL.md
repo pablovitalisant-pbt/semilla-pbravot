@@ -32,5 +32,7 @@ Protocolo completo: `~/.claude/PBRAVOT-DISENO.md`. Este skill es el recordatorio
 ## Al entregar
 
 - Cita las reglas aplicadas: `[Guía 2.3 Espaciado]`, `[Guía 4.3 Ficha de producto]`, `[Playbook p.24 Whitespace]`.
-- Pega el checklist del Anexo B de la guía UXPeak, punto por punto (cumple / no aplica / no cumple + por qué).
+- Pega el checklist del Anexo B de la guía de diseño de la semilla, punto por punto (cumple / no aplica / no cumple + por qué).
+- Mira las imágenes de ejemplo de las secciones que aplicas (`Guia-de-diseno-UI-UX-imagenes/`): son casos reales "Hacer / No hacer" de Material 3.
+- Si dos reglas chocan, aplica el Anexo C.11 de la guía.
 - No cites como hechos las cifras de conversión de las guías (Anexo C).

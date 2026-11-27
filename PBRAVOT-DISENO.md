@@ -8,8 +8,10 @@
 
 ## 1. Guías de diseño obligatorias
 
-La semilla instala en `~/.claude/diseno/` su guía de diseño (carpeta `diseno/` del repo: la guía
-UXPeak, siempre, para todo usuario) más las guías propias que cada usuario agregue
+La semilla instala en `~/.claude/diseno/` su guía de diseño (carpeta `diseno/` del repo, siempre y
+para todo usuario: `Guia-de-diseno-UI-UX.md`, que une los videos públicos de UXPeak con Material
+Design 3, GOV.UK Design System y USWDS, más 68 imágenes reales "Hacer / No hacer" de Material 3 en
+`Guia-de-diseno-UI-UX-imagenes/`) más las guías propias que cada usuario agregue
 (instalar-semilla.ps1 `-GuiasDiseno`, ver sección 8). Punto de entrada: **`~/.claude/diseno/INDICE.md`**.
 
 **REGLA SIN EXCEPCIÓN:** cada vez que alguien (Director, Programador o un agente) diseñe, proponga,
@@ -21,14 +23,15 @@ vacío, texto de interfaz, colores, tipografía, espaciado, animación—, prime
    temas, elegidos por lo que cada una cubre mejor (no por orden ni por origen). Para cada tema del
    trabajo se lee PRIMERO su guía principal y después las demás como complemento. Si dos guías se
    contradicen, manda la principal del tema y la contradicción se anota en el contrato.
-   Con las guías actuales: la guía UXPeak (`.md`) manda en proceso, componentes con medidas, patrones
-   de pantalla, psicología/textos, movimiento, recetas y el checklist final; *The UI/UX Playbook*
-   (si el usuario lo instaló) manda en fundamentos visuales (jerarquía, proximidad, alineación,
-   contraste, espacio en blanco, layout, balance, color, tipografía, costo de interacción).
+   Con las guías actuales: la guía de la semilla manda en todo el diseño de UI (fundamentos,
+   accesibilidad, componentes, formularios, patrones, psicología, movimiento y checklist); *The
+   UI/UX Playbook* (si el usuario lo instaló) es complemento de ejemplos visuales. Dentro de la guía,
+   los choques entre fuentes se resuelven con su Anexo C.11.
 3. Guías `.md`: leer con su índice (`<slug>.indice.md`) solo las secciones que aplican. Guías en PDF
    (carpeta `<slug>/`): buscar el tema en `texto.md` (marcas `## Pagina N`) y mirar las imágenes
    `paginas/p-NNN.jpg` de esas páginas: los ejemplos "bien / mal" son visuales.
-4. Antes de entregar: pasar el **checklist del Anexo B** de la guía UXPeak y pegar el resultado.
+4. Mirar las imágenes de ejemplo de las secciones que aplican (`Guia-de-diseno-UI-UX-imagenes/`).
+5. Antes de entregar: pasar el **checklist del Anexo B** de la guía de la semilla y pegar el resultado.
 
 **Evidencia:** todo Contrato de UI y todo cierre de un slice con UI cita las reglas aplicadas
 (ej. `[Guía 2.3 Espaciado]`, `[Guía 4.3 Ficha de producto]`, `[Playbook p.24 Whitespace]`).
@@ -185,14 +188,16 @@ existentes y declara su rol; nunca la deja "principal" por defecto sin evaluarla
 
 Procesamiento:
 
-- `.md`: se copia y se genera su índice de títulos con número de línea.
+- `.md`: se copia y se genera su índice de títulos con número de línea. Si tiene al lado una carpeta
+  `<nombre>-imagenes/`, se copia también (los enlaces relativos siguen funcionando).
 - `.pdf`: se copia, se extrae el texto por página (`texto.md`, marcas `## Pagina N`) y cada página
   como imagen (`paginas/p-NNN.jpg`), con `pdftotext` / `pdftoppm` (Poppler o MiKTeX). Sin esas
   herramientas queda solo el PDF y se avisa.
 - `INDICE.md`: lista de guías, cómo usarlas y los índices.
 
 **Qué puede ir en `diseno/` del repo:** solo material propio o con licencia que permita
-redistribuirlo (como la guía UXPeak, que es una síntesis propia). Libros o cursos pagos de terceros
-(ej. *The UI/UX Playbook* de UXPeak, que se vende) no se suben: quien tenga su copia la agrega con
+redistribuirlo (la guía cita sus fuentes y licencias en el Anexo A: Material 3 bajo CC BY 4.0,
+GOV.UK bajo Open Government Licence v3.0, USWDS en dominio público). Libros o cursos pagos de
+terceros (ej. *The UI/UX Playbook* de UXPeak, que se vende) no se suben: quien tenga su copia la agrega con
 `-GuiasDiseno`. `deep.ps1` y `codex.ps1` le dan al Programador acceso de lectura a
 `~/.claude/diseno/` y le anteponen el recordatorio `diseno-prompt.md` en cada fase.

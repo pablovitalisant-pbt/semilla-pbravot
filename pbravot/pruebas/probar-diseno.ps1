@@ -21,6 +21,11 @@ $ind = [IO.File]::ReadAllText((Join-Path $dest 'INDICE.md'))
 Assert ($ind -match 'mi-guia-de-diseno\.md\*\* \(PRINCIPAL\)') 'a) INDICE.md marca la primera como PRINCIPAL'
 Assert ($ind -match 'no existe') 'a) INDICE.md registra el aviso de la guia que falta'
 
+# (a2) la misma guia en dos rutas: se instala una sola vez
+$g2 = Join-Path $root 'copia-identica.md'; Copy-Item $g $g2
+& $prep -Guias $g, $g2 -Destino (Join-Path $root 'd3') *>&1 | Out-Null
+Assert (-not (Test-Path (Join-Path $root 'd3\copia-identica.md'))) 'a2) duplicada por contenido: se omite'
+Assert (([IO.File]::ReadAllText((Join-Path $root 'd3\INDICE.md'))) -match '\(1 guias\)|1\. \*\*mi-guia' ) 'a2) INDICE con una sola guia'
 # (b) sin ninguna guia valida: exit 1
 & $prep -Guias (Join-Path $root 'nada.md') -Destino (Join-Path $root 'd2') *>&1 | Out-Null
 Assert ($LASTEXITCODE -eq 1) 'b) sin guias validas: exit 1'

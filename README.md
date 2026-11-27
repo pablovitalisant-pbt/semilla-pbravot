@@ -84,9 +84,11 @@ Programador usa Sonnet a toda hora.
 - Las funciones `claude-deep`, `claude-sonnet` y `claude-orig` en tus perfiles de PowerShell 5.1 y 7.
 - Los permisos, plugins (ponytail, improve, github) y ajustes de modelo en `~/.claude/settings.json`.
 - Playwright MCP (versión fijada en `pbravot/playwright-mcp.txt`) para el Agente de QA.
-- El skill `pbravot-diseno-ui` en `~/.claude/skills/` y, si se las das, tus **guías de diseño de UI** en
-  `~/.claude/diseno/` (texto, índices e imágenes por página): `instalar-semilla.ps1 -GuiasDiseno <guia.md>,<libro.pdf>`.
-  Se recuerdan para las próximas instalaciones. No se suben al repo (pueden tener derechos de terceros).
+- El skill `pbravot-diseno-ui` en `~/.claude/skills/` y la **guía de diseño de UI** de la semilla (carpeta
+  `diseno/`) en `~/.claude/diseno/`, con su índice: Claude la lee siempre antes de tocar una UI.
+  Opcional: agregar guías propias (ej. un libro de diseño que compraste, en PDF: se instala con texto e
+  imagen por página) con `instalar-semilla.ps1 -GuiasDiseno <guia.md>,<libro.pdf>`; se recuerdan para las
+  próximas instalaciones. Los libros de terceros no se suben al repo.
 - Tus instrucciones de claude.ai personalizadas en `~/.claude/pbravot/instrucciones-claude-chat.md`
   y copiadas al portapapeles: pégalas en **claude.ai → Settings → Profile → Preferencias personales**.
 
@@ -172,6 +174,7 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `PBRAVOT-PARALELO.md` | Slices en paralelo: plan de oleadas, worktrees, integración |
 | `PBRAVOT-DISENO.md` | Diseño de UI: DESIGN.md, Contrato de UI, guías de diseño, fuentes de componentes, reglas anti-slop |
 | `skills/pbravot-diseno-ui/` | Skill de Claude Code que se activa al diseñar o tocar UI |
+| `diseno/` | Guías de diseño de UI que la semilla instala a todo usuario (la primera es la principal) |
 | `pbravot/diseno-preparar.ps1`, `pbravot/diseno-prompt.md` | Instala las guías de diseño en `~/.claude/diseno/` y recordatorio que se antepone a cada prompt |
 | `pbravot/paralelo.ps1` | Un worktree y una rama por slice: crear / estado / integrar / limpiar |
 | `pbravot/codex.ps1` | Alternativa opcional a `deep.ps1` con Codex como Programador |

@@ -8,7 +8,8 @@
 #  1. Averigua el nombre del usuario (-Nombre, o el de su cuenta de Claude, o lo pregunta) y personaliza
 #     los protocolos con ese nombre ({{USUARIO}}) y la ruta de este repo ({{SEMILLA}})
 #  2. Copia los protocolos .md a ~/.claude, los scripts del Modo PowerShell a ~/.claude/pbravot y los skills a ~/.claude/skills
-#  2b. Guias de diseno de UI (-GuiasDiseno <archivos .md/.pdf o carpeta>; se recuerda en usuario.json) -> ~/.claude/diseno
+#  2b. Guias de diseno de UI -> ~/.claude/diseno: las de la semilla (carpeta diseno\, siempre) + las propias del usuario
+#      (-GuiasDiseno <archivos .md/.pdf o carpeta>, opcional; se recuerda en usuario.json)
 #  3. Retira archivos de versiones anteriores (PBT-IA) a ~/.claude/backups
 #  4. API key de DeepSeek cifrada con DPAPI (nunca en texto plano ni en el entorno)
 #  5. Engancha pbravot-perfil.ps1 en los perfiles de PowerShell 5.1 y 7 (claude-deep, claude-sonnet, claude-orig)
@@ -108,15 +109,16 @@ foreach ($sk in Get-ChildItem (Join-Path $repo 'skills') -Directory -ErrorAction
     Ok "skill $skDest"
 }
 
-# --- 2b. Guias de diseno de UI (PBRAVOT-DISENO.md). No van en el repo: cada usuario instala las suyas.
-if ($GuiasDiseno.Count -gt 0) {
+# --- 2b. Guias de diseno de UI (PBRAVOT-DISENO.md): las de la semilla siempre (la primera es la principal)
+#      + las propias del usuario (-GuiasDiseno). Material de terceros con derechos (libros) no va en el repo.
+$guiasSemilla = @(Get-ChildItem (Join-Path $repo 'diseno') -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.md', '.pdf' } | Sort-Object Name | ForEach-Object { $_.FullName })
+$todasGuias = @($guiasSemilla + $GuiasDiseno)
+if ($todasGuias.Count -gt 0) {
     try {
-        & (Join-Path $destP 'diseno-preparar.ps1') -Guias $GuiasDiseno -Destino (Join-Path $dest 'diseno')
+        & (Join-Path $destP 'diseno-preparar.ps1') -Guias $todasGuias -Destino (Join-Path $dest 'diseno')
         if ($LASTEXITCODE -eq 1) { Pend 'no se pudo instalar ninguna guia de diseno: revisa las rutas en -GuiasDiseno' } else { Ok "guias de diseno en $dest\diseno (INDICE.md)" }
     } catch { Pend "guias de diseno: $($_.Exception.Message)" }
-} else {
-    Pend 'sin guias de diseno de UI: instalar-semilla.ps1 -GuiasDiseno <guia.md>,<libro.pdf> (opcional; ver PBRAVOT-DISENO.md)'
-}
+} else { Pend 'falta la carpeta diseno\ de la semilla: vuelve a clonar el repo' }
 
 # --- 3. Retirar versiones anteriores
 foreach ($f in $legacy) {

@@ -8,8 +8,9 @@
 
 ## 1. Guías de diseño obligatorias
 
-La semilla instala en `~/.claude/diseno/` las guías de diseño de {{USUARIO}} (instalar-semilla.ps1
-`-GuiasDiseno`, ver sección 8). Punto de entrada: **`~/.claude/diseno/INDICE.md`**.
+La semilla instala en `~/.claude/diseno/` su guía de diseño (carpeta `diseno/` del repo: la guía
+UXPeak, siempre, para todo usuario) más las guías propias que cada usuario agregue
+(instalar-semilla.ps1 `-GuiasDiseno`, ver sección 8). Punto de entrada: **`~/.claude/diseno/INDICE.md`**.
 
 **REGLA SIN EXCEPCIÓN:** cada vez que alguien (Director, Programador o un agente) diseñe, proponga,
 construya o corrija una UI o una parte de una UI —pantalla, sección, componente, formulario, estado
@@ -162,9 +163,15 @@ usuario ve), y el Programador mueve los colores en duro a tokens. Desde ahí rig
 
 ## 8. Instalación de las guías (`diseno-preparar.ps1`)
 
-`instalar-semilla.ps1 -GuiasDiseno <archivo.md>,<archivo.pdf>,...` (o una carpeta: toma sus `.md` y
-`.pdf` de primer nivel). La ruta queda en `~/.claude/pbravot/usuario.json` y cada reinstalación
-regenera `~/.claude/diseno/`:
+Cada instalación regenera `~/.claude/diseno/` con:
+
+1. **Las guías de la semilla** (carpeta `diseno/` del repo), siempre y para todo usuario: no hay que
+   hacer nada. La primera es la principal.
+2. **Las guías propias del usuario**, opcionales: `instalar-semilla.ps1 -GuiasDiseno <archivo.md>,<archivo.pdf>,...`
+   (o una carpeta: toma sus `.md` y `.pdf` de primer nivel). Quedan en `~/.claude/pbravot/usuario.json`
+   y se reinstalan solas. Un archivo idéntico a uno ya incluido se instala una sola vez.
+
+Procesamiento:
 
 - `.md`: se copia y se genera su índice de títulos con número de línea.
 - `.pdf`: se copia, se extrae el texto por página (`texto.md`, marcas `## Pagina N`) y cada página
@@ -172,6 +179,8 @@ regenera `~/.claude/diseno/`:
   herramientas queda solo el PDF y se avisa.
 - `INDICE.md`: lista de guías, cómo usarlas y los índices.
 
-Las guías no se suben al repo de la semilla (pueden tener derechos de autor de terceros): cada
-usuario instala las suyas. `deep.ps1` y `codex.ps1` le dan al Programador acceso de lectura a
+**Qué puede ir en `diseno/` del repo:** solo material propio o con licencia que permita
+redistribuirlo (como la guía UXPeak, que es una síntesis propia). Libros o cursos pagos de terceros
+(ej. *The UI/UX Playbook* de UXPeak, que se vende) no se suben: quien tenga su copia la agrega con
+`-GuiasDiseno`. `deep.ps1` y `codex.ps1` le dan al Programador acceso de lectura a
 `~/.claude/diseno/` y le anteponen el recordatorio `diseno-prompt.md` en cada fase.

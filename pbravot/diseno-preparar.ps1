@@ -3,7 +3,7 @@
 # Uso:
 #   diseno-preparar.ps1 -Guias <archivo.md>,<archivo.pdf>,<carpeta>,... [-Destino <ruta>]
 #
-# - Una carpeta aporta sus .md y .pdf de primer nivel (orden alfabetico).
+# - Una carpeta aporta sus .md y .pdf de primer nivel (orden alfabetico). Archivos identicos (mismo hash) se instalan una vez.
 # - La primera guia de la lista es la principal.
 # - .md : se copia como <slug>.md y se genera <slug>.indice.md (titulos con numero de linea).
 # - .pdf: carpeta <slug>\ con el PDF original, texto.md (marcas "## Pagina N") y paginas\p-NNN.jpg
@@ -43,6 +43,9 @@ foreach ($g in @($Guias | ForEach-Object { $_ -split ',' } | Where-Object { $_.T
     } else { Warn "no existe: $g" }
 }
 $archivos = @($archivos | Select-Object -Unique)
+# La misma guia en dos rutas (ej. la copia de la semilla y el original del usuario) se instala una sola vez
+$hashes = @{}
+$archivos = @($archivos | Where-Object { $h = (Get-FileHash $_ -Algorithm SHA256).Hash; if ($hashes.ContainsKey($h)) { Ok "duplicada, se omite: $_"; $false } else { $hashes[$h] = $true; $true } })
 if ($archivos.Count -eq 0) { Warn 'ninguna guia de diseno valida'; exit 1 }
 
 # 2. Regenerar el destino (dentro de ~/.claude; se vacia solo esta carpeta)

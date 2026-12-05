@@ -30,6 +30,7 @@ do {
     $alertas = @(); $abiertas = 0
     $previos = @{}
     if (Test-Path $memo) { Get-Content $memo | ForEach-Object { $c = $_ -split '\|'; if ($c.Count -eq 2) { $previos[$c[0]] = [datetime]$c[1] } } }
+    # umbrales 3/5/10 min: mantener iguales en espera.ps1 (Infracciones y estado) y vigia-esperas.ps1
     foreach ($f in Get-ChildItem $d -Filter *.json -ErrorAction SilentlyContinue) {
         try { $o = Get-Content $f.FullName -Raw | ConvertFrom-Json } catch { continue }
         if ($o.revisado) { continue }

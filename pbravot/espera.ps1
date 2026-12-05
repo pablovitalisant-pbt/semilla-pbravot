@@ -27,7 +27,7 @@ $utf8 = New-Object Text.UTF8Encoding $false
 $ahora = Get-Date
 $defecto = @{ 'deep-BCD' = 20; 'deep-A' = 10; 'deep-DEBUG' = 12; 'sonnet-BCD' = 18; 'codex-BCD' = 15; 'verificar' = 4; 'e2e' = 20; 'db' = 10; 'qa-ciclo' = 15; 'otro' = 10 }
 
-function Leer($n) { $p = Join-Path $dir "$n.json"; if (Test-Path $p) { Get-Content $p -Raw | ConvertFrom-Json } else { $null } }
+function Leer($n) { $p = Join-Path $dir "$n.json"; if (Test-Path $p) { try { Get-Content $p -Raw | ConvertFrom-Json } catch { $null } } else { $null } }
 function Guardar($o) { [IO.File]::WriteAllText((Join-Path $dir "$($o.name).json"), ($o | ConvertTo-Json -Compress), $utf8) }
 function Estimar([string]$t) {
     $seg = @()
@@ -42,8 +42,9 @@ function Estimar([string]$t) {
 # Puerta (como el hook de ponytail): no se lanza trabajo nuevo con esperas descuidadas.
 function Infracciones {
     $r = @()
+    # umbrales 3/5/10 min: mantener iguales en espera.ps1 (Infracciones y estado) y vigia-esperas.ps1
     foreach ($f in Get-ChildItem $dir -Filter *.json -ErrorAction SilentlyContinue) {
-        $o = Get-Content $f.FullName -Raw | ConvertFrom-Json
+        try { $o = Get-Content $f.FullName -Raw | ConvertFrom-Json } catch { continue }
         if ($o.revisado) { continue }
         if ($o.estado -eq 'corriendo' -and -not $o.recordatorio -and ($ahora - [datetime]$o.inicio).TotalMinutes -gt 3) { $r += "FALTA RECORDATORIO: $($o.name)" }
         elseif ($o.estado -eq 'corriendo' -and $o.recordatorio -and ($ahora - [datetime]$o.recordatorio).TotalMinutes -gt 5) { $r += "RECORDATORIO VENCIDO: $($o.name)" }
@@ -75,7 +76,8 @@ switch ($Accion) {
     }
     'fin' {
         $o = Leer $Name
-        if (-not $o) { $o = [pscustomobject]@{ name = $Name; tipo = $Tipo; estado = ''; inicio = $ahora.ToString('s'); estimadoMin = 0; base = ''; recordatorio = $null; fin = $null; revisado = $null } }
+        # sin registro previo no se inventa nada: ni historial falso (0 s) ni json nuevo.
+        if (-not $o) { "ESPERA_SIN_INICIO name=$Name"; exit 0 }
         $o.estado = 'terminado'; $o.fin = $ahora.ToString('s')
         $seg = [int]($ahora - [datetime]$o.inicio).TotalSeconds
         Guardar $o
@@ -98,8 +100,9 @@ switch ($Accion) {
     'estimar' { $e = Estimar $Tipo; "ESTIMADO tipo=$Tipo minutos=$($e.minutos) ($($e.base))" }
     'estado' {
         $hay = $false
+        # umbrales 3/5/10 min: mantener iguales en espera.ps1 (Infracciones y estado) y vigia-esperas.ps1
         foreach ($f in Get-ChildItem $dir -Filter *.json) {
-            $o = Get-Content $f.FullName -Raw | ConvertFrom-Json
+            try { $o = Get-Content $f.FullName -Raw | ConvertFrom-Json } catch { continue }
             if ($o.revisado) { continue }
             $hay = $true
             $min = [int]($ahora - [datetime]$o.inicio).TotalMinutes
@@ -108,7 +111,7 @@ switch ($Accion) {
                 $hace = [int]($ahora - [datetime]$o.fin).TotalMinutes
                 "TERMINADO_SIN_REVISAR name=$($o.name) tipo=$($o.tipo) hace=${hace}min -> revisalo ahora y marca -Accion revisado"
             } else {
-                $flag = if (-not $o.recordatorio) { ' <<< FALTA RECORDATORIO' } elseif ([datetime]$o.recordatorio -lt $ahora.AddMinutes(-2)) { ' <<< RECORDATORIO VENCIDO' } else { '' }
+                $flag = if (-not $o.recordatorio) { ' <<< FALTA RECORDATORIO' } elseif (($ahora - [datetime]$o.recordatorio).TotalMinutes -gt 5) { ' <<< RECORDATORIO VENCIDO' } else { '' }
                 "CORRIENDO name=$($o.name) tipo=$($o.tipo) lleva=${min}min estimado=$($o.estimadoMin)min $rec$flag"
             }
         }

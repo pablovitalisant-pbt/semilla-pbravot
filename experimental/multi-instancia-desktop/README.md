@@ -50,9 +50,10 @@ Situación verificada el 2026-11-27 en el PC de Pablo:
 |---------|----------|
 | `paquete\INSTALAR.cmd` | Doble clic: ejecuta `Install.ps1`. |
 | `paquete\Install.ps1` | Crea `Documentos\claude-multi-instance\` (bin, backup, LEEME), los perfiles, `profiles.json`, los 6 accesos del escritorio y registra el controlador `PabloClaudeMulti.claude`. Respalda `config.json` y `claude_desktop_config.json` (pueden tener claves MCP: no compartir el respaldo). |
-| `paquete\Launch.ps1` | Abre una instancia: `-Profile Principal|Cuenta2|Cuenta3 [-Login] [-Url]`. |
+| `paquete\Launch.ps1` | Abre una instancia: `-Profile Principal|Cuenta2|Cuenta3 [-Login] [-Url]` y lanza el vigía oculto. |
+| `paquete\Vigia.ps1` | Reabre las cuentas que Windows cierra al actualizar Claude Desktop. Una sola copia (mutex), se apaga sola tras 30 minutos sin actividad. No registra enlaces ni datos de sesión. |
 | `paquete\Route.ps1` | Enrutador del login `claude://` (ver 2.3). |
-| `paquete\Remove-Shortcuts.ps1` | Borra solo los accesos que apuntan a esta instalación. No borra datos. |
+| `paquete\Remove-Shortcuts.ps1` | Borra solo los accesos que apuntan a esta instalación, detiene el vigía y borra su estado y registro. No borra datos de los perfiles. |
 | `paquete\LEEME.md` | LEEME original del paquete (lo copia `Install.ps1`). Describe la revisión de fuentes. |
 | `paquete\VALIDACION.txt` | Validación original del paquete (antes de instalarlo). Quedó desactualizada: ver sección 6. |
 | `pbravot-cuenta.ps1` | Función `claude-cuenta 1|2|3` para elegir con qué cuenta corren el Director CLI y los Programadores en una terminal (sección 5). |
@@ -124,6 +125,8 @@ Verificado:
 - Desde el chat de Cuenta3: PowerShell de Windows (Windows-MCP), lectura de una carpeta conectada,
   Chrome del usuario (extensión Claude in Chrome), `claude-deep`.
 - `CLAUDE_CONFIG_DIR` llega a procesos hijos y a procesos ocultos lanzados con `Start-Process`.
+- `Vigia.ps1` (reapertura tras actualización): probado con pruebas unitarias (48 aserciones, hora
+  simulada), no con una actualización real.
 
 No verificado / límites conocidos:
 - **Cowork en varias instancias a la vez: SI funciona (corregido el 2026-11-27).** Una primera prueba
@@ -137,6 +140,9 @@ No verificado / límites conocidos:
 - `deep.ps1 -Detach` completo con una cuenta secundaria: pendiente del `/login` CLI.
 - Comportamiento tras una actualización de Claude Desktop: no probado (el icono de los accesos puede
   requerir reinstalar; si la app dejara de respetar `--user-data-dir` esto deja de funcionar).
+  `Vigia.ps1` solo funciona si las cuentas se abrieron con los accesos o con `Launch.ps1`; no se
+  probó durante una actualización real. Límite conocido: una cuenta cerrada a mano menos de 3 minutos
+  antes de una actualización será reabierta por el vigía.
 - La copia de `settings.json` por cuenta no se actualiza sola si cambia el original.
 - `claude-deep` no reenvía la entrada por tubería: usar `claude-deep -p "texto"`, no `"texto" | claude-deep`.
 - Separar perfiles no es una barrera de seguridad: todo corre con el mismo usuario de Windows.
@@ -145,7 +151,8 @@ No verificado / límites conocidos:
 
 1. Configuración → Aplicaciones predeterminadas → protocolo CLAUDE → volver a elegir **Claude**.
 2. Cerrar las ventanas secundarias.
-3. Ejecutar `Documentos\claude-multi-instance\bin\Remove-Shortcuts.ps1`.
+3. Ejecutar `Documentos\claude-multi-instance\bin\Remove-Shortcuts.ps1`: además de los accesos,
+   detiene el vigía y borra `bin\vigia-estado.json` y `vigia.log`.
 
 Se conservan perfiles, sesiones y respaldos; el controlador adicional queda registrado pero sin
 seleccionar. No borrar `Claude-Data` ni las carpetas de perfil sin revisar antes su contenido.

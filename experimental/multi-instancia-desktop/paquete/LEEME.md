@@ -31,8 +31,9 @@ Scripts propios, preparados para ejecutar en tu sesion normal de Windows, sin pe
 
 - Install.ps1: comprueba el paquete y crea el proyecto en Mis Documentos\claude-multi-instance. Guarda copias locales de config.json y claude_desktop_config.json si existen. No respalda las cookies ni el historial completo. No modifica los originales.
 - Launch.ps1: Principal se abre sin --user-data-dir para conservar el comportamiento oficial. Cuenta2 y Cuenta3 usan carpetas diferentes, rutas entrecomilladas y CLAUDE_CONFIG_DIR independiente.
+- Vigia.ps1: se inicia oculto con cada acceso; si Windows cierra las instancias secundarias al actualizar Claude Desktop, las reabre. Una sola copia (mutex), se detiene sola tras 30 minutos sin actividad, no usa tareas programadas ni arranque automatico y no registra enlaces ni datos de sesion.
 - Route.ps1: destino elegido expresamente por el acceso Iniciar sesion, con caducidad de diez minutos y consumo de una sola vez. No guarda URLs ni tokens en un log. Rechaza comillas, saltos de linea y esquemas distintos de claude://.
-- Remove-Shortcuts.ps1: elimina solo los accesos que siguen apuntando a esta instalacion. Conserva todos los datos.
+- Remove-Shortcuts.ps1: elimina solo los accesos que siguen apuntando a esta instalacion, detiene el vigia y borra su estado y su registro. Conserva todos los datos.
 - INSTALAR.cmd: punto de entrada de doble clic.
 
 Los scripts no se actualizan automaticamente, no hacen llamadas de red propias y no descifran credenciales. Claude sigue comunicandose con sus servicios habituales. La separacion de perfiles no es una barrera de seguridad entre programas que corren con el mismo usuario de Windows.
@@ -64,7 +65,7 @@ Cowork simultaneo no esta validado. CLAUDE_CONFIG_DIR no demuestra aislamiento c
 
 ## Restauracion y mantenimiento
 
-Para volver al comportamiento habitual, seleccionar Claude oficial como controlador del protocolo CLAUDE en Aplicaciones predeterminadas, cerrar las ventanas secundarias desde la aplicacion y ejecutar bin\Remove-Shortcuts.ps1. Abrir Claude desde su acceso original. Se conservan los perfiles, los respaldos y el registro del controlador adicional, que queda sin seleccionar. No borrar Claude-Data.
+Para volver al comportamiento habitual, seleccionar Claude oficial como controlador del protocolo CLAUDE en Aplicaciones predeterminadas, cerrar las ventanas secundarias desde la aplicacion y ejecutar bin\Remove-Shortcuts.ps1. Ese script tambien detiene el vigia y borra su estado y su registro. Abrir Claude desde su acceso original. Se conservan los perfiles, los respaldos y el registro del controlador adicional, que queda sin seleccionar. No borrar Claude-Data.
 
 No hay restauracion automatica de archivos de configuracion porque los originales no se editan. Los respaldos se crean durante la instalacion en backup\fecha-hora. Pueden contener claves MCP: conservarlos localmente y no compartirlos. Si habia accesos con los mismos nombres se guardan en el mismo respaldo; su restauracion es manual.
 

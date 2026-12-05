@@ -7,7 +7,7 @@ try {
     New-Item -ItemType Directory -Path $dest -Force | Out-Null
     $bin=Join-Path $dest 'bin'
     New-Item -ItemType Directory -Path $bin -Force | Out-Null
-    foreach($f in @('Launch.ps1','Route.ps1','Remove-Shortcuts.ps1')){Copy-Item -LiteralPath (Join-Path $PSScriptRoot $f) -Destination (Join-Path $bin $f) -Force}
+    foreach($f in @('Launch.ps1','Route.ps1','Vigia.ps1','Remove-Shortcuts.ps1')){Copy-Item -LiteralPath (Join-Path $PSScriptRoot $f) -Destination (Join-Path $bin $f) -Force}
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LEEME.md') -Destination (Join-Path $dest 'LEEME.md') -Force
     $main=Join-Path $env:LOCALAPPDATA ('Claude-Data\'+$pkg.PackageFamilyName.ToLowerInvariant())
     if(-not (Test-Path -LiteralPath $main)){$main=Join-Path $env:LOCALAPPDATA ('Packages\'+$pkg.PackageFamilyName+'\LocalCache\Roaming\Claude')}

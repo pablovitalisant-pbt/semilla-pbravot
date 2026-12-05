@@ -11,4 +11,8 @@ foreach($p in @('Principal','Cuenta2','Cuenta3','Cuenta4')){
         }
     }
 }
-Write-Host 'Accesos eliminados. Datos y sesiones conservados. Selecciona Claude como controlador CLAUDE en Aplicaciones predeterminadas.'
+# Stop this installation's vigia and remove its state and log.
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*Vigia.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Remove-Item -LiteralPath (Join-Path $PSScriptRoot 'vigia-estado.json') -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath (Join-Path (Split-Path $PSScriptRoot -Parent) 'vigia.log') -Force -ErrorAction SilentlyContinue
+Write-Host 'Accesos eliminados. Datos y sesiones conservados. Vigia detenido. Selecciona Claude como controlador CLAUDE en Aplicaciones predeterminadas.'

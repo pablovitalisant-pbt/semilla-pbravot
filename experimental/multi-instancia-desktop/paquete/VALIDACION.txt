@@ -8,3 +8,8 @@ Tres cuentas y persistencia: NO VERIFICADO.
 MCP secundarios y Cowork: NO VERIFICADO.
 Bloqueos: Get-AppxPackage acceso denegado; arranque del alias sin acceso al archivo;
 Windows UI: Managed execution requires a usable CODEX_CLI_PATH.
+
+2026-12-05
+Vigia.ps1: 48 aserciones OK (pruebas/probar-vigia.ps1, PowerShell 5.1, hora simulada).
+Sintaxis PowerShell: Vigia.ps1, Launch.ps1, Install.ps1, Remove-Shortcuts.ps1: OK.
+Vigia en una actualizacion real de Claude Desktop: NO PROBADO.

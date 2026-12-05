@@ -51,7 +51,7 @@ function Infracciones {
     }
     $r
 }
-# Vigia interno: mientras haya esperas abiertas en este _dt corre un proceso oculto que avisa a Pablo
+# Vigia interno: mientras haya esperas abiertas en este _dt corre un proceso oculto que avisa al usuario
 # en el escritorio si el Director se olvida (sin tarea programada de Windows). Termina solo.
 function Asegurar-Vigia {
     $pidF = Join-Path $dir 'vigia.pid'

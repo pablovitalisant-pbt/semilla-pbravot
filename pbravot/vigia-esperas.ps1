@@ -1,6 +1,6 @@
 # vigia-esperas.ps1 - Vigia interno de la regla "ningun minuto perdido" (Metodo pBravoT).
 # Lo arranca espera.ps1 -Accion inicio (oculto, uno por _dt) y termina solo cuando no quedan esperas
-# abiertas. No usa tareas programadas de Windows. Cada minuto revisa <_dt>\esperas y avisa a Pablo en
+# abiertas. No usa tareas programadas de Windows. Cada minuto revisa <_dt>\esperas y avisa al usuario en
 # el escritorio cuando:
 #   - una tarea lleva > 3 min corriendo y el Director no registro recordatorio;
 #   - el recordatorio vencio hace > 5 min y la tarea sigue sin revisar (el Director no desperto);

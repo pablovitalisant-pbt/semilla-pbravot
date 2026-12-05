@@ -68,7 +68,25 @@ try {
             ($rs.Codigo -eq 0) -and (@(0, 1) -contains $re.Codigo)
     }
 } finally {
+    # El inicio de una espera arranca un vigia oculto (vigia.pid). Se detiene SOLO el que esta prueba
+    # arranco: su CommandLine debe contener $tmp. Nunca se tocan vigias legitimos de otros proyectos.
+    Get-ChildItem $tmp -Recurse -Filter 'vigia.pid' -ErrorAction SilentlyContinue | ForEach-Object {
+        $v = [int](Get-Content $_.FullName -Raw)
+        $p = Get-CimInstance Win32_Process -Filter "ProcessId=$v" -ErrorAction SilentlyContinue
+        if ($p -and $p.CommandLine -and $p.CommandLine.Contains($tmp)) {
+            Stop-Process -Id $v -Force -ErrorAction SilentlyContinue
+            Wait-Process -Id $v -Timeout 5 -ErrorAction SilentlyContinue
+        }
+    }
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# Asercion final: tras el finally no puede quedar ningun powershell.exe con la ruta de esta prueba.
+$vivos = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -and $_.CommandLine.Contains($tmp) })
+if ($vivos.Count) {
+    "FALLA: quedan $($vivos.Count) vigia(s) de la prueba vivos (PID $($vivos.ProcessId -join ','))"
+    $script:fallas++
 }
 
 if ($script:fallas -eq 0) { 'RESULTADO: espera OK 3/3'; exit 0 }

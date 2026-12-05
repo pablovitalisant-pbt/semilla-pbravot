@@ -111,6 +111,12 @@ function Caso([string]$Id, [string]$Nombre, [scriptblock]$Cuerpo) {
 }
 
 $path0 = $env:PATH; $lad0 = $env:LOCALAPPDATA; $sec0 = $env:PBRAVOT_DEEPSEEK_SECRET
+# Hermetica: estas variables del proceso que llama no deben filtrarse a la foto golden.
+$envClaves = 'ANTHROPIC_BASE_URL', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_MODEL', 'ANTHROPIC_DEFAULT_OPUS_MODEL',
+    'ANTHROPIC_DEFAULT_SONNET_MODEL', 'ANTHROPIC_DEFAULT_HAIKU_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL', 'CLAUDE_CODE_EFFORT_LEVEL'
+$env0 = @{}
+foreach ($k in $envClaves) { $env0[$k] = [Environment]::GetEnvironmentVariable($k) }
+foreach ($k in $envClaves) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
 try {
     New-Item -ItemType Directory -Force -Path $bin, $repo | Out-Null
     $env:LOCALAPPDATA = Join-Path $tmp 'localappdata'
@@ -260,7 +266,20 @@ exit 0
             ($ce -match '(?m)^ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic$') -and
             ($ce -match '(?m)^ANTHROPIC_AUTH_TOKEN=k-fake$') -and ($ce -match '(?m)^ANTHROPIC_MODEL=deepseek-flash$') -and
             ($r.Salida -match 'tipo=deep-A estimado=10min') -and ((Leer (Join-Path $lg 'p1.md')) -eq 'RESULTADO FALSO')
-        @{ Ok = $ok; Detalle = 'claves/args/env/consola'; Dump = Volcar 'I1' $r.Codigo $r.Salida $dt $cap 'claude' }
+        $d = Volcar 'I1' $r.Codigo $r.Salida $dt $cap 'claude'
+        $script:fotoI1 = ($d -join "`n")
+        @{ Ok = $ok; Detalle = 'claves/args/env/consola'; Dump = $d }
+    }
+
+    Caso 'U4' 'hermetica: EFFORT_LEVEL del llamador no cambia la foto de I1' {
+        $dt = Nuevo-Dt 'U4'; Prompt $dt 'p1'
+        $cap = Env-Fake 'U4'
+        $env:CLAUDE_CODE_EFFORT_LEVEL = 'xyz'
+        try { $r = Correr $deep @('-Repo', $repo, '-Name', 'p1', '-Fase', 'A', '-Programador', 'deep', '-DtDir', $dt) }
+        finally { Remove-Item Env:CLAUDE_CODE_EFFORT_LEVEL -ErrorAction SilentlyContinue }
+        $m = ((Volcar 'I1' $r.Codigo $r.Salida $dt $cap 'claude') -join "`n")
+        $igual = ($m -eq $script:fotoI1)
+        @{ Ok = ($r.Codigo -eq 0) -and $igual; Detalle = "igual_a_I1=$igual"; Dump = @('caso=U4', "igual_a_I1=$igual") }
     }
 
     Caso 'I2' 'deep BCD sonnet: edita y no hereda entorno deep' {
@@ -433,6 +452,9 @@ exit 0
     $env:PATH = $path0
     $env:LOCALAPPDATA = $lad0
     if ($null -ne $sec0) { $env:PBRAVOT_DEEPSEEK_SECRET = $sec0 }
+    foreach ($k in $envClaves) {
+        if ($null -ne $env0[$k]) { Set-Item "Env:$k" $env0[$k] } else { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+    }
     # Solo procesos de esta prueba: su CommandLine contiene la carpeta temporal.
     Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
         Where-Object { $_.CommandLine -and $_.CommandLine.Contains($tmp) -and $_.ProcessId -ne $PID } |

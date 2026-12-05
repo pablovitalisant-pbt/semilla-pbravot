@@ -15,8 +15,8 @@ try {
     foreach ($s in $asuntos) {
         $m = [regex]::Match($s, '^(feat|fix|perf|refactor)(\(([^)]*)\))?!?:')
         if (-not $m.Success) { continue }
-        $sm = [regex]::Match($m.Groups[3].Value, '^s(\d+)')
-        $clave = if ($sm.Success) { 's' + $sm.Groups[1].Value } else { 'sin_scope:' + $s }
+        $sm = [regex]::Match($m.Groups[3].Value, '^(s\d+|lim\d+)')
+        $clave = if ($sm.Success) { $sm.Groups[1].Value } else { 'sin_scope:' + $s }
         if (-not $slices.Contains($clave)) { $slices.Add($clave) }
     }
     $n = $slices.Count

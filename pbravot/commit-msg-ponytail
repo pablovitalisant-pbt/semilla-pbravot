@@ -1,0 +1,19 @@
+#!/bin/sh
+# pbravot-ponytail-gate (Senal 2): rechaza un commit de codigo de un slice NUEVO si ya hay >= 5 slices
+# distintos desde el ultimo tag ponytail/*. Instalado por ponytail-instalar.ps1. Ver PBRAVOT-PUNTOS-REVISION.md.
+max=5
+subj=$(head -n1 "$1")
+echo "$subj" | grep -qE '^(feat|fix|perf|refactor)(\([^)]*\))?!?:' || exit 0
+slice_de() { sed -nE 's/^(feat|fix|perf|refactor)\((s[0-9]+)[^)]*\)!?:.*/\2/p'; }
+nuevo=$(echo "$subj" | slice_de)
+tag=$(git tag --list 'ponytail/*' --sort=-creatordate | head -n1)
+if [ -z "$tag" ]; then rango=HEAD; else rango="$tag..HEAD"; fi
+lista=$(git log $rango --no-merges --format=%s 2>/dev/null | grep -E '^(feat|fix|perf|refactor)(\([^)]*\))?!?:' | while read -r l; do s=$(echo "$l" | slice_de); [ -n "$s" ] && echo "$s" || echo "sin_scope:$l"; done | sort -u)
+n=$(printf '%s\n' "$lista" | grep -c .)
+if [ -n "$nuevo" ] && printf '%s\n' "$lista" | grep -qx "$nuevo"; then exit 0; fi
+if [ "$n" -ge "$max" ]; then
+  echo "pBravoT Senal 2: $n slices desde ${tag:-el inicio} (max $max). Corre /ponytail-audit, revisalo y crea el tag"
+  echo "  git tag ponytail/<aaaa-mm-dd>-<slice> <commit auditado>   antes de commitear codigo de un slice nuevo ($nuevo)."
+  exit 1
+fi
+exit 0

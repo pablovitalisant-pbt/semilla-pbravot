@@ -152,7 +152,7 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    (`qa-prod.ps1 -Repo <repo> -EsperarDeploy -Detach`, PBRAVOT-QA.md sección 7). FALLA o
    BLOQUEADO → notificación push a {{USUARIO}} de inmediato.
 8. **Registro:** entrada en `AUTO-LOG.md` del proyecto y actualización de CONTEXT-CLAUDE-CHAT.md
-   (último slice, contador ponytail). Fallas de QA del slice → MEJORAS-QA.md de la semilla y se
+   (último slice). Antes de lanzar el slice siguiente: mirar la línea ponytail= de verificar.ps1; con PROXIMO lanzar /ponytail-audit en paralelo, con VENCIDO el hook ya no deja commitear código de un slice nuevo. Fallas de QA del slice → MEJORAS-QA.md de la semilla y se
    corrigen antes del slice siguiente (PBRAVOT-QA.md sección 8). Siguiente slice.
 
 ### Desvíos conocidos del Programador (revisar siempre)

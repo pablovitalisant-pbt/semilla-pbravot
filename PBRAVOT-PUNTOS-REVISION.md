@@ -30,31 +30,28 @@ y el siguiente slice agrega un componente al dashboard, eso activa esta señal.
 
 ---
 
-### Señal 2 — Más de 5 slices completados sin commit de limpieza
+### Señal 2 — Más de 5 slices sin /ponytail-audit (MEDIDA POR GIT, no a mano)
 
-**Condición:** el contador de slices desde el último Ponytail audit supera 5.
+**Por qué es automática (2026-12-05):** el contador manual en CONTEXT-CLAUDE-CHAT.md se congeló en 0 y pasaron s18–s31 (120 commits) sin audit. La regla ya no depende de la memoria del Director.
 
-**Acción antes del slice N+6:**
+**Medición:** `~/.claude/pbravot/ponytail-estado.ps1 -Repo <repo>` cuenta los slices DISTINTOS (scope `sNN` de los commits `feat|fix|perf|refactor`; `s29sa`, `s29sg2` y `s29qa1` son el slice `s29`; un commit de código sin scope `sNN` cuenta como slice propio) desde el último tag `ponytail/*`.
+- `ponytail=OK` (< 4) · `ponytail=PROXIMO` (= 4: lanzar /ponytail-audit YA, en paralelo con el trabajo) · `ponytail=VENCIDO` (>= 5).
+
+**Bloqueos (no se pueden saltar sin borrar a mano un hook):**
+1. Hook `commit-msg` (instalado con `ponytail-instalar.ps1 -Repo <repo>`; los worktrees lo comparten): rechaza un commit de código de un slice NUEVO cuando ya hay 5 slices sin audit. Terminar un slice ya contado y commitear docs siguen permitidos.
+2. `verificar.ps1` escribe la línea `ponytail=...` en cada verificación.
+3. `paralelo.ps1 -Accion integrar` se niega con `resultado=PONYTAIL_VENCIDO`.
+
+**Cierre de un audit:**
 ```
-1. Correr: /ponytail-audit (en Modo PowerShell: prompt "/ponytail-audit" con deep.ps1 -Fase A)
-2. Revisar output — identificar archivos con complejidad acumulada
-3. Decidir: ¿hacemos un slice de limpieza antes de continuar?
-   - Si hay items críticos en el audit: sí, slice de limpieza primero
-   - Si todo está verde: documentar en CONTEXT-CLAUDE-CHAT.md y continuar
+1. /ponytail-audit (deep.ps1 o deep-genesis.ps1 -Fase A, prompt _dt/prompts/audit-<slice>.md) sobre el commit actual de main
+2. El Director revisa el informe: propuestas aceptadas -> slice de limpieza lim<N>; descartadas -> motivo en AUTO-LOG
+3. git tag -a ponytail/<aaaa-mm-dd>-<slice> <commit auditado> -m "<informe>"   (solo el Director, solo tras revisar)
+4. CONTEXT-CLAUDE-CHAT.md: "Último audit: <tag> — <informe>" (la cuenta la da ponytail-estado.ps1, no se escribe)
 ```
-
-El slice de limpieza no agrega funcionalidad. Solo reduce complejidad.
-Se commitea por separado con mensaje: `refactor: limpieza post-audit slice N`
-
-**Contador:** se lleva en CONTEXT-CLAUDE-CHAT.md:
-```markdown
-## Contador Ponytail
-Último audit: slice [N] — [fecha]
-Slices desde último audit: [X]
-```
+El slice de limpieza no agrega funcionalidad; se commitea como `refactor(lim<N>): ...`.
 
 ---
-
 ### Señal 3 — Antes del primer deploy a producción
 
 **Condición:** cualquier slice marcado como "listo para producción" o

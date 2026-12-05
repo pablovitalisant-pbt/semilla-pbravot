@@ -111,9 +111,8 @@ Activado: sí | no   (decidido en Sesión 0; se cambia solo si {{USUARIO}} lo pi
 ```
 
 ```markdown
-## Contador Ponytail
-Último audit: (ninguno)
-Slices desde último audit: 0
+## Ponytail (Señal 2)
+Último audit: (ninguno). La cuenta de slices la da ponytail-estado.ps1 desde git; no se escribe a mano.
 ```
 
 ```markdown
@@ -151,7 +150,7 @@ Reglas sin excepción:
   `guardas` si el proyecto tiene base de datos (formato en PBRAVOT-QA.md); se crea siempre, porque
   también protege los tests y el build. Solo con QA de UI activado y si hay login, crear además
   `.pbravot\qa-preparar` (cuentas sintéticas en la base de pruebas, idempotente).
-- git init y primer commit.
+- git init y primer commit; luego tag inicial y hook de la Señal 2: `git tag -a ponytail/<aaaa-mm-dd>-inicio HEAD -m inicio` y `& "$HOME\.claude\pbravot\ponytail-instalar.ps1" -Repo <repo>`.
 - Mensaje final: "Proyecto listo. Siguiente: el Director lanza el primer slice (Modo PowerShell)."
 
 Bloque de BUGS.md y AUTO-LOG.md (ubicar antes del git init):

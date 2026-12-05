@@ -89,7 +89,7 @@ Programador usa Sonnet a toda hora.
   Opcional: agregar guías propias (ej. un libro de diseño que compraste, en PDF: se instala con texto e
   imagen por página) con `instalar-semilla.ps1 -GuiasDiseno <guia.md>,<libro.pdf>`; se recuerdan para las
   próximas instalaciones. Los libros de terceros no se suben al repo.
-- Tus instrucciones de claude.ai personalizadas en `~/.claude/pbravot/instrucciones-claude-chat.md`
+- Tus instrucciones de claude.ai personalizadas en `~/.claude/pbravot/instrucciones-claude-chat.md` (el instalador las deja copiadas en el portapapeles y al final te pide, como paso obligatorio, pegarlas en claude.ai → Configuración → Instrucciones para Claude; en la app móvil: Perfil)
   y copiadas al portapapeles: pégalas en **claude.ai → Settings → Profile → Preferencias personales**.
 
 Es re-ejecutable: para actualizar, `git pull` y volver a correrlo (`-Force` evita preguntas).

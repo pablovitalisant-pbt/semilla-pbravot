@@ -199,7 +199,7 @@ Detalle: ~/.claude/PBRAVOT-DEBUGGING.md. Se activa con "hay un bug", "se rompió
 Detalle: ~/.claude/PBRAVOT-PUNTOS-REVISION.md. Se activan por señales; los ejecuta el Director.
 
 - Señal 1: el slice toca un archivo con entrada en BUGS.md o en "Zonas de riesgo conocidas" → leer la entrada, confirmar que el fix sigue intacto, declararlo en el contrato.
-- Señal 2: más de 5 slices sin ponytail audit → correr /ponytail-audit y decidir slice de limpieza. Contador en CONTEXT-CLAUDE-CHAT.md.
+- Señal 2: más de 5 slices sin ponytail audit → correr /ponytail-audit y decidir slice de limpieza. La cuenta la da ~/.claude/pbravot/ponytail-estado.ps1 desde git (línea ponytail= de verificar.ps1); con PROXIMO se lanza el audit en paralelo y con VENCIDO el hook commit-msg bloquea el código de un slice nuevo hasta crear el tag ponytail/<fecha>-<slice>. Nunca se lleva a mano.
 - Señal 3: antes de cada deploy a producción (incluye push a una rama que despliega sola) → /ponytail-audit verde, smoke E2E completo, zonas de riesgo cubiertas, diff de variables de entorno prod vs dev, build sin errores ni warnings, Fase E de regresión completa de los flujos críticos (si hay QA de UI) y UAT de {{USUARIO}} (gate humano). Después del deploy, con QA de UI: humo de solo lectura en producción (qa-prod.ps1).
 
 ---

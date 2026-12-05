@@ -37,7 +37,7 @@ $utf8 = New-Object Text.UTF8Encoding $false
 
 $md = @('CLAUDE.md', 'PBRAVOT-MODO-POWERSHELL.md', 'PBRAVOT-DEBUGGING.md', 'PBRAVOT-PUNTOS-REVISION.md',
         'PBRAVOT-FASE-B.md', 'PBRAVOT-SESION-0.md', 'PBRAVOT-QA.md', 'PBRAVOT-PARALELO.md', 'PBRAVOT-DISENO.md')
-$ps = @('deep.ps1', 'codex.ps1', 'paralelo.ps1', 'verificar.ps1', 'qa.ps1', 'qa-ciclo.ps1', 'qa-entorno.ps1', 'qa-auditar.ps1',
+$ps = @('deep.ps1', 'codex.ps1', 'paralelo.ps1', 'verificar.ps1', 'ponytail-estado.ps1', 'ponytail-instalar.ps1', 'commit-msg-ponytail', 'qa.ps1', 'qa-ciclo.ps1', 'qa-entorno.ps1', 'qa-auditar.ps1',
         'qa-cobertura.ps1', 'qa-registrar.ps1', 'qa-continuar.ps1', 'qa-env-prueba.ps1', 'qa-prod.ps1', 'qa-prod-sesion.ps1',
         'qa-prod-guardia.ps1', 'qa-prod-solo-lectura.js', 'qa-prod-agente.md', 'qa-prod-renovar.js', 'qa-prod-mecanico.js',
         'qa-prod-barrera.js', 'qa-prod-cobertura.ps1', 'qa-agente.md', 'pbravot-perfil.ps1', 'pbravot-comun.ps1', 'settings-pbravot.json',
@@ -233,7 +233,7 @@ if (Test-Path $codexDir) {
     Ok "Codex: $ag actualizado (Codex como Director)"
 }
 
-Pend "pega tus instrucciones en claude.ai -> Settings -> Profile -> Preferencias personales$clip. Archivo: $instr"
+Pend "OBLIGATORIO: pega las instrucciones personales del Metodo pBravoT en claude.ai -> Configuracion (Settings) -> Instrucciones para Claude (en la app movil: Perfil)$clip. Sin ellas Claude no actua como Director. Archivo listo para copiar y pegar: $instr"
 
 Write-Host ''
 Write-Host "Semilla pBravoT instalada, $Nombre." -ForegroundColor Cyan

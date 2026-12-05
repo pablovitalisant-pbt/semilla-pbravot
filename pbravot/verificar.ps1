@@ -82,4 +82,6 @@ if (Test-Path (Join-Path $Repo 'DESIGN.md')) {
         $hallazgos | Select-Object -First 20 | Add-Content $log
     } else { 'diseno=OK' | Add-Content $log }
 } else { 'diseno=NO_APLICA (sin DESIGN.md)' | Add-Content $log }
+# Senal 2 medida desde git (PBRAVOT-PUNTOS-REVISION.md): VENCIDO bloquea commits de codigo de un slice nuevo.
+try { & (Join-Path $PSScriptRoot 'ponytail-estado.ps1') -Repo $Repo | Add-Content $log } catch { 'ponytail=ERROR ' + $_.Exception.Message | Add-Content $log }
 'FIN' | Add-Content $log

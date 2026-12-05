@@ -103,6 +103,8 @@ if ($Accion -eq 'estado') {
 if ($Accion -eq 'integrar') {
     if (Invoke-Git $Repo @('status', '--porcelain')) { throw 'el repo principal tiene cambios sin commitear: resolverlos antes de integrar' }
     if ((Test-Path $wt) -and (Invoke-Git $wt @('status', '--porcelain') -Permitir)) { throw "el worktree $Name tiene cambios sin commitear: el Director commitea el slice en su rama antes de integrar" }
+    # Senal 2 (PBRAVOT-PUNTOS-REVISION.md): no se integra una rama que deja la cuenta de slices sin audit en VENCIDO.
+    if (Test-Path $wt) { $pt = & (Join-Path $PSScriptRoot 'ponytail-estado.ps1') -Repo $wt; if ($pt -like 'ponytail=VENCIDO*') { "resultado=PONYTAIL_VENCIDO"; $pt; 'Correr /ponytail-audit, revisarlo y crear el tag ponytail/<fecha>-<slice> antes de integrar.'; exit 1 } }
     $antes = Invoke-Git $Repo @('rev-parse', '--short', 'HEAD')
     $o = Invoke-Git $Repo @('merge', '--no-ff', '-m', "merge: slice $Name (oleada en paralelo)", $rama) -Permitir
     if ($LASTEXITCODE -ne 0) {

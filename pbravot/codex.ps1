@@ -54,6 +54,7 @@ $cx = @('exec', '--skip-git-repo-check', '--json', '--color', 'never', '-C', $Re
 if ($Fase -eq 'A') { $cx += @('-s', 'read-only') }
 else { $cx += @('-s', 'workspace-write', '-c', 'sandbox_workspace_write.network_access=true', '--add-dir', $DtDir) }
 $cx += '-'
+$g = (& (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion exigir 2>&1 | Out-String); if ($LASTEXITCODE -ne 0) { $g.Trim(); [IO.File]::WriteAllText($done, ((@('exit=1', "fase=$Fase", 'error=esperas_descuidadas') + ($g.Trim() -split "`r?`n")) -join "`r`n"), $utf8); exit 1 }
 try { & (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion inicio -Name $Name -Tipo "codex-$Fase" } catch { "espera=ERROR $($_.Exception.Message)" }
 $inicio = Get-Date
 $raw = ($prompt | & codex @cx 2> $err | Out-String)

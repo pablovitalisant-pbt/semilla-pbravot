@@ -41,6 +41,7 @@ try { $envResumen = Set-PBravoTEnvPrueba -Repo $Repo }
 catch { $envResumen = "env_prueba=ERROR $($_.Exception.Message)" }
 $envResumen | Add-Content $log
 if ($envResumen -like 'env_prueba=ERROR*') { 'FIN' | Add-Content $log; exit 1 }
+$g = (& (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion exigir 2>&1 | Out-String); if ($LASTEXITCODE -ne 0) { $g.Trim() | Add-Content $log; 'FIN' | Add-Content $log; exit 1 }
 try { & (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion inicio -Name "verif-$Name" -Tipo verificar | Add-Content $log } catch { }
 $pkg = Get-Content (Join-Path $Repo 'package.json') -Raw | ConvertFrom-Json
 $disponibles = @()

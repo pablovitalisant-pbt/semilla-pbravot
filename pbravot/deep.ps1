@@ -104,6 +104,7 @@ if ($Fase -ne 'A') {
         exit 1
     }
 }
+$g = (& (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion exigir 2>&1 | Out-String); if ($LASTEXITCODE -ne 0) { $g.Trim(); [IO.File]::WriteAllText($done, ((@('exit=1', "fase=$Fase", 'error=esperas_descuidadas') + ($g.Trim() -split "`r?`n")) -join "`r`n"), $utf8); exit 1 }
 try { & (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion inicio -Name $Name -Tipo "$Programador-$Fase" } catch { "espera=ERROR $($_.Exception.Message)" }
 $inicio = Get-Date
 $raw = ($prompt | & claude @cliArgs 2> $err | Out-String)

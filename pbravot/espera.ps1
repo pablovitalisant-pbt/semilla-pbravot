@@ -13,7 +13,7 @@
 # Tipos sugeridos: deep-BCD, deep-A, deep-DEBUG, sonnet-BCD, codex-BCD, verificar, e2e, db, qa-ciclo, otro.
 param(
     [Parameter(Mandatory = $true)][string]$DtDir,
-    [Parameter(Mandatory = $true)][ValidateSet('inicio', 'fin', 'recordatorio', 'revisado', 'estado', 'estimar')][string]$Accion,
+    [Parameter(Mandatory = $true)][ValidateSet('inicio', 'fin', 'recordatorio', 'revisado', 'estado', 'estimar', 'exigir')][string]$Accion,
     [string]$Name = '',
     [string]$Tipo = 'otro',
     [int]$Minutos = 0,
@@ -39,9 +39,37 @@ function Estimar([string]$t) {
     return [pscustomobject]@{ minutos = [int][Math]::Max(1, [Math]::Ceiling($med / 60)); base = "mediana de $($seg.Count) corridas" }
 }
 
+# Puerta (como el hook de ponytail): no se lanza trabajo nuevo con esperas descuidadas.
+function Infracciones {
+    $r = @()
+    foreach ($f in Get-ChildItem $dir -Filter *.json -ErrorAction SilentlyContinue) {
+        $o = Get-Content $f.FullName -Raw | ConvertFrom-Json
+        if ($o.revisado) { continue }
+        if ($o.estado -eq 'corriendo' -and -not $o.recordatorio -and ($ahora - [datetime]$o.inicio).TotalMinutes -gt 3) { $r += "FALTA RECORDATORIO: $($o.name)" }
+        elseif ($o.estado -eq 'corriendo' -and $o.recordatorio -and ($ahora - [datetime]$o.recordatorio).TotalMinutes -gt 5) { $r += "RECORDATORIO VENCIDO: $($o.name)" }
+        elseif ($o.estado -eq 'terminado' -and $o.fin -and ($ahora - [datetime]$o.fin).TotalMinutes -gt 10) { $r += "TERMINADO_SIN_REVISAR: $($o.name)" }
+    }
+    $r
+}
+# Vigia interno: mientras haya esperas abiertas en este _dt corre un proceso oculto que avisa a Pablo
+# en el escritorio si el Director se olvida (sin tarea programada de Windows). Termina solo.
+function Asegurar-Vigia {
+    $pidF = Join-Path $dir 'vigia.pid'
+    if (Test-Path $pidF) { $v = [int](Get-Content $pidF -Raw); if (Get-Process -Id $v -ErrorAction SilentlyContinue) { return } }
+    $s = Join-Path $PSScriptRoot 'vigia-esperas.ps1'
+    $pr = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$s`"", '-DtDir', "`"$DtDir`"", '-Bucle') -WindowStyle Hidden -PassThru
+    Set-Content $pidF $pr.Id -Encoding ascii
+}
+
 switch ($Accion) {
+    'exigir' {
+        $inf = @(Infracciones)
+        if ($inf.Count) { $inf | ForEach-Object { "BLOQUEADO $_" }; 'ESPERAS_DESCUIDADAS: registra el recordatorio (-Accion recordatorio) o revisa (-Accion revisado) antes de lanzar trabajo nuevo.'; exit 1 }
+        'esperas=OK'; exit 0
+    }
     'inicio' {
         $e = Estimar $Tipo
+        try { Asegurar-Vigia } catch { }
         Guardar ([pscustomobject]@{ name = $Name; tipo = $Tipo; estado = 'corriendo'; inicio = $ahora.ToString('s'); estimadoMin = $e.minutos; base = $e.base; recordatorio = $null; fin = $null; revisado = $null })
         "ESPERA_REGISTRADA name=$Name tipo=$Tipo estimado=$($e.minutos)min ($($e.base)). RECORDATORIO OBLIGATORIO: send_later en $($e.minutos) min y espera.ps1 -Accion recordatorio."
     }

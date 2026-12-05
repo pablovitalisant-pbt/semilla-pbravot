@@ -67,3 +67,107 @@ function Read-PBravoTEnvArchivos {
     }
     $vals
 }
+
+# --- Rutas, prompt, entorno, esperas y salidas de un Programador headless ---
+# (deep.ps1 y codex.ps1 comparten esto; la salida observable no cambia).
+
+# Resuelve carpetas y rutas de _dt, exige el prompt y borra las 5 salidas viejas del Name.
+function Initialize-PBravoTRutas {
+    param(
+        [Parameter(Mandatory = $true)][string]$Repo,
+        [Parameter(Mandatory = $true)][string]$Name,
+        [string]$DtDir = ''
+    )
+    $Repo = (Resolve-Path $Repo).Path
+    if ($DtDir -eq '') { $DtDir = Join-Path (Split-Path $Repo -Parent) '_dt' }
+    $promptDir = Join-Path $DtDir 'prompts'
+    $logDir = Join-Path $DtDir 'logs'
+    New-Item -ItemType Directory -Force -Path $promptDir, $logDir | Out-Null
+    $promptFile = Join-Path $promptDir "$Name.md"
+    if (-not (Test-Path $promptFile)) { throw "No existe el prompt: $promptFile" }
+    $out = Join-Path $logDir "$Name.json"
+    $md = Join-Path $logDir "$Name.md"
+    $err = Join-Path $logDir "$Name.err.txt"
+    $git = Join-Path $logDir "$Name.git.txt"
+    $done = Join-Path $logDir "$Name.done"
+    Remove-Item $out, $md, $err, $git, $done -ErrorAction SilentlyContinue
+    [pscustomobject]@{
+        Repo = $Repo; DtDir = $DtDir; PromptDir = $promptDir; LogDir = $logDir
+        PromptFile = $promptFile; Out = $out; Md = $md; Err = $err; Git = $git; Done = $done
+    }
+}
+
+# Prompt final: [_base.md] y luego [Prefijo] antepuestos al prompt del Name.
+# Sin -Prefijo se usa diseno-prompt.md (recordatorio de UI); con -Prefijo, ese texto tal cual.
+function Get-PBravoTPrompt {
+    param(
+        [Parameter(Mandatory = $true)][string]$PromptFile,
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)][string]$PromptDir,
+        [string]$Prefijo = ''
+    )
+    $prompt = [IO.File]::ReadAllText($PromptFile, [Text.Encoding]::UTF8)
+    $base = Join-Path $PromptDir '_base.md'
+    if ((Test-Path $base) -and ($Name -ne '_base')) { $prompt = [IO.File]::ReadAllText($base, [Text.Encoding]::UTF8) + "`n`n" + $prompt }
+    if (-not $PSBoundParameters.ContainsKey('Prefijo')) {
+        $f = Join-Path $script:PBravoTDir 'diseno-prompt.md'
+        if (Test-Path $f) { $Prefijo = [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) }
+    }
+    if ($Prefijo) { $prompt = $Prefijo + "`n`n" + $prompt }
+    $prompt
+}
+
+# Entorno de prueba para BCD/DEBUG (nunca produccion). Devuelve la linea env_prueba=... del .done.
+function Initialize-PBravoTEntornoPrueba {
+    param(
+        [Parameter(Mandatory = $true)][string]$Repo,
+        [Parameter(Mandatory = $true)][string]$Fase
+    )
+    if ($Fase -eq 'A') { return 'env_prueba=no_aplica' }
+    . (Join-Path $script:PBravoTDir 'qa-env-prueba.ps1')
+    Set-PBravoTEnvPrueba -Repo $Repo
+}
+
+# Corre la puerta de esperas (exigir): $null si esta limpio; si no, el texto del bloqueo.
+function Get-PBravoTEsperasDescuidadas {
+    param([Parameter(Mandatory = $true)][string]$DtDir)
+    $salida = (& (Join-Path $script:PBravoTDir 'espera.ps1') -DtDir $DtDir -Accion exigir 2>&1 | Out-String)
+    if ($LASTEXITCODE -eq 0) { return $null }
+    $salida.Trim()
+}
+
+# Anota el inicio de la corrida en el historial de esperas (no aborta si falla).
+function Enter-PBravoTEspera {
+    param(
+        [Parameter(Mandatory = $true)][string]$DtDir,
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)][string]$Tipo
+    )
+    try { & (Join-Path $script:PBravoTDir 'espera.ps1') -DtDir $DtDir -Accion inicio -Name $Name -Tipo $Tipo } catch { "espera=ERROR $($_.Exception.Message)" }
+}
+
+# Cierra la espera en el historial; -Exito marca el resultado.
+function Exit-PBravoTEspera {
+    param(
+        [Parameter(Mandatory = $true)][string]$DtDir,
+        [Parameter(Mandatory = $true)][string]$Name,
+        [switch]$Exito
+    )
+    try { & (Join-Path $script:PBravoTDir 'espera.ps1') -DtDir $DtDir -Accion fin -Name $Name -Exito ([bool]$Exito) | Out-Null } catch { }
+}
+
+# git status + diff --stat del repo al terminar, escrito en el .git.txt.
+function Write-PBravoTGitEstado {
+    param([Parameter(Mandatory = $true)][string]$Ruta)
+    $g = (git status --short 2>&1 | Out-String) + "`n--- diff --stat`n" + (git diff --stat 2>&1 | Out-String)
+    [IO.File]::WriteAllText($Ruta, $g, (New-Object Text.UTF8Encoding $false))
+}
+
+# Escribe el .done (linea por linea, CRLF, UTF-8 sin BOM): es la senal de fin.
+function Write-PBravoTDone {
+    param(
+        [Parameter(Mandatory = $true)][string]$Ruta,
+        [Parameter(Mandatory = $true)][string[]]$Lineas
+    )
+    [IO.File]::WriteAllText($Ruta, ($Lineas -join "`r`n"), (New-Object Text.UTF8Encoding $false))
+}

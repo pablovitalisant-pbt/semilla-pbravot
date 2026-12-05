@@ -26,22 +26,10 @@ param(
     [switch]$Detach
 )
 $ErrorActionPreference = 'Stop'
-$Repo = (Resolve-Path $Repo).Path
-if ($DtDir -eq '') { $DtDir = Join-Path (Split-Path $Repo -Parent) '_dt' }
-$promptDir = Join-Path $DtDir 'prompts'
-$logDir = Join-Path $DtDir 'logs'
-New-Item -ItemType Directory -Force -Path $promptDir, $logDir | Out-Null
-$promptFile = Join-Path $promptDir "$Name.md"
-if (-not (Test-Path $promptFile)) { throw "No existe el prompt: $promptFile" }
-
-$out = Join-Path $logDir "$Name.json"
-$md = Join-Path $logDir "$Name.md"
-$err = Join-Path $logDir "$Name.err.txt"
-$git = Join-Path $logDir "$Name.git.txt"
-$done = Join-Path $logDir "$Name.done"
-Remove-Item $out, $md, $err, $git, $done -ErrorAction SilentlyContinue
-
 . (Join-Path $PSScriptRoot 'pbravot-comun.ps1')
+$r = Initialize-PBravoTRutas -Repo $Repo -Name $Name -DtDir $DtDir
+$Repo = $r.Repo; $DtDir = $r.DtDir; $promptDir = $r.PromptDir; $logDir = $r.LogDir
+$promptFile = $r.PromptFile; $out = $r.Out; $md = $r.Md; $err = $r.Err; $git = $r.Git; $done = $r.Done
 
 if ($Detach) {
     $a = "-Repo `"$Repo`" -Name `"$Name`" -Fase $Fase -Programador $Programador -DtDir `"$DtDir`""
@@ -78,12 +66,8 @@ $disenoDir = Join-Path $HOME '.claude\diseno'
 if (Test-Path $disenoDir) { $cliArgs += @('--add-dir', $disenoDir) }
 if ($Resume -ne '') { $cliArgs += @('--resume', $Resume) }
 
-$prompt = [IO.File]::ReadAllText($promptFile, [Text.Encoding]::UTF8)
-$base = Join-Path $promptDir '_base.md'
-if ((Test-Path $base) -and ($Name -ne '_base')) { $prompt = [IO.File]::ReadAllText($base, [Text.Encoding]::UTF8) + "`n`n" + $prompt }
 # Recordatorio de diseno de UI (obligatorio si la tarea toca la UI): PBRAVOT-DISENO.md
-$disenoPrompt = Join-Path $PSScriptRoot 'diseno-prompt.md'
-if (Test-Path $disenoPrompt) { $prompt = [IO.File]::ReadAllText($disenoPrompt, [Text.Encoding]::UTF8) + "`n`n" + $prompt }
+$prompt = Get-PBravoTPrompt -PromptFile $promptFile -Name $Name -PromptDir $promptDir
 
 $utf8 = New-Object Text.UTF8Encoding $false
 $OutputEncoding = $utf8
@@ -94,18 +78,18 @@ Set-Location $Repo
 # el de produccion. En Fase A (solo lectura) no se toca nada.
 $envPrueba = 'env_prueba=no_aplica'
 if ($Fase -ne 'A') {
-    . (Join-Path $PSScriptRoot 'qa-env-prueba.ps1')
-    try { $envPrueba = Set-PBravoTEnvPrueba -Repo $Repo }
+    try { $envPrueba = Initialize-PBravoTEntornoPrueba -Repo $Repo -Fase $Fase }
     catch {
-        [IO.File]::WriteAllText($done, (@(
+        Write-PBravoTDone -Ruta $done -Lineas @(
             'exit=1', "programador=$Programador", "fase=$Fase",
             "error=env_prueba $($_.Exception.Message)"
-        ) -join "`r`n"), $utf8)
+        )
         exit 1
     }
 }
-$g = (& (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion exigir 2>&1 | Out-String); if ($LASTEXITCODE -ne 0) { $g.Trim(); [IO.File]::WriteAllText($done, ((@('exit=1', "fase=$Fase", 'error=esperas_descuidadas') + ($g.Trim() -split "`r?`n")) -join "`r`n"), $utf8); exit 1 }
-try { & (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion inicio -Name $Name -Tipo "$Programador-$Fase" } catch { "espera=ERROR $($_.Exception.Message)" }
+$g = Get-PBravoTEsperasDescuidadas -DtDir $DtDir
+if ($g) { $g; Write-PBravoTDone -Ruta $done -Lineas (@('exit=1', "fase=$Fase", 'error=esperas_descuidadas') + ($g -split "`r?`n")); exit 1 }
+Enter-PBravoTEspera -DtDir $DtDir -Name $Name -Tipo "$Programador-$Fase"
 $inicio = Get-Date
 $raw = ($prompt | & claude @cliArgs 2> $err | Out-String)
 $code = $LASTEXITCODE
@@ -117,8 +101,7 @@ $line = ($raw -split "`n" | Where-Object { $_.TrimStart().StartsWith('{') -and $
 if ($line) { try { $res = $line | ConvertFrom-Json } catch { $res = $null } }
 if ($res) { [IO.File]::WriteAllText($md, [string]$res.result, $utf8) } else { [IO.File]::WriteAllText($md, $raw, $utf8) }
 
-$g = (git status --short 2>&1 | Out-String) + "`n--- diff --stat`n" + (git diff --stat 2>&1 | Out-String)
-[IO.File]::WriteAllText($git, $g, $utf8)
+Write-PBravoTGitEstado -Ruta $git
 
 $estado = @(
     "exit=$code",
@@ -135,5 +118,5 @@ $estado = @(
     "num_turns=$(if ($res) { $res.num_turns })",
     "cost_usd=$(if ($res) { $res.total_cost_usd })"
 )
-[IO.File]::WriteAllText($done, ($estado -join "`r`n"), $utf8)
-try { & (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion fin -Name $Name -Exito ($code -eq 0) | Out-Null } catch { }
+Write-PBravoTDone -Ruta $done -Lineas $estado
+Exit-PBravoTEspera -DtDir $DtDir -Name $Name -Exito:($code -eq 0)

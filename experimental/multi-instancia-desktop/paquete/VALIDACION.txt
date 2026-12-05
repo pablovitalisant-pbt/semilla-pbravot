@@ -1,0 +1,10 @@
+2026-11-27
+Sintaxis PowerShell: Install.ps1, Launch.ps1, Route.ps1, Remove-Shortcuts.ps1: OK.
+Pruebas upstream Test-ArgBuilder.ps1: 3 PASS.
+Estas 3 pruebas verifican el constructor upstream, no toda la adaptacion.
+Instalacion en Windows: NO EJECUTADA.
+Tres ventanas simultaneas: NO VERIFICADO.
+Tres cuentas y persistencia: NO VERIFICADO.
+MCP secundarios y Cowork: NO VERIFICADO.
+Bloqueos: Get-AppxPackage acceso denegado; arranque del alias sin acceso al archivo;
+Windows UI: Managed execution requires a usable CODEX_CLI_PATH.

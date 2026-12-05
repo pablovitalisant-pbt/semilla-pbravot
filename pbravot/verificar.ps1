@@ -41,6 +41,7 @@ try { $envResumen = Set-PBravoTEnvPrueba -Repo $Repo }
 catch { $envResumen = "env_prueba=ERROR $($_.Exception.Message)" }
 $envResumen | Add-Content $log
 if ($envResumen -like 'env_prueba=ERROR*') { 'FIN' | Add-Content $log; exit 1 }
+try { & (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion inicio -Name "verif-$Name" -Tipo verificar | Add-Content $log } catch { }
 $pkg = Get-Content (Join-Path $Repo 'package.json') -Raw | ConvertFrom-Json
 $disponibles = @()
 if ($pkg.scripts) { $disponibles = $pkg.scripts.PSObject.Properties.Name }
@@ -63,7 +64,7 @@ foreach ($s in $Scripts) {
 if (Test-Path (Join-Path $Repo 'DESIGN.md')) {
     $cambiados = @(git diff --name-only HEAD 2>$null) + @(git ls-files --others --exclude-standard 2>$null)
     $ext = '\.(tsx|jsx|ts|js|mjs|vue|svelte|astro|html|css|scss)$'
-    $fuera = '(^|/)(globals?|tokens?|theme)\.(css|scss|ts|js)$|tailwind\.config\.|\.(test|spec)\.|(^|/)(node_modules|\.next|dist|build|coverage)/'
+    $fuera = '(^|/)(globals?|tokens?|theme)\.(css|scss|ts|js)$|^src/index\.css$|^index\.html$|tailwind\.config\.|\.(test|spec)\.|(^|/)(node_modules|\.next|dist|build|coverage)/'
     $hallazgos = @()
     foreach ($a in @($cambiados | Where-Object { $_ -match $ext -and $_ -notmatch $fuera } | Select-Object -Unique)) {
         $p = Join-Path $Repo $a
@@ -84,4 +85,5 @@ if (Test-Path (Join-Path $Repo 'DESIGN.md')) {
 } else { 'diseno=NO_APLICA (sin DESIGN.md)' | Add-Content $log }
 # Senal 2 medida desde git (PBRAVOT-PUNTOS-REVISION.md): VENCIDO bloquea commits de codigo de un slice nuevo.
 try { & (Join-Path $PSScriptRoot 'ponytail-estado.ps1') -Repo $Repo | Add-Content $log } catch { 'ponytail=ERROR ' + $_.Exception.Message | Add-Content $log }
+try { & (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion fin -Name "verif-$Name" | Out-Null } catch { }
 'FIN' | Add-Content $log

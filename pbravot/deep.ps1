@@ -104,6 +104,7 @@ if ($Fase -ne 'A') {
         exit 1
     }
 }
+try { & (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion inicio -Name $Name -Tipo "$Programador-$Fase" } catch { "espera=ERROR $($_.Exception.Message)" }
 $inicio = Get-Date
 $raw = ($prompt | & claude @cliArgs 2> $err | Out-String)
 $code = $LASTEXITCODE
@@ -134,3 +135,4 @@ $estado = @(
     "cost_usd=$(if ($res) { $res.total_cost_usd })"
 )
 [IO.File]::WriteAllText($done, ($estado -join "`r`n"), $utf8)
+try { & (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion fin -Name $Name -Exito ($code -eq 0) | Out-Null } catch { }

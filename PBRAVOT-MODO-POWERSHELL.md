@@ -1,7 +1,7 @@
 # pBravoT — Modo PowerShell (modo por defecto)
 
 > Se referencia desde ~/.claude/CLAUDE.md. Es la forma normal de trabajar en el Método pBravoT.
-> Modo manual ({{USUARIO}} aprueba cada fase) solo si {{USUARIO}} dice "modo manual".
+> Modo manual (Pablo aprueba cada fase) solo si Pablo dice "modo manual".
 
 ---
 
@@ -12,7 +12,7 @@ El Director toma las decisiones técnicas él mismo y **nunca confía a ciegas e
 del Programador**: todo lo que el Programador dice que hizo se comprueba con evidencia propia
 (leer el diff, correr los tests, correr `tsc`, ver el comportamiento real).
 
-{{USUARIO}} es el Product Owner: decide qué se construye. Solo se le interrumpe por un gate humano.
+Pablo es el Product Owner: decide qué se construye. Solo se le interrumpe por un gate humano.
 
 ---
 
@@ -48,7 +48,7 @@ Notas:
 |---------|----------|
 | `deep.ps1` | Ejecuta al Programador en modo headless sobre un repo |
 | `paralelo.ps1` | Slices en paralelo: un worktree y una rama por slice (crear / estado / integrar / limpiar) — PBRAVOT-PARALELO.md |
-| `codex.ps1` | Alternativa opcional a `deep.ps1` con Codex como Programador (misma interfaz y salidas); solo si {{USUARIO}} lo pide |
+| `codex.ps1` | Alternativa opcional a `deep.ps1` con Codex como Programador (misma interfaz y salidas); solo si Pablo lo pide |
 | `verificar.ps1` | Verificación independiente del Director (typecheck, lint, test, build) |
 | `qa-env-prueba.ps1` | `Set-PBravoTEnvPrueba`: aplica `envDesde` + guardas de `.pbravot/qa-entorno.json` (DATABASE_URL de pruebas). Lo usan `verificar.ps1` y `deep.ps1` (BCD/DEBUG): tests y build nunca contra producción |
 | `qa-entorno.ps1` | Fase E: levanta / detiene la app de pruebas con guardas anti-producción |
@@ -59,7 +59,7 @@ Notas:
 | `qa-registrar.ps1` | Pendientes de QA en `QA-REGISTRO.md` del repo + hook pre-commit |
 | `qa-agente.md` | Protocolo del Agente de QA (se antepone a cada encargo) |
 | `qa-prod.ps1` | Humo de solo lectura en producción después de cada deploy (sin IA; IA solo en pantallas cambiadas; `-ConIA` en release) |
-| `qa-prod-sesion.ps1` | {{USUARIO}} inicia sesión una vez por app y rol en el navegador de QA (perfil propio por rol) |
+| `qa-prod-sesion.ps1` | Pablo inicia sesión una vez por app y rol en el navegador de QA (perfil propio por rol) |
 | `pbravot-perfil.ps1` | Funciones `claude-deep`, `claude-sonnet`, `claude-orig`, `Get-PBravoTProgramador` |
 | `pbravot-comun.ps1` | Helpers compartidos: version de Playwright MCP, playwright-core, navegador del sistema y relanzado `-Detach` |
 | `diseno-prompt.md` | Recordatorio de diseño de UI que `deep.ps1` y `codex.ps1` anteponen a cada prompt (PBRAVOT-DISENO.md) |
@@ -150,7 +150,7 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    `main`), aplica primero la Señal 3 de Puntos de Revisión.
    **Después de cada push que despliega (con QA de UI activado):** humo de solo lectura en producción
    (`qa-prod.ps1 -Repo <repo> -EsperarDeploy -Detach`, PBRAVOT-QA.md sección 7). FALLA o
-   BLOQUEADO → notificación push a {{USUARIO}} de inmediato.
+   BLOQUEADO → notificación push a Pablo de inmediato.
 8. **Registro:** entrada en `AUTO-LOG.md` del proyecto y actualización de CONTEXT-CLAUDE-CHAT.md
    (último slice). Antes de lanzar el slice siguiente: mirar la línea ponytail= de verificar.ps1; con PROXIMO lanzar /ponytail-audit en paralelo, con VENCIDO el hook ya no deja commitear código de un slice nuevo. Fallas de QA del slice → MEJORAS-QA.md de la semilla y se
    corrigen antes del slice siguiente (PBRAVOT-QA.md sección 8). Siguiente slice.
@@ -178,7 +178,7 @@ Todo lo demás lo decide el Director: contratos, fases, commits, push, deploy (c
 en verde), Puntos de Revisión 1 y 2, slices de limpieza.
 
 Cuando se activa un gate humano, el Director:
-1. Envía una notificación push a {{USUARIO}} con el bloqueante en una línea (si el entorno lo permite).
+1. Envía una notificación push a Pablo con el bloqueante en una línea (si el entorno lo permite).
 2. Escribe además el detalle en el chat (nunca reemplaza uno por el otro).
 3. Detiene el trabajo autónomo hasta recibir respuesta.
 
@@ -187,7 +187,7 @@ Cuando se activa un gate humano, el Director:
 Se aplica PBRAVOT-DEBUGGING.md completo. El Director aprueba las hipótesis. La regla de los
 2 intentos fallidos se mantiene: tras dos hipótesis fallidas el Director detiene al
 Programador y hace él mismo el diagnóstico profundo. Si una tercera hipótesis también falla,
-eso es un gate humano: se avisa a {{USUARIO}} antes de seguir.
+eso es un gate humano: se avisa a Pablo antes de seguir.
 
 ---
 
@@ -222,3 +222,15 @@ Una entrada por slice en la raíz del proyecto:
 - Revisión de impacto lateral obligatoria en cada Fase A.
 - Nada de secretos en prompts: si el Programador necesita una variable, se le dice el nombre
   de la variable, nunca su valor.
+
+## Esperas y recordatorios (OBLIGATORIO, sin excepcion) — "ningun minuto perdido"
+
+En modo autonomo el Director trabaja por turnos: si termina un turno sin recordatorio, nadie lo despierta y el proyecto queda parado. Por eso:
+
+1. **Toda tarea larga queda registrada sola.** `deep.ps1`, `codex.ps1` y `verificar.ps1` llaman a `espera.ps1 -Accion inicio` al empezar y `-Accion fin` al terminar (con la duracion real, que alimenta `_dt\esperas\historial.csv`). Para lo que el Director lanza a mano (E2E, test:db, scripts propios) el Director registra el inicio y el fin con `espera.ps1` (tipos `e2e`, `db`, `otro`).
+2. **Recordatorio calculado, nunca a ojo.** El minuto del recordatorio sale de `espera.ps1 -Accion estimar -Tipo <tipo>` (mediana de las ultimas 15 corridas reales de ese tipo en el proyecto; sin historial, valor por defecto). Nunca se programa una espera mas larga que el tiempo restante estimado de la tarea mas corta en curso (el script avisa `AVISO_ESPERA_LARGA`). Si al despertar la tarea no termino: nuevo recordatorio a +3 min y luego +8 min, no mas.
+3. **Registrar el recordatorio.** Inmediatamente despues de programar el `send_later`, el Director ejecuta `espera.ps1 -Accion recordatorio -Name <n> -Minutos <m>`. Un solo recordatorio puede cubrir varias tareas: se registra en todas.
+4. **Prohibido cerrar un turno con trabajo en curso sin recordatorio.** Ultimo paso de CADA turno: `espera.ps1 -Accion estado`. Si aparece `FALTA RECORDATORIO`, `RECORDATORIO VENCIDO` o `TERMINADO_SIN_REVISAR`, el turno no termina hasta corregirlo. Al revisar un resultado: `espera.ps1 -Accion revisado -Name <n>`.
+5. **Primer paso de CADA despertar:** `espera.ps1 -Accion estado` y revisar primero lo `TERMINADO_SIN_REVISAR` (cada minuto que un resultado espera es un minuto perdido).
+6. **Red de seguridad independiente del Director:** la tarea programada de Windows "pBravoT vigia esperas" (`vigia-instalar.ps1`, cada 2 min) corre `vigia-esperas.ps1` sobre todos los proyectos de Documents y muestra un aviso en el escritorio de Pablo si una tarea corre > 3 min sin recordatorio, si un recordatorio vencio hace > 5 min sin revision o si una tarea termino hace > 10 min sin que nadie la revise (registro en `_dt\esperas\ALERTAS.txt`). Asi un olvido del Director se detecta en minutos aunque el Director no despierte.
+7. **Trabajo en paralelo durante las esperas:** mientras algo corre, el Director usa el tiempo en lo siguiente que no dependa de eso (preparar prompts, revisar diffs, lanzar el slice siguiente). Esperar sin hacer nada solo es valido si no hay trabajo independiente.

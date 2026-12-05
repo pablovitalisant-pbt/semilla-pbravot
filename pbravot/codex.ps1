@@ -1,4 +1,4 @@
-﻿# codex.ps1 - Modo PowerShell del Metodo pBravoT con Codex como Programador (horario caro de DeepSeek).
+# codex.ps1 - Modo PowerShell del Metodo pBravoT con Codex como Programador (horario caro de DeepSeek).
 # Aditivo: no toca deep.ps1. Misma interfaz y mismos archivos de salida que deep.ps1.
 # Uso: codex.ps1 -Repo <ruta> -Name <nombre> [-Fase A|BCD|DEBUG] [-Detach]
 # Fase A: sandbox read-only. BCD/DEBUG: workspace-write con red (tests de Playground la necesitan).
@@ -54,6 +54,7 @@ $cx = @('exec', '--skip-git-repo-check', '--json', '--color', 'never', '-C', $Re
 if ($Fase -eq 'A') { $cx += @('-s', 'read-only') }
 else { $cx += @('-s', 'workspace-write', '-c', 'sandbox_workspace_write.network_access=true', '--add-dir', $DtDir) }
 $cx += '-'
+try { & (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion inicio -Name $Name -Tipo "codex-$Fase" } catch { "espera=ERROR $($_.Exception.Message)" }
 $inicio = Get-Date
 $raw = ($prompt | & codex @cx 2> $err | Out-String)
 $code = $LASTEXITCODE
@@ -67,3 +68,4 @@ $estado = @("exit=$code", 'programador=codex', 'model=codex-default', "fase=$Fas
     "inicio=$($inicio.ToString('s'))", "fin=$($fin.ToString('s'))", "segundos=$([int]($fin - $inicio).TotalSeconds)",
     "head_antes=$head0", "head_despues=$head1", "commit_indebido=$(if ($head0 -ne $head1) { 'SI' } else { 'no' })")
 [IO.File]::WriteAllText($done, ($estado -join "`r`n"), $utf8)
+try { & (Join-Path $PSScriptRoot 'espera.ps1') -DtDir $DtDir -Accion fin -Name $Name -Exito ($code -eq 0) | Out-Null } catch { }

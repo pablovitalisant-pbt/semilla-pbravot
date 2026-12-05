@@ -44,7 +44,7 @@ y el siguiente slice agrega un componente al dashboard, eso activa esta señal.
 
 **Cierre de un audit:**
 ```
-1. /ponytail-audit (deep.ps1 o deep-genesis.ps1 -Fase A, prompt _dt/prompts/audit-<slice>.md) sobre el commit actual de main
+1. /ponytail-audit (deep.ps1 -Fase A, prompt _dt/prompts/audit-<slice>.md) sobre el commit actual de main
 2. El Director revisa el informe: propuestas aceptadas -> slice de limpieza lim<N>; descartadas -> motivo en AUTO-LOG
 3. git tag -a ponytail/<aaaa-mm-dd>-<slice> <commit auditado> -m "<informe>"   (solo el Director, solo tras revisar)
 4. CONTEXT-CLAUDE-CHAT.md: "Último audit: <tag> — <informe>" (la cuenta la da ponytail-estado.ps1, no se escribe)

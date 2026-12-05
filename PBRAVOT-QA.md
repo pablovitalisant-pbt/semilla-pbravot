@@ -556,3 +556,6 @@ el humo queda BLOQUEADO con mensaje claro, y que un token válido devuelve el ro
 `pbravot/pruebas/probar-cobertura-rutas.ps1` cubre `rutasDesde` (formatos, dinámicas, errores) y que
 sin `rutasDesde` un proyecto Next sigue usando `page.*`. Todos pasaron en la primera corrida tras
 corregir los propios scripts de prueba.
+
+## Avisos de hidratacion de la herramienta de captura
+Un aviso de hidratacion cuyo unico diff cite `caret-color` en un `input`/`textarea`/`[contenteditable]` se descarta: lo inyecta la herramienta de captura de Playwright antes de cada foto (caso nav-movil, 2026-11-30).

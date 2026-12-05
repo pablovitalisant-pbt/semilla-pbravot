@@ -76,9 +76,16 @@ function Clear-PBravoTModelEnv {
     foreach ($v in (Get-PBravoTModelVars)) { Remove-Item "Env:$v" -ErrorAction SilentlyContinue }
 }
 
+# Nombre del secreto DPAPI con la key de DeepSeek. Por defecto la compartida (DEEPSEEK_API_KEY);
+# si PBRAVOT_DEEPSEEK_SECRET esta definida en el proceso, se usa esa (key propia de un proyecto).
+function Get-PBravoTDeepSecretName {
+    if ($env:PBRAVOT_DEEPSEEK_SECRET) { $env:PBRAVOT_DEEPSEEK_SECRET } else { 'DEEPSEEK_API_KEY' }
+}
+
 function Set-PBravoTDeepEnv {
-    $key = Get-PBravoTSecret 'DEEPSEEK_API_KEY'
-    if (-not $key) { throw 'Falta la key de DeepSeek. Guardala con: Set-PBravoTSecret DEEPSEEK_API_KEY' }
+    $nombreKey = Get-PBravoTDeepSecretName
+    $key = Get-PBravoTSecret $nombreKey
+    if (-not $key) { throw "Falta la key de DeepSeek. Guardala con: Set-PBravoTSecret $nombreKey" }
     Clear-PBravoTModelEnv
     $env:ANTHROPIC_BASE_URL = 'https://api.deepseek.com/anthropic'
     $env:ANTHROPIC_AUTH_TOKEN = $key
@@ -101,7 +108,7 @@ function Test-DeepSeekPeak {
 
 # Devuelve 'deep' (horario economico) o 'sonnet' (horario caro, o si no hay key de DeepSeek guardada).
 function Get-PBravoTProgramador {
-    if ((Test-DeepSeekPeak) -or -not (Test-PBravoTSecret 'DEEPSEEK_API_KEY')) { 'sonnet' } else { 'deep' }
+    if ((Test-DeepSeekPeak) -or -not (Test-PBravoTSecret (Get-PBravoTDeepSecretName))) { 'sonnet' } else { 'deep' }
 }
 
 # Ejecuta claude con el entorno del programador elegido. Interno: los comandos publicos

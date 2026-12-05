@@ -20,7 +20,8 @@ function Set-PBravoTEnvPrueba {
         if (-not $orig.ContainsKey($p.Value)) { throw "env_prueba: falta la variable $($p.Value) (fuente de $($p.Name)) en los archivos .env" }
         Set-Item "Env:$($p.Name)" $orig[$p.Value]
         $h = Get-PBravoTHostPrueba $orig[$p.Value]
-        if (-not $h) { throw "env_prueba: $($p.Value) no define un host valido para $($p.Name)" }
+        $esUrl = ($orig[$p.Value] -match '^[a-zA-Z][a-zA-Z0-9+.-]*://')
+        if ($esUrl -and -not $h) { throw "env_prueba: $($p.Value) no define un host valido para $($p.Name)" }
         $resumen += "$($p.Name)<-$($p.Value), host $h"
     }
     foreach ($g in @($cfg.guardas)) {

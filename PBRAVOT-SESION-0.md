@@ -149,7 +149,7 @@ Reglas sin excepción:
 - Crear `.pbravot\qa-entorno.json` con la URL y el comando de pruebas del stack elegido, y
   `guardas` si el proyecto tiene base de datos (formato en PBRAVOT-QA.md); se crea siempre, porque
   también protege los tests y el build. Solo con QA de UI activado y si hay login, crear además
-  `.pbravot\qa-preparar` (cuentas sintéticas en la base de pruebas, idempotente).
+  `.pbravot\qa-preparar.mjs` (cuentas sintéticas en la base de pruebas, idempotente).
 - git init y primer commit; luego tag inicial y hook de la Señal 2: `git tag -a ponytail/<aaaa-mm-dd>-inicio HEAD -m inicio` y `& "$HOME\.claude\pbravot\ponytail-instalar.ps1" -Repo <repo>`.
 - Mensaje final: "Proyecto listo. Siguiente: el Director lanza el primer slice (Modo PowerShell)."
 

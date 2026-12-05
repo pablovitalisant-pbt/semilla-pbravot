@@ -89,8 +89,7 @@ Programador usa Sonnet a toda hora.
   Opcional: agregar guías propias (ej. un libro de diseño que compraste, en PDF: se instala con texto e
   imagen por página) con `instalar-semilla.ps1 -GuiasDiseno <guia.md>,<libro.pdf>`; se recuerdan para las
   próximas instalaciones. Los libros de terceros no se suben al repo.
-- Tus instrucciones de claude.ai personalizadas en `~/.claude/pbravot/instrucciones-claude-chat.md` (el instalador las deja copiadas en el portapapeles y al final te pide, como paso obligatorio, pegarlas en claude.ai → Configuración → Instrucciones para Claude; en la app móvil: Perfil)
-  y copiadas al portapapeles: pégalas en **claude.ai → Settings → Profile → Preferencias personales**.
+- Tus instrucciones de claude.ai personalizadas en `~/.claude/pbravot/instrucciones-claude-chat.md`: el instalador las deja copiadas en el portapapeles y se pegan en claude.ai → Configuración (Settings) → Instrucciones para Claude (en la app móvil: Perfil).
 
 Es re-ejecutable: para actualizar, `git pull` y volver a correrlo (`-Force` evita preguntas).
 Cambiar el nombre: `instalar-semilla.ps1 -Force -Nombre <nombre>`.
@@ -184,7 +183,7 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `pbravot/qa-prod-guardia.ps1`, `qa-prod-barrera.js`, `qa-prod-solo-lectura.js`, `qa-prod-agente.md` | Barreras de solo lectura del humo en producción |
 | `pbravot/playwright-mcp.txt` | Versión única de Playwright MCP |
 | `pbravot/pruebas/`, `pbravot/playwright-core-local.js` | Pruebas de la propia semilla (no se instalan; ver abajo) |
-| `docs/ESTADO-ACTUAL.md` | **Estado vigente y cómo retomar el trabajo (leer primero)** |
+| `docs/ESTADO-ACTUAL.md` | Traspaso del mantenedor: estado del desarrollo de la semilla (no hace falta para usarla) |
 | `docs/historial/` | Notas de traspaso antiguas (solo referencia) |
 | `instrucciones-claude-chat.md` | Preferencias personales de claude.ai (Director Técnico) |
 | `CLAUDE.md` | Semilla global que lee Claude Code (Programador) |
@@ -207,6 +206,11 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `pbravot/qa-prod-mecanico.js` | Revisión del humo sin IA (Playwright, 0 tokens) |
 | `pbravot/deep.ps1` | Ejecuta al Programador en modo headless |
 | `pbravot/verificar.ps1` | Verificación independiente del Director |
+| `pbravot/espera.ps1` | Esperas y recordatorios del Director: registra cada tarea larga y avisa si falta el recordatorio o si terminó sin revisar (regla "ningún minuto perdido") |
+| `pbravot/vigia-esperas.ps1` | Vigía interno de la regla "ningún minuto perdido": avisa en el escritorio cuando una espera queda sin recordatorio o sin revisar (lo arranca `espera.ps1`) |
+| `pbravot/ponytail-estado.ps1` | Señal 2 medida desde git: cuenta los slices desde el último tag `ponytail/*` y dice OK / PROXIMO / VENCIDO |
+| `pbravot/ponytail-instalar.ps1` | Instala el hook commit-msg de la Señal 2 en el repo (los worktrees comparten hooks) |
+| `pbravot/commit-msg-ponytail` | Hook commit-msg: rechaza el commit de un slice nuevo si ya hay más de 5 slices sin auditar |
 | `pbravot/pbravot-perfil.ps1` | Funciones de PowerShell de la metodología |
 | `pbravot/pbravot-comun.ps1` | Helpers compartidos (version de Playwright MCP, navegador, relanzado `-Detach`) |
 | `pbravot/settings-pbravot.json` | Ajustes de Claude Code que la metodología necesita |

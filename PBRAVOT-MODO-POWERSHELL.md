@@ -50,6 +50,11 @@ Notas:
 | `paralelo.ps1` | Slices en paralelo: un worktree y una rama por slice (crear / estado / integrar / limpiar) — PBRAVOT-PARALELO.md |
 | `codex.ps1` | Alternativa opcional a `deep.ps1` con Codex como Programador (misma interfaz y salidas); solo si {{USUARIO}} lo pide |
 | `verificar.ps1` | Verificación independiente del Director (typecheck, lint, test, build) |
+| `espera.ps1` | Esperas y recordatorios del Director: registra cada tarea larga y avisa si falta el recordatorio o si terminó sin revisar (regla "ningún minuto perdido") |
+| `vigia-esperas.ps1` | Vigía interno de la regla "ningún minuto perdido": avisa en el escritorio cuando una espera queda sin recordatorio o sin revisar (lo arranca `espera.ps1`) |
+| `ponytail-estado.ps1` | Señal 2 medida desde git: cuenta los slices desde el último tag `ponytail/*` y dice OK / PROXIMO / VENCIDO |
+| `ponytail-instalar.ps1` | Instala el hook commit-msg de la Señal 2 en el repo (los worktrees comparten hooks) |
+| `commit-msg-ponytail` | Hook commit-msg: rechaza el commit de un slice nuevo si ya hay más de 5 slices sin auditar |
 | `qa-env-prueba.ps1` | `Set-PBravoTEnvPrueba`: aplica `envDesde` + guardas de `.pbravot/qa-entorno.json` (DATABASE_URL de pruebas). Lo usan `verificar.ps1` y `deep.ps1` (BCD/DEBUG): tests y build nunca contra producción |
 | `qa-entorno.ps1` | Fase E: levanta / detiene la app de pruebas con guardas anti-producción |
 | `qa-ciclo.ps1` | Fase E en un comando: entorno, encargo, agente, re-prueba, registro y apagado |

@@ -1,7 +1,7 @@
 # Estado actual — Semilla pBravoT
 
 > Traspaso para cualquier sesión o cuenta de Claude que retome este trabajo. **Leer primero.**
-> Actualizado: 2026-12-05 15:10 (Chile). Último commit al escribir esto: `5adc81b` (+ el commit que agrega este archivo).
+> Actualizado: 2026-12-05 16:15 (Chile). Último commit de código: `113b069` (+ el commit que actualiza este archivo).
 > Fuente de la verdad: `C:\Users\pablo\Documents\METODOLOGIAS\semilla-pbravot` en el PC de Pablo.
 > GitHub (`pablovitalisant-pbt/semilla-pbravot`, privado) debe quedar SIEMPRE igual a local (`git status -sb` sin `ahead`).
 > Lo instalado vive en `~/.claude` (no es repo git); se genera con `instalar-semilla.ps1 -Force` y debe coincidir con la semilla.
@@ -16,7 +16,7 @@
 | Nombre del usuario | Ningún archivo instalable trae "Pablo" escrito a mano: todo usa `{{USUARIO}}` (lo reemplaza el instalador con el nombre de la cuenta de Claude) |
 | Instrucciones de claude.ai | Regeneradas personalizadas y pegadas por Pablo en sus **4 cuentas** (2026-12-05) |
 | Vigía de multi-instancia | **EN PRUEBA**: instalado y corriendo; falta verlo funcionar en una actualización real de Claude Desktop (sección 3) |
-| Señal 2 (ponytail) en el propio repo de la semilla | `ponytail-estado.ps1` dice `VENCIDO` (54 commits sin tag `ponytail/...`). No se ha actuado: decidir con Pablo si aplica al repo de la semilla |
+| Señal 2 (ponytail) en el propio repo de la semilla | **OK**: audit hecho el 2026-12-05 (tag `ponytail/2026-12-05-semilla` sobre `d239c69`); limpiezas `lim1` y `lim2` integradas. Pendiente de Pablo: hallazgo M5 (`codex.ps1`), ver sección 2.6 |
 
 ## 2. Lo que se hizo el 2026-12-05
 
@@ -29,6 +29,11 @@
 3. **Sin nombre escrito a mano** (`fcf0728`): `PBRAVOT-MODO-POWERSHELL.md` (9 menciones), `instrucciones-claude-chat.md` y comentarios de `espera.ps1`/`vigia-esperas.ps1` usan `{{USUARIO}}` o "el usuario". Quedan menciones a Pablo solo en lo que no se instala: URL del repo, `MEJORAS-QA.md`, `docs/historial/`, dos pruebas con rutas reales, y `experimental/multi-instancia-desktop` (hecho a la medida del PC de Pablo).
 4. **Instrucciones de claude.ai**: claude.ai NO sustituye `{{USUARIO}}` (el texto se pega literal). Por eso el instalador entrega `~/.claude/pbravot/instrucciones-claude-chat.md` ya personalizado. Se regeneró (18.680 caracteres, 0 `{{`, verificado igual a la fuente) y Pablo lo pegó en sus 4 cuentas.
 5. **Vigía de multi-instancia** (`5adc81b`): ver sección 3.
+6. **Audit ponytail de la semilla** (Señal 2 estaba `VENCIDO`: 54 commits sin audit). Informe: `_dt\logs\audit-semilla-20261205.md`; decisiones guardadas en el tag `ponytail/2026-12-05-semilla`.
+   - `lim1` (`ace098d`, docs): `deep-genesis.ps1` fuera de PUNTOS-REVISION; `qa-preparar.mjs` con extensión en SESION-0 (la Fase E fallaba en proyectos nuevos); tablas de README y MODO-POWERSHELL con `espera`, `vigia-esperas` y `ponytail-*`; una sola indicación de dónde pegar las instrucciones; este archivo ya no es 'leer primero' en el README.
+   - `lim2` (`c79b4ea`, `113b069`): umbral de RECORDATORIO VENCIDO único (5 min) en `espera.ps1` y el vigía; `fin` sin `inicio` ya no ensucia el historial; JSON corrupto no tumba `exigir`/`estado`; prueba nueva `probar-espera.ps1` (y su fuga de un `vigia-esperas` vivo, corregida).
+   - Descartados: B1 (plugins verificados), B2 (renombrar `deep.ps1` rompe compatibilidad), B3 (duplicación `CLAUDE.md`/instrucciones necesaria: claude.ai no lee el repo), M1 grande (bastó alinear umbrales).
+   - **2.6 Pendiente de Pablo (M5):** `codex.ps1` comparte ~80 % con `deep.ps1`. Si Pablo no usa Codex como Programador: eliminarlo; si lo usa: mover el bloque común a `pbravot-comun.ps1`. Slice `lim3`.
 
 ## 3. Vigía de multi-instancia — EN FASE DE PRUEBA
 

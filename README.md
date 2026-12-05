@@ -184,6 +184,7 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `pbravot/qa-prod-guardia.ps1`, `qa-prod-barrera.js`, `qa-prod-solo-lectura.js`, `qa-prod-agente.md` | Barreras de solo lectura del humo en producción |
 | `pbravot/playwright-mcp.txt` | Versión única de Playwright MCP |
 | `pbravot/pruebas/`, `pbravot/playwright-core-local.js` | Pruebas de la propia semilla (no se instalan; ver abajo) |
+| `docs/ESTADO-ACTUAL.md` | **Estado vigente y cómo retomar el trabajo (leer primero)** |
 | `docs/historial/` | Notas de traspaso antiguas (solo referencia) |
 | `instrucciones-claude-chat.md` | Preferencias personales de claude.ai (Director Técnico) |
 | `CLAUDE.md` | Semilla global que lee Claude Code (Programador) |

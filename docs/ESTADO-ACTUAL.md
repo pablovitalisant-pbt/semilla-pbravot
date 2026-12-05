@@ -1,0 +1,81 @@
+# Estado actual — Semilla pBravoT
+
+> Traspaso para cualquier sesión o cuenta de Claude que retome este trabajo. **Leer primero.**
+> Actualizado: 2026-12-05 15:10 (Chile). Último commit al escribir esto: `5adc81b` (+ el commit que agrega este archivo).
+> Fuente de la verdad: `C:\Users\pablo\Documents\METODOLOGIAS\semilla-pbravot` en el PC de Pablo.
+> GitHub (`pablovitalisant-pbt/semilla-pbravot`, privado) debe quedar SIEMPRE igual a local (`git status -sb` sin `ahead`).
+> Lo instalado vive en `~/.claude` (no es repo git); se genera con `instalar-semilla.ps1 -Force` y debe coincidir con la semilla.
+> Las notas de `docs/historial/` son antiguas: solo referencia.
+
+## 1. Resumen en 30 segundos
+
+| Tema | Estado |
+|---|---|
+| Semilla local = GitHub | OK (verificado por hash de commit el 2026-12-05) |
+| `~/.claude` = semilla | OK, salvo `claude-deep-genesis` en `pbravot-perfil.ps1` (solo del PC de Pablo, **no** va a GitHub, a propósito) |
+| Nombre del usuario | Ningún archivo instalable trae "Pablo" escrito a mano: todo usa `{{USUARIO}}` (lo reemplaza el instalador con el nombre de la cuenta de Claude) |
+| Instrucciones de claude.ai | Regeneradas personalizadas y pegadas por Pablo en sus **4 cuentas** (2026-12-05) |
+| Vigía de multi-instancia | **EN PRUEBA**: instalado y corriendo; falta verlo funcionar en una actualización real de Claude Desktop (sección 3) |
+| Señal 2 (ponytail) en el propio repo de la semilla | `ponytail-estado.ps1` dice `VENCIDO` (54 commits sin tag `ponytail/...`). No se ha actuado: decidir con Pablo si aplica al repo de la semilla |
+
+## 2. Lo que se hizo el 2026-12-05
+
+1. **Push pendiente**: 4 commits de la semilla que no estaban en GitHub (`7d987db`, `c516b8f`, `ae79383`, `1339cd5`) se subieron.
+2. **`~/.claude` vs semilla** (comparación archivo por archivo, con `{{USUARIO}}`/`{{SEMILLA}}` sustituidos): 40/44 iguales. Arreglos hechos directo en `~/.claude` que nunca llegaron al repo se trajeron (`471af73`):
+   - `PBRAVOT-QA.md`: descartar avisos de hidratación por `caret-color` (los inyecta la captura de Playwright).
+   - `qa-env-prueba.ps1`: exige host válido solo si el valor es una URL.
+   - `pbravot-perfil.ps1`: `Get-PBravoTDeepSecretName` (variable `PBRAVOT_DEEPSEEK_SECRET` elige otra key DPAPI). La función `claude-deep-genesis` quedó **fuera** del repo por decisión de Pablo.
+   - Pruebas: `probar-env-prueba` OK, `probar-perfil` OK 9/9.
+3. **Sin nombre escrito a mano** (`fcf0728`): `PBRAVOT-MODO-POWERSHELL.md` (9 menciones), `instrucciones-claude-chat.md` y comentarios de `espera.ps1`/`vigia-esperas.ps1` usan `{{USUARIO}}` o "el usuario". Quedan menciones a Pablo solo en lo que no se instala: URL del repo, `MEJORAS-QA.md`, `docs/historial/`, dos pruebas con rutas reales, y `experimental/multi-instancia-desktop` (hecho a la medida del PC de Pablo).
+4. **Instrucciones de claude.ai**: claude.ai NO sustituye `{{USUARIO}}` (el texto se pega literal). Por eso el instalador entrega `~/.claude/pbravot/instrucciones-claude-chat.md` ya personalizado. Se regeneró (18.680 caracteres, 0 `{{`, verificado igual a la fuente) y Pablo lo pegó en sus 4 cuentas.
+5. **Vigía de multi-instancia** (`5adc81b`): ver sección 3.
+
+## 3. Vigía de multi-instancia — EN FASE DE PRUEBA
+
+### 3.1 Problema (causa raíz verificada con evidencia)
+Pablo usa 4 cuentas de Claude Desktop a la vez (`experimental/multi-instancia-desktop`: Principal, Cuenta2, Cuenta3, Cuenta4). Hacia las 18–19 h se cerraban solas y quedaba solo una.
+Causa: **actualización automática de Claude Desktop (paquete MSIX)**. Al instalar la versión nueva, Windows cierra todos los procesos del paquete, incluidas las cuentas extra (que `Launch.ps1` abre con `Claude.exe --user-data-dir=...`), y el actualizador solo reabre la Principal.
+Evidencia (4-dic): logs de Cuenta3/Cuenta4 a las 18:14:11 `Windows session ending (close-app) - quitting the app`; visor `Microsoft-Windows-AppXDeploymentServer/Operational` registra `Claude_18.35363.0.0 -> 18.35363.2.0` a las 18:14:42. Mismo patrón el 1-dic (18:52–19:03) y el 3-dic (19:34–19:46). La hora no está programada en el PC: depende de cuándo sale una versión.
+Logs de cada cuenta: `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\Claude-Pablo-CuentaN\logs\main.log`.
+
+### 3.2 Qué se construyó
+- `paquete/Vigia.ps1` (277 líneas, PS 5.1, solo ASCII): un solo vigía por usuario (mutex `Local\ClaudeMultiVigia`), revisa cada 15 s qué cuentas tienen proceso **de la app del paquete** (filtra por `ExecutablePath` con `\WindowsApps\Claude_`, para no confundir el CLI de Claude Code, que también es `claude.exe`). Reglas:
+  - cuenta que desaparece -> "pendiente" con la versión de la vuelta anterior;
+  - si la versión del paquete cambia: reabre los pendientes a los **45 s** (Principal a los **120 s**, y solo si el actualizador no la abrió), con `Launch.ps1 -Profile <p>`; un intento por cuenta y por versión;
+  - pendiente de más de **3 min** sin cambio de versión = cierre manual -> no se reabre;
+  - se apaga tras 30 min sin ningún Claude abierto. Sin tareas programadas de Windows.
+- `Launch.ps1` arranca el vigía oculto (fallo del vigía no impide abrir Claude). `Install.ps1` lo copia a `bin`. `Remove-Shortcuts.ps1` lo detiene y borra estado/log.
+- Pruebas: `experimental/multi-instancia-desktop/pruebas/probar-vigia.ps1` (48 aserciones, hora simulada). Correr con `powershell -NoProfile -ExecutionPolicy Bypass -File ...` (PS 5.1).
+- Hecho en Modo PowerShell: Fase A `vigia-multi-A`, BCD `vigia-multi-S1` y `vigia-multi-S2` (Programador deep). Prompts y logs en `C:\Users\pablo\Documents\METODOLOGIAS\_dt\prompts|logs\vigia-multi-*`. Verificación propia del Director: 48/48, `ParseFile` OK en los 4 scripts.
+
+### 3.3 Instalado en el PC de Pablo
+- Copiados a `C:\Users\pablo\Documents\claude-multi-instance\bin`: `Vigia.ps1`, `Launch.ps1`, `Remove-Shortcuts.ps1`. Respaldo de lo reemplazado: `...\claude-multi-instance\backup\antes-vigia-20261205-145125`.
+- Vigía arrancado a mano el 2026-12-05 14:51 (Chile); vio las 4 cuentas abiertas.
+- Estado: `bin\vigia-estado.json`. Registro: `C:\Users\pablo\Documents\claude-multi-instance\vigia.log` (eventos: `inicio`, `cierre X`, `descarte X`, `version V`, `reabrir X`, `error ...`, `fin sin actividad`).
+- Consumo medido: ~0,06–0,09 % de CPU (16 núcleos), ~105 MB de RAM, log casi vacío.
+
+### 3.4 Cómo saber si la prueba salió bien (lo que falta)
+En la **próxima actualización de Claude Desktop**:
+1. Ver en el visor AppXDeploymentServer (o `Get-AppxPackage -Name Claude`) que cambió la versión.
+2. En `vigia.log` debe aparecer: `cierre CuentaN` (uno por cuenta), `version <nueva>` y, ~45 s después, `reabrir CuentaN`. La Principal: `reabrir Principal` solo si no la abrió el actualizador.
+3. Las cuentas deben quedar abiertas solas en 1–2 minutos.
+Para revisar rápido: `Get-Content "$HOME\Documents\claude-multi-instance\vigia.log" -Tail 30` y `Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | ? CommandLine -like '*Vigia.ps1*'`.
+
+**Si funcionó**: actualizar `experimental/multi-instancia-desktop/README.md` sección 6 y `paquete/VALIDACION.txt` a "probado en actualización real (fecha, versión)", y este archivo.
+**Si no funcionó**: Protocolo de Debugging pBravoT (`~/.claude/PBRAVOT-DEBUGGING.md`). Evidencia a reunir: `vigia.log`, `bin\vigia-estado.json`, los `main.log` de cada cuenta en el minuto de la actualización y los eventos AppXDeploymentServer. Hipótesis a descartar primero: (a) el vigía no estaba corriendo (solo arranca al abrir una cuenta con los accesos o `Launch.ps1`); (b) Windows también cerró el vigía; (c) la versión nueva aún no estaba registrada a los 45 s (`ExeNuevaExiste`).
+
+### 3.5 Pendientes y decisiones abiertas del vigía
+- Límite conocido aceptado: una cuenta cerrada a mano menos de 3 min antes de una actualización se reabre.
+- `Vigia.ps1` supera el máximo de 200 líneas por slice (Regla de Oro 4). Pablo fue informado; no pidió compactarlo.
+- Nada de `experimental/` entra a la semilla oficial: `instalar-semilla.ps1` no lo instala. Decidir más adelante (README del experimento, sección 8).
+
+## 4. Cómo retomar (checklist)
+
+```powershell
+cd C:\Users\pablo\Documents\METODOLOGIAS\semilla-pbravot
+git fetch; git status -sb                      # debe decir main...origin/main sin ahead/behind
+& "$HOME\.claude\pbravot\espera.ps1" -DtDir ..\_dt -Accion estado   # esperas del Director (debe dar SIN_ESPERAS_PENDIENTES)
+Get-Content "$HOME\Documents\claude-multi-instance\vigia.log" -Tail 30   # ¿hubo actualización y reapertura?
+```
+- Comparar `~/.claude` con la semilla: lo que copia `instalar-semilla.ps1` (listas `$md` y `$ps`, skills e `instrucciones-claude-chat.md`), sustituyendo `{{USUARIO}}` (de `~/.claude/pbravot/usuario.json`) y `{{SEMILLA}}`. Diferencia esperada: solo `claude-deep-genesis`.
+- Toda mejora a la semilla: se hace en el repo (no directo en `~/.claude`), se verifica, commit + push, y luego se reinstala o se copia.

@@ -3,7 +3,7 @@
 > **Estado: en prueba. NO es parte oficial de la Metodología pBravoT.**
 > `instalar-semilla.ps1` no instala nada de esta carpeta ni la menciona. Se usará durante un tiempo
 > para validar el uso diario; recién después se decidirá si entra a la semilla y cómo.
-> Fecha de este documento: 2026-11-27.
+> Fecha de este documento: 2026-11-27. **Vigía de reapertura tras actualización (2026-12-05): en prueba**, ver `docs/ESTADO-ACTUAL.md` sección 3.
 
 ## 1. Para qué sirve
 

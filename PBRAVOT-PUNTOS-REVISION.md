@@ -30,7 +30,7 @@ y el siguiente slice agrega un componente al dashboard, eso activa esta señal.
 
 ---
 
-### Señal 2 — Más de 5 slices sin /ponytail-audit (MEDIDA POR GIT, no a mano)
+### Señal 2 — 4 slices sin /ponytail-audit (PROXIMO) y 5 o más (VENCIDO) (MEDIDA POR GIT, no a mano)
 
 **Por qué es automática (2026-12-05):** el contador manual en CONTEXT-CLAUDE-CHAT.md se congeló en 0 y pasaron s18–s31 (120 commits) sin audit. La regla ya no depende de la memoria del Director.
 
@@ -90,7 +90,7 @@ Slice siguiente
 ¿Toca zona frágil de BUGS.md?  ──sí──► Revisión Señal 1 → luego continuar
      │no
      ▼
-¿Más de 5 slices sin audit?    ──sí──► Revisión Señal 2 → luego continuar
+¿4+ slices sin audit?          ──sí──► Revisión Señal 2 → luego continuar
      │no
      ▼
 ¿Es deploy a producción?       ──sí──► Revisión Señal 3 → luego deployar

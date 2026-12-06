@@ -54,7 +54,7 @@ Notas:
 | `vigia-esperas.ps1` | Vigía interno de la regla "ningún minuto perdido": avisa en el escritorio cuando una espera queda sin recordatorio o sin revisar (lo arranca `espera.ps1`) |
 | `ponytail-estado.ps1` | Señal 2 medida desde git: cuenta los slices desde el último tag `ponytail/*` y dice OK / PROXIMO / VENCIDO |
 | `ponytail-instalar.ps1` | Instala el hook commit-msg de la Señal 2 en el repo (los worktrees comparten hooks) |
-| `commit-msg-ponytail` | Hook commit-msg: rechaza el commit de un slice nuevo si ya hay más de 5 slices sin auditar |
+| `commit-msg-ponytail` | Hook commit-msg: rechaza el commit de un slice nuevo si ya hay 5 o más slices sin auditar |
 | `qa-env-prueba.ps1` | `Set-PBravoTEnvPrueba`: aplica `envDesde` + guardas de `.pbravot/qa-entorno.json` (DATABASE_URL de pruebas). Lo usan `verificar.ps1` y `deep.ps1` (BCD/DEBUG): tests y build nunca contra producción |
 | `qa-entorno.ps1` | Fase E: levanta / detiene la app de pruebas con guardas anti-producción |
 | `qa-ciclo.ps1` | Fase E en un comando: entorno, encargo, agente, re-prueba, registro y apagado |
@@ -66,7 +66,7 @@ Notas:
 | `qa-prod.ps1` | Humo de solo lectura en producción después de cada deploy (sin IA; IA solo en pantallas cambiadas; `-ConIA` en release) |
 | `qa-prod-sesion.ps1` | {{USUARIO}} inicia sesión una vez por app y rol en el navegador de QA (perfil propio por rol) |
 | `pbravot-perfil.ps1` | Funciones `claude-deep`, `claude-sonnet`, `claude-orig`, `Get-PBravoTProgramador` |
-| `pbravot-comun.ps1` | Helpers compartidos: version de Playwright MCP, playwright-core, navegador del sistema y relanzado `-Detach` |
+| `pbravot-comun.ps1` | Helpers compartidos: version de Playwright MCP, playwright-core, navegador del sistema, relanzado `-Detach`, y rutas, prompt, entorno de prueba, esperas, git y .done de deep.ps1/codex.ps1 |
 | `diseno-prompt.md` | Recordatorio de diseño de UI que `deep.ps1` y `codex.ps1` anteponen a cada prompt (PBRAVOT-DISENO.md) |
 | `diseno-preparar.ps1` | Deja las guías de diseño del usuario en `~/.claude/diseno/` (lo llama el instalador) |
 
@@ -239,7 +239,7 @@ Una entrada por slice en la raíz del proyecto:
 
 En modo autonomo el Director trabaja por turnos: si termina un turno sin recordatorio, nadie lo despierta y el proyecto queda parado. Por eso:
 
-1. **Toda tarea larga queda registrada sola.** `deep.ps1`, `codex.ps1` y `verificar.ps1` llaman a `espera.ps1 -Accion inicio` al empezar y `-Accion fin` al terminar (con la duracion real, que alimenta `_dt\esperas\historial.csv`). Para lo que el Director lanza a mano (E2E, test:db, scripts propios) el Director registra el inicio y el fin con `espera.ps1` (tipos `e2e`, `db`, `otro`).
+1. **Toda tarea larga queda registrada sola.** `deep.ps1`, `codex.ps1` y `verificar.ps1` llaman a `espera.ps1 -Accion inicio` al empezar y `-Accion fin` al terminar (con la duracion real, que alimenta `_dt\esperas\historial.csv`). Para lo que el Director lanza a mano (E2E, test:db, scripts propios, la Fase E con `qa-ciclo.ps1`) el Director registra el inicio y el fin con `espera.ps1` (tipos `e2e`, `db`, `qa-ciclo`, `otro`).
 2. **Recordatorio calculado, nunca a ojo.** El minuto del recordatorio sale de `espera.ps1 -Accion estimar -Tipo <tipo>` (mediana de las ultimas 15 corridas reales de ese tipo en el proyecto; sin historial, valor por defecto). Nunca se programa una espera mas larga que el tiempo restante estimado de la tarea mas corta en curso (el script avisa `AVISO_ESPERA_LARGA`). Si al despertar la tarea no termino: nuevo recordatorio a +3 min y luego +8 min, no mas.
 3. **Registrar el recordatorio.** Inmediatamente despues de programar el `send_later`, el Director ejecuta `espera.ps1 -Accion recordatorio -Name <n> -Minutos <m>`. Un solo recordatorio puede cubrir varias tareas: se registra en todas.
 4. **Prohibido cerrar un turno con trabajo en curso sin recordatorio.** Ultimo paso de CADA turno: `espera.ps1 -Accion estado`. Si aparece `FALTA RECORDATORIO`, `RECORDATORIO VENCIDO` o `TERMINADO_SIN_REVISAR`, el turno no termina hasta corregirlo. Al revisar un resultado: `espera.ps1 -Accion revisado -Name <n>`.

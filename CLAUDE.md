@@ -116,7 +116,7 @@ Registro de bugs resueltos: BUGS.md en la raíz de cada proyecto.
 Ver ~/.claude/PBRAVOT-PUNTOS-REVISION.md. Se activan por señales, no por calendario:
 
 1. Slice que toca una zona frágil conocida (BUGS.md del proyecto).
-2. Más de 5 slices sin correr ponytail audit.
+2. Señal 2 (medida por git, nunca a mano: `ponytail-estado.ps1`): con 4 slices sin audit (`PROXIMO`) se lanza `/ponytail-audit` ya, en paralelo; con 5 o más (`VENCIDO`) el hook commit-msg bloquea el código de un slice nuevo.
 3. Antes de cualquier deploy a producción.
 
 ## Sesión 0

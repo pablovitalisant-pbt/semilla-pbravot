@@ -47,7 +47,17 @@ $pkg = Get-Content (Join-Path $Repo 'package.json') -Raw | ConvertFrom-Json
 $disponibles = @()
 if ($pkg.scripts) { $disponibles = $pkg.scripts.PSObject.Properties.Name }
 $patron = 'Tests? |passed|failed|FAIL|error TS|Error:|warning|Compiled|exit code'
+# Aislamiento de temporales (tmp1): los scripts corren con TEMP/TMP propios y se mide que dejan.
+$verifTmp = Join-Path (Join-Path $DtDir 'tmp') "verif-$Name"
+$tempPrevio = $env:TEMP; $tmpPrevio = $env:TMP
+$tmpAislado = $true
+try {
+    if (Test-Path $verifTmp) { Remove-Item $verifTmp -Recurse -Force -ErrorAction Stop }
+    New-Item -ItemType Directory -Force -Path $verifTmp -ErrorAction Stop | Out-Null
+} catch { $tmpAislado = $false }
+if ($tmpAislado) { $env:TEMP = $verifTmp; $env:TMP = $verifTmp }
 
+try {
 foreach ($s in $Scripts) {
     if ($disponibles -contains $s) {
         $o = (npm run $s 2>&1 | Out-String); $c = $LASTEXITCODE
@@ -59,6 +69,20 @@ foreach ($s in $Scripts) {
     }
     "$s=$c" | Add-Content $log
     ($o -split "`n" | Select-String -Pattern $patron | Select-Object -First 20) | ForEach-Object { '    ' + $_.Line.Trim() } | Add-Content $log
+}
+} finally { $env:TEMP = $tempPrevio; $env:TMP = $tmpPrevio }
+if (-not $tmpAislado) {
+    "temporales=ERROR no_se_pudo_crear $verifTmp" | Add-Content $log
+} else {
+    # node-compile-cache: cache de compilacion de Node que activa npm; se reutiliza entre corridas, no es fuga.
+    $restos = @(Get-ChildItem $verifTmp -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'node-compile-cache' })
+    if ($restos.Count -eq 0) { 'temporales=OK' | Add-Content $log }
+    else {
+        $ejemplos = @($restos | Select-Object -First 5 | ForEach-Object { $_.Name }) -join ','
+        "temporales=FUGA n=$($restos.Count) ejemplos=$ejemplos" | Add-Content $log
+    }
+    Remove-Item $verifTmp -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path $verifTmp) { 'temporales_borrado=PARCIAL' | Add-Content $log }
 }
 # Diseno (PBRAVOT-DISENO.md regla 1): colores en duro en los archivos que cambia el slice.
 # Solo en repos con DESIGN.md. Excluye el archivo de tokens, la config de Tailwind y los tests.

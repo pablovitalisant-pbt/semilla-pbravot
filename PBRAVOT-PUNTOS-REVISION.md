@@ -34,7 +34,7 @@ y el siguiente slice agrega un componente al dashboard, eso activa esta señal.
 
 **Por qué es automática (2026-12-05):** el contador manual en CONTEXT-CLAUDE-CHAT.md se congeló en 0 y pasaron s18–s31 (120 commits) sin audit. La regla ya no depende de la memoria del Director.
 
-**Medición:** `~/.claude/pbravot/ponytail-estado.ps1 -Repo <repo>` cuenta los slices DISTINTOS (scope `sNN` de los commits `feat|fix|perf|refactor`; `s29sa`, `s29sg2` y `s29qa1` son el slice `s29`; un commit de código sin scope `sNN` cuenta como slice propio) desde el último tag `ponytail/*`.
+**Medición:** `~/.claude/pbravot/ponytail-estado.ps1 -Repo <repo>` cuenta los slices DISTINTOS de los commits `feat|fix|perf|refactor` desde el último tag `ponytail/*`. La clave del slice es `sNN`/`limNN` normalizado (`s29sa`, `s29sg2` y `s29qa1` son el slice `s29`); si el scope no es de ese tipo, la clave es el scope tal cual (`tmp1`, `wt1`); y un commit sin scope cuenta como un slice propio `sin_scope`.
 - `ponytail=OK` (< 4) · `ponytail=PROXIMO` (= 4: lanzar /ponytail-audit YA, en paralelo con el trabajo) · `ponytail=VENCIDO` (>= 5).
 
 **Bloqueos (no se pueden saltar sin borrar a mano un hook):**

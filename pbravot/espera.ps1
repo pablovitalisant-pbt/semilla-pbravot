@@ -4,7 +4,7 @@
 # en curso y registrarlo aqui; vigia-esperas.ps1 alerta si falta o si una tarea termino y nadie la revisa.
 #
 # Uso:
-#   espera.ps1 -DtDir <_dt> -Accion inicio  -Name <n> -Tipo <tipo>    (lo llaman deep/codex/verificar)
+#   espera.ps1 -DtDir <_dt> -Accion inicio  -Name <n> -Tipo <tipo>    (lo llaman deep/codex/verificar/qa-ciclo)
 #   espera.ps1 -DtDir <_dt> -Accion fin     -Name <n> [-Exito $true]   (idem, al terminar)
 #   espera.ps1 -DtDir <_dt> -Accion recordatorio -Name <n> -Minutos <m> (el Director, al programar send_later)
 #   espera.ps1 -DtDir <_dt> -Accion revisado -Name <n>                  (el Director, al revisar el resultado)

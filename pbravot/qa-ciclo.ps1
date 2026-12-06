@@ -375,6 +375,9 @@ function Ejecutar([string]$n, [string]$modo) {
 }
 
 try {
+    # Fase E fuera de la red de esperas hasta lim5: la corrida detached se registra sola (tipo qa-ciclo)
+    # y el fin va en el finally, tambien cuando falla o sale antes.
+    Enter-PBravoTEspera -DtDir $DtDir -Name "qa-ciclo-$Name" -Tipo qa-ciclo
     if ($flagsLista.Count) { $flagsOrig = Set-FlagsOn $flagsArch $flagsLista; Log "flags encendidos: $($flagsLista -join ',')" | Out-Null }
     if (-not (Levantar)) { Fin 'BLOQUEADO' @("motivo=$($script:motivoLevantar)", "log=$traza"); exit 1 }
     $kv = Ejecutar $Name $(if ($separar) { 'casos' } else { 'todo' })
@@ -426,6 +429,7 @@ try {
     }
     $todas = @($corridas); if ($rn) { $todas += $rn }
 } finally {
+    Exit-PBravoTEspera -DtDir $DtDir -Name "qa-ciclo-$Name" -Exito:([string]$vFinal -eq 'PASA')
     & powershell -NoProfile -ExecutionPolicy Bypass -File $ent -Repo $Repo -Accion detener -DtDir $DtDir 2>&1 | Out-Null
     Log 'entorno detenido' | Out-Null
     if ($flagsOrig) {

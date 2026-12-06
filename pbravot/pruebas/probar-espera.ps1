@@ -1,4 +1,5 @@
-# probar-espera.ps1 - Pruebas de pbravot/espera.ps1 (lim2: umbral unico, fin sin inicio, json corrupto).
+# probar-espera.ps1 - Pruebas de pbravot/espera.ps1 (lim2: umbral unico, fin sin inicio, json corrupto;
+# lim5 caso 4: estado y exigir coinciden con la gracia de 3 min para el recordatorio).
 # Usa un _dt temporal en $env:TEMP (se borra en finally). NUNCA toca el _dt real.
 # Codigo 0 si todos los casos pasan.
 $ErrorActionPreference = 'Stop'
@@ -24,11 +25,12 @@ function Espera {
 }
 
 function Escribir-Json {
-    param([string]$Dt, [string]$Nombre, [int]$VencidaHaceMin)
+    param([string]$Dt, [string]$Nombre, [int]$VencidaHaceMin, [int]$InicioHaceMin = 10, [switch]$SinRecordatorio)
     $e = Join-Path (Join-Path $Dt 'esperas') "$Nombre.json"
     New-Item -ItemType Directory -Force -Path (Split-Path $e -Parent) | Out-Null
-    @{ name = $Nombre; tipo = 'otro'; estado = 'corriendo'; inicio = (Get-Date).AddMinutes(-10).ToString('s')
-        estimadoMin = 20; base = ''; recordatorio = (Get-Date).AddMinutes(-$VencidaHaceMin).ToString('s')
+    $rec = if ($SinRecordatorio) { $null } else { (Get-Date).AddMinutes(-$VencidaHaceMin).ToString('s') }
+    @{ name = $Nombre; tipo = 'otro'; estado = 'corriendo'; inicio = (Get-Date).AddMinutes(-$InicioHaceMin).ToString('s')
+        estimadoMin = 20; base = ''; recordatorio = $rec
         fin = $null; revisado = $null } | ConvertTo-Json -Compress | Set-Content $e -Encoding utf8
 }
 
@@ -67,6 +69,23 @@ try {
         ($re.Salida -notmatch $excepcion) -and ($rs.Salida -notmatch $excepcion) -and
             ($rs.Codigo -eq 0) -and (@(0, 1) -contains $re.Codigo)
     }
+
+    Caso 4 'sin recordatorio: estado y exigir dan gracia de 3 min' {
+        $dd = Join-Path $tmp 'd'; $d1 = Join-Path $tmp 'd1'; $d4 = Join-Path $tmp 'd4'
+        Escribir-Json $dd 'n1' 0 -InicioHaceMin 1 -SinRecordatorio
+        Escribir-Json $dd 'n4' 0 -InicioHaceMin 4 -SinRecordatorio
+        Escribir-Json $d1 'n1' 0 -InicioHaceMin 1 -SinRecordatorio
+        Escribir-Json $d4 'n4' 0 -InicioHaceMin 4 -SinRecordatorio
+        $rs = Espera $dd @('-Accion', 'estado')
+        $l1 = @($rs.Salida -split "`r?`n" | Where-Object { $_ -match 'name=n1' })[0]
+        $l4 = @($rs.Salida -split "`r?`n" | Where-Object { $_ -match 'name=n4' })[0]
+        $re1 = Espera $d1 @('-Accion', 'exigir')
+        $re4 = Espera $d4 @('-Accion', 'exigir')
+        ($l1 -match 'SIN_RECORDATORIO') -and ($l1 -notmatch 'FALTA RECORDATORIO') -and
+            ($l4 -match 'FALTA RECORDATORIO') -and
+            ($re1.Codigo -eq 0) -and ($re1.Salida -match 'esperas=OK') -and
+            ($re4.Codigo -eq 1) -and ($re4.Salida -match 'FALTA RECORDATORIO: n4')
+    }
 } finally {
     # El inicio de una espera arranca un vigia oculto (vigia.pid). Se detiene SOLO el que esta prueba
     # arranco: su CommandLine debe contener $tmp. Nunca se tocan vigias legitimos de otros proyectos.
@@ -89,6 +108,6 @@ if ($vivos.Count) {
     $script:fallas++
 }
 
-if ($script:fallas -eq 0) { 'RESULTADO: espera OK 3/3'; exit 0 }
-"RESULTADO: espera FALLA $($script:fallas)/3"
+if ($script:fallas -eq 0) { 'RESULTADO: espera OK 4/4'; exit 0 }
+"RESULTADO: espera FALLA $($script:fallas)/4"
 exit 1

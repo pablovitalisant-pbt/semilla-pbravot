@@ -111,7 +111,8 @@ switch ($Accion) {
                 $hace = [int]($ahora - [datetime]$o.fin).TotalMinutes
                 "TERMINADO_SIN_REVISAR name=$($o.name) tipo=$($o.tipo) hace=${hace}min -> revisalo ahora y marca -Accion revisado"
             } else {
-                $flag = if (-not $o.recordatorio) { ' <<< FALTA RECORDATORIO' } elseif (($ahora - [datetime]$o.recordatorio).TotalMinutes -gt 5) { ' <<< RECORDATORIO VENCIDO' } else { '' }
+                # Misma gracia de 3 min que Infracciones (exigir): recien pasados 3 min falta el recordatorio.
+                $flag = if (-not $o.recordatorio -and ($ahora - [datetime]$o.inicio).TotalMinutes -gt 3) { ' <<< FALTA RECORDATORIO' } elseif ($o.recordatorio -and (($ahora - [datetime]$o.recordatorio).TotalMinutes -gt 5)) { ' <<< RECORDATORIO VENCIDO' } else { '' }
                 "CORRIENDO name=$($o.name) tipo=$($o.tipo) lleva=${min}min estimado=$($o.estimadoMin)min $rec$flag"
             }
         }

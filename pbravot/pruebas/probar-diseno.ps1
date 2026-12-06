@@ -71,6 +71,7 @@ $tsx = @(
 [IO.File]::WriteAllText((Join-Path $repo 'src\globals.css'), ':root { --primary: #0a0a0a; }', $utf8)
 [IO.File]::WriteAllText((Join-Path $repo 'src\nuevo.test.tsx'), 'expect("#ff0000")', $utf8)
 $dt = Join-Path $root '_dt'
+try {
 & $verif -Repo $repo -Name t -Scripts nada -DtDir $dt *>&1 | Out-Null
 $log = [IO.File]::ReadAllText((Join-Path $dt 'logs\verif-t.txt'))
 Assert ($log -match 'diseno=NO_APLICA') "c) sin DESIGN.md: NO_APLICA"
@@ -86,7 +87,28 @@ Remove-Item (Join-Path $repo 'src\nuevo.tsx')
 & $verif -Repo $repo -Name t -Scripts nada -DtDir $dt *>&1 | Out-Null
 $log = [IO.File]::ReadAllText((Join-Path $dt 'logs\verif-t.txt'))
 Assert ($log -match 'diseno=OK') 'c) sin colores en duro: OK'
+} finally {
+    # verificar.ps1 registra una espera y su inicio arranca un vigia oculto (vigia.pid en este _dt).
+    # Se detiene SOLO el que arranco esta prueba: su CommandLine debe contener $root.
+    Set-Location $env:TEMP
+    Get-ChildItem $root -Recurse -Filter 'vigia.pid' -ErrorAction SilentlyContinue | ForEach-Object {
+        $v = [int](Get-Content $_.FullName -Raw)
+        $p = Get-CimInstance Win32_Process -Filter "ProcessId=$v" -ErrorAction SilentlyContinue
+        if ($p -and $p.CommandLine -and $p.CommandLine.Contains($root)) {
+            Stop-Process -Id $v -Force -ErrorAction SilentlyContinue
+            Wait-Process -Id $v -Timeout 5 -ErrorAction SilentlyContinue
+        }
+    }
+    Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+}
 
-Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+# Asercion final: tras el finally no puede quedar ningun powershell.exe con la ruta de esta prueba.
+$vivos = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -and $_.CommandLine.Contains($root) })
+if ($vivos.Count) {
+    Write-Host "FALLA: quedan $($vivos.Count) vigia(s) de la prueba vivos (PID $($vivos.ProcessId -join ','))"
+    exit 1
+}
+
 Write-Host 'RESULTADO: diseno OK'
 exit 0

@@ -1,7 +1,7 @@
 # Estado actual — Semilla pBravoT
 
 > Traspaso para cualquier sesión o cuenta de Claude que retome este trabajo. **Leer primero.**
-> Actualizado: 2026-12-05 16:15 (Chile). Último commit de código: `113b069` (+ el commit que actualiza este archivo).
+> Actualizado: 2026-12-05 21:05 (Chile). Último commit de código: `e264549` (+ el commit que actualiza este archivo).
 > Fuente de la verdad: `C:\Users\pablo\Documents\METODOLOGIAS\semilla-pbravot` en el PC de Pablo.
 > GitHub (`pablovitalisant-pbt/semilla-pbravot`, privado) debe quedar SIEMPRE igual a local (`git status -sb` sin `ahead`).
 > Lo instalado vive en `~/.claude` (no es repo git); se genera con `instalar-semilla.ps1 -Force` y debe coincidir con la semilla.
@@ -16,7 +16,9 @@
 | Nombre del usuario | Ningún archivo instalable trae "Pablo" escrito a mano: todo usa `{{USUARIO}}` (lo reemplaza el instalador con el nombre de la cuenta de Claude) |
 | Instrucciones de claude.ai | Regeneradas personalizadas y pegadas por Pablo en sus **4 cuentas** (2026-12-05) |
 | Vigía de multi-instancia | **EN PRUEBA**: instalado y corriendo; falta verlo funcionar en una actualización real de Claude Desktop (sección 3) |
-| Señal 2 (ponytail) en el propio repo de la semilla | **OK**: audit hecho el 2026-12-05 (tag `ponytail/2026-12-05-semilla` sobre `d239c69`); limpiezas `lim1` y `lim2` integradas. Pendiente de Pablo: hallazgo M5 (`codex.ps1`), ver sección 2.6 |
+| Señal 2 (ponytail) en el propio repo de la semilla | **OK, audit cerrado**: tag `ponytail/2026-12-05-semilla` sobre `d239c69`; limpiezas `lim1`, `lim2` y `lim3` integradas (`ponytail=OK slices=3`) |
+| Principio de diseño | La semilla es para la **comunidad**, no solo para Pablo: Codex (`codex.ps1`) se mantiene como Programador opcional oficial aunque Pablo deje de usarlo |
+| Verificación completa (2026-12-05 21:05) | 21/21 pruebas OK, 52 scripts sin errores de sintaxis, `~/.claude` = semilla 43/44 (la diferencia esperada: `claude-deep-genesis`), corrida real de `deep.ps1` (DeepSeek) y de `codex.ps1` OK (sección 2.9) |
 
 ## 2. Lo que se hizo el 2026-12-05
 
@@ -33,7 +35,19 @@
    - `lim1` (`ace098d`, docs): `deep-genesis.ps1` fuera de PUNTOS-REVISION; `qa-preparar.mjs` con extensión en SESION-0 (la Fase E fallaba en proyectos nuevos); tablas de README y MODO-POWERSHELL con `espera`, `vigia-esperas` y `ponytail-*`; una sola indicación de dónde pegar las instrucciones; este archivo ya no es 'leer primero' en el README.
    - `lim2` (`c79b4ea`, `113b069`): umbral de RECORDATORIO VENCIDO único (5 min) en `espera.ps1` y el vigía; `fin` sin `inicio` ya no ensucia el historial; JSON corrupto no tumba `exigir`/`estado`; prueba nueva `probar-espera.ps1` (y su fuga de un `vigia-esperas` vivo, corregida).
    - Descartados: B1 (plugins verificados), B2 (renombrar `deep.ps1` rompe compatibilidad), B3 (duplicación `CLAUDE.md`/instrucciones necesaria: claude.ai no lee el repo), M1 grande (bastó alinear umbrales).
-   - **2.6 Pendiente de Pablo (M5):** `codex.ps1` comparte ~80 % con `deep.ps1`. Si Pablo no usa Codex como Programador: eliminarlo; si lo usa: mover el bloque común a `pbravot-comun.ps1`. Slice `lim3`.
+   - **M5 resuelto por Pablo:** `codex.ps1` se queda (la semilla es para la comunidad); el código repetido con `deep.ps1` se movió a `pbravot-comun.ps1` (slice `lim3`, punto 7).
+7. **`lim3` — deduplicar `deep.ps1`/`codex.ps1`** (sin cambiar comportamiento):
+   - `lim3a` (`9aed060`): 8 funciones nuevas al final de `pbravot-comun.ps1` (`Initialize-PBravoTRutas`, `Get-PBravoTPrompt`, `Initialize-PBravoTEntornoPrueba`, `Get-PBravoTEsperasDescuidadas`, `Enter-/Exit-PBravoTEspera`, `Write-PBravoTGitEstado`, `Write-PBravoTDone`); `deep.ps1` las usa. Prueba nueva `pbravot/pruebas/probar-deep-codex.ps1`: CLIs falsos en PATH (nunca lanza el CLI real), foto golden con `-Salida` y regresión con `-Contra`.
+   - `lim3b` (`70527b0`): `codex.ps1` usa las mismas funciones (mismo orden del prompt: aviso AGENTS, diseño, `_base`, prompt; mismas 11 claves y detección de commit indebido). La prueba quedó hermética: guarda, vacía y restaura las 8 variables `ANTHROPIC_*`/`CLAUDE_CODE_*` del que la llama (caso U4).
+   - Verificación del Director: golden propio sacado de un worktree del commit anterior a cada refactor -> `CONTRA OK 17/17`, también con el entorno contaminado a propósito.
+8. **Incidente 20:31–20:52 (resuelto, `e264549`)**: otra sesión de Claude (Opus 5.5, `session_01E3mZ4bnixC9nCEEM2cxmWo`) editó a la vez `deep.ps1` (commit `04982ff`) agregando un vigía que mataba a `claude` si el `.err.txt` contenía `unrecognized_model`. Ese aviso **no es un error**: Claude Code 2.1.288 lo imprime en toda corrida con `deepseek-flash` (p. ej. `query_source=compact`) aunque termine bien. Resultado: toda corrida deep se cortaba a los 15–16 s. Además partía de una copia vieja y deshacía `lim3a`. Se revirtió (deep.ps1 queda idéntico a `9aed060`) y se reinstaló; corrida real de DeepSeek OK. Respaldo del archivo malo: `~/.claude/backups/pbravot-lim3-20261205/deep.ps1.04982ff`.
+   - **Lección: una sola sesión edita la semilla a la vez.** Otra sesión que encuentre un problema en la semilla se lo pasa a Pablo; no la edita.
+   - No se agregó ningún reemplazo de ese vigía (sería funcionalidad nueva; Pablo no la pidió).
+9. **Verificación completa de la semilla (21:05)**:
+   - Las 21 pruebas `probar-*.ps1` del repo (incluida `experimental/.../probar-vigia.ps1`) en Windows PowerShell 5.1 desde `$HOME`: 21/21 OK. `ParseFile` de los 52 `.ps1`: 0 errores. Sin procesos de prueba vivos.
+   - `~/.claude` vs semilla con el mismo reemplazo que hace el instalador: 43/44 iguales; la única diferencia es `claude-deep-genesis` en `pbravot-perfil.ps1` (esperada).
+   - Corridas reales de humo (repo temporal, Fase A): `deep.ps1` con `deepseek-flash` -> `exit=0`, 10 s; `codex.ps1` -> `exit=0`, 9 s, `commit_indebido=no`.
+   - `instrucciones-claude-chat.md` no cambia desde `471af73` (13:38): las que Pablo pegó en sus 4 cuentas siguen vigentes (18.680 caracteres, 0 `{{`).
 
 ## 3. Vigía de multi-instancia — EN FASE DE PRUEBA
 

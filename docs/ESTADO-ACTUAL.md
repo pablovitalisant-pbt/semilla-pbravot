@@ -1,7 +1,7 @@
 # Estado actual — Semilla pBravoT
 
 > Traspaso para cualquier sesión o cuenta de Claude que retome este trabajo. **Leer primero.**
-> Actualizado: 2026-12-05 21:05 (Chile). Último commit de código: `e264549` (+ el commit que actualiza este archivo).
+> Actualizado: 2026-12-05 22:50 (Chile). Último commit de código: `fe18755` (fix401, sección 2.10) (+ el commit que actualiza este archivo).
 > Fuente de la verdad: `C:\Users\pablo\Documents\METODOLOGIAS\semilla-pbravot` en el PC de Pablo.
 > GitHub (`pablovitalisant-pbt/semilla-pbravot`, privado) debe quedar SIEMPRE igual a local (`git status -sb` sin `ahead`).
 > Lo instalado vive en `~/.claude` (no es repo git); se genera con `instalar-semilla.ps1 -Force` y debe coincidir con la semilla.
@@ -19,6 +19,7 @@
 | Señal 2 (ponytail) en el propio repo de la semilla | **OK, audit cerrado**: tag `ponytail/2026-12-05-semilla` sobre `d239c69`; limpiezas `lim1`, `lim2` y `lim3` integradas (`ponytail=OK slices=3`) |
 | Principio de diseño | La semilla es para la **comunidad**, no solo para Pablo: Codex (`codex.ps1`) se mantiene como Programador opcional oficial aunque Pablo deje de usarlo |
 | Verificación completa (2026-12-05 21:05) | 21/21 pruebas OK, 52 scripts sin errores de sintaxis, `~/.claude` = semilla 43/44 (la diferencia esperada: `claude-deep-genesis`), corrida real de `deep.ps1` (DeepSeek) y de `codex.ps1` OK (sección 2.9) |
+| Bug 401 de `deep.ps1` desde la app de escritorio | **Resuelto** (`fe18755`, 22:45): la sesión de la app ya no necesita borrar variables `CLAUDE*`/`ANTHROPIC*` antes de lanzar `deep.ps1` (sección 2.10). **Pendiente de Pablo:** `/logout` + `/login` en el `claude` de terminal para invalidar el token OAuth que se filtró a DeepSeek |
 
 ## 2. Lo que se hizo el 2026-12-05
 
@@ -48,6 +49,16 @@
    - `~/.claude` vs semilla con el mismo reemplazo que hace el instalador: 43/44 iguales; la única diferencia es `claude-deep-genesis` en `pbravot-perfil.ps1` (esperada).
    - Corridas reales de humo (repo temporal, Fase A): `deep.ps1` con `deepseek-flash` -> `exit=0`, 10 s; `codex.ps1` -> `exit=0`, 9 s, `commit_indebido=no`.
    - `instrucciones-claude-chat.md` no cambia desde `471af73` (13:38): las que Pablo pegó en sus 4 cuentas siguen vigentes (18.680 caracteres, 0 `{{`).
+10. **Bug 401 de `deep.ps1` lanzado desde la app de escritorio (resuelto, `fe18755`)**. Protocolo de Debugging completo; registro en `BUGS.md`.
+   - Síntoma: en aureon (`s1-A`, 21:53) `deep.ps1` terminó con `exit=1` a los ~270 s: `401 Authentication Fails, Your api key: ****OQAA is invalid`.
+   - **Causa raíz:** la consola de la app de escritorio hereda `CLAUDE_CODE_ENTRYPOINT=claude-desktop`. Con esa variable, `claude` usa el token OAuth de Anthropic de `~/.claude/.credentials.json` en vez de `ANTHROPIC_AUTH_TOKEN`, y lo manda a `api.deepseek.com`. Ante el 401, renueva el token y reintenta: por eso tarda ~4-5 min y la terminación cambia (OQAA, 4gAA).
+   - Evidencia: (1) reproducido sin cambios desde la app: `exit=1`, 266 s, `****4gAA`, y el `accessToken` de `.credentials.json` terminaba en 4gAA y se reescribió en ese instante. (2) Servidor eco local (solo registra un hash de la credencial): con el entorno de la app llega el token OAuth; quitando **solo** `CLAUDE_CODE_ENTRYPOINT` llega la key DPAPI; quitando solo `CLAUDE_CODE_SDK_HAS_HOST_AUTH_REFRESH` sigue llegando el OAuth. Las pruebas anteriores con valores falsos no lo reproducían porque usaban `ENTRYPOINT=sdk-ts`. Descartados: bloque `env` de `settings.json`, `apiKeyHelper`, variables de usuario/máquina, `PBRAVOT_DEEPSEEK_SECRET`.
+   - Fix (Programador deep, Fase DEBUG `fix401`): `Set-PBravoTDeepEnv` quita `CLAUDE_CODE_ENTRYPOINT`. **No** está en `Get-PBravoTModelVars`: el modo sonnet debe conservarla; la lista de 8 variables, `codex.ps1` y `probar-deep-codex.ps1` (y su golden) no cambian. Caso nuevo `probar-perfil` 10: `FALLA 1/10` en `6deef42`, `OK 10/10` con el fix.
+   - Verificación del Director: 21/21 pruebas en PS 5.1 desde `$HOME`, `ParseFile` de los 52 `.ps1` sin errores, eco local con el fix = key DPAPI, corridas reales desde la app (repo e instalado): `exit=0` en 9 s, `HUMO-OK`, `.credentials.json` intacto.
+   - Instalado en `~/.claude/pbravot/pbravot-perfil.ps1` aplicando el mismo bloque, sin sobrescribir `claude-deep-genesis` (respaldo: `~/.claude/backups/pbravot-fix401-20261205-224647`). `~/.claude` = semilla, con la misma diferencia esperada de siempre.
+   - **Seguridad (pendiente de Pablo):** al menos en `s1-A` y en la reproducción, el token OAuth de acceso (no el de renovación) viajó a DeepSeek en `Authorization`. Para invalidarlo: `/logout` + `/login` en el `claude` de terminal del PC.
+   - Visto de paso, fuera de alcance: `probar-diseno.ps1` deja vivo un `vigia-esperas.ps1 -Bucle` sobre su `_dt` temporal (`%TEMP%\pbravot-diseno-*`); pasó en la verificación de las 21:01 y en esta (lo detuve). También siguen vivos vigías sobre `_dt` temporales de pruebas de otras sesiones (`humo-codex`, `repro-cred`). Candidato a su propio ciclo de debugging.
+   - `instrucciones-claude-chat.md` sin cambios: lo pegado en las 4 cuentas sigue vigente.
 
 ## 3. Vigía de multi-instancia — EN FASE DE PRUEBA
 

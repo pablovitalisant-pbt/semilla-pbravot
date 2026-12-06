@@ -175,7 +175,7 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `skills/pbravot-diseno-ui/` | Skill de Claude Code que se activa al diseñar o tocar UI |
 | `diseno/` | Guía de diseño de UI que la semilla instala a todo usuario (`Guia-de-diseno-UI-UX.md`: videos públicos de UXPeak + Material 3 + GOV.UK + USWDS) con 68 imágenes "Hacer / No hacer" de Material 3; roles en `*.rol.txt` y `roles-conocidos.json` |
 | `pbravot/diseno-preparar.ps1`, `pbravot/diseno-prompt.md` | Instala las guías de diseño en `~/.claude/diseno/` y recordatorio que se antepone a cada prompt |
-| `pbravot/paralelo.ps1` | Un worktree y una rama por slice: crear / estado / integrar / limpiar |
+| `pbravot/paralelo.ps1` | Un worktree y una rama por slice: crear / estado / integrar / limpiar; integrar limpia en el mismo paso y estado delata integrados sin limpiar y worktrees ajenos |
 | `pbravot/codex.ps1` | Alternativa opcional a `deep.ps1` con Codex como Programador |
 | `pbravot/qa-env-prueba.ps1` | Entorno de pruebas para tests y build (nunca producción) |
 | `pbravot/qa-prod-cobertura.ps1` | Cobertura del humo en producción |
@@ -205,7 +205,7 @@ El cambio es automático (`deep.ps1 -Programador auto`).
 | `pbravot/qa-prod-sesion.ps1` | Inicio de sesión una vez por app y rol en el navegador de QA |
 | `pbravot/qa-prod-mecanico.js` | Revisión del humo sin IA (Playwright, 0 tokens) |
 | `pbravot/deep.ps1` | Ejecuta al Programador en modo headless |
-| `pbravot/verificar.ps1` | Verificación independiente del Director |
+| `pbravot/verificar.ps1` | Verificación independiente del Director (aísla temporales): mide lo que dejan los tests con `temporales=OK\|FUGA\|ERROR` |
 | `pbravot/espera.ps1` | Esperas y recordatorios del Director: registra cada tarea larga y avisa si falta el recordatorio o si terminó sin revisar (regla "ningún minuto perdido") |
 | `pbravot/vigia-esperas.ps1` | Vigía interno de la regla "ningún minuto perdido": avisa en el escritorio cuando una espera queda sin recordatorio o sin revisar (lo arranca `espera.ps1`) |
 | `pbravot/ponytail-estado.ps1` | Señal 2 medida desde git: cuenta los slices desde el último tag `ponytail/*` y dice OK / PROXIMO / VENCIDO |

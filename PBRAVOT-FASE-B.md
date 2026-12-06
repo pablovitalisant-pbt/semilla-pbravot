@@ -93,6 +93,42 @@ it('no crea duplicado si el producto ya existe', async () => {
 
 ---
 
+### Paso 4 — Limpieza: el test borra lo que crea fuera del repo
+
+Un test que escribe en el temporal del sistema o levanta un servidor deja basura en la máquina del
+Director aunque pase en verde. Cada test de Fase B se entrega con su limpieza:
+
+- Carpetas temporales: se crean en el temporal del sistema y se borran en `afterEach`/`afterAll` o
+  en un `finally`, así también limpian cuando el test falla.
+- Servidores o procesos que el test levanta: se detienen al terminar (`afterAll`/`finally`) y se
+  borra su carpeta temporal.
+
+`verificar.ps1` lo mide: corre los tests con `TEMP`/`TMP` aislados y escribe
+`temporales=OK` | `temporales=FUGA n=.. ejemplos=..` | `temporales=ERROR no_se_pudo_crear ..`.
+
+```typescript
+// MAL — crea la carpeta y no la borra: verificar.ps1 la reporta como FUGA
+it('importa el CSV y devuelve las filas', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'import-'))
+  fs.writeFileSync(path.join(dir, 'datos.csv'), 'a,b\n1,2')
+  expect((await importarCsv(path.join(dir, 'datos.csv'))).length).toBe(1)
+  // falta borrar dir
+})
+
+// BIEN — crea, usa y borra; el finally limpia tambien si el test falla
+it('importa el CSV y devuelve las filas', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'import-'))
+  try {
+    fs.writeFileSync(path.join(dir, 'datos.csv'), 'a,b\n1,2')
+    expect((await importarCsv(path.join(dir, 'datos.csv'))).length).toBe(1)
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+```
+
+---
+
 ### Lo que NO cambia de Fase B
 
 - Los tests se entregan en DIFF

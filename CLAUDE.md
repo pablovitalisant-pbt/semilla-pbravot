@@ -52,7 +52,7 @@ siempre que se pueda (un worktree por slice). Protocolo: ~/.claude/PBRAVOT-PARAL
 - Si tienes que apartarte del contrato (otra ubicación de archivo, otro enfoque), no lo hagas:
   explica por qué y espera la decisión del Director.
 - Nunca hagas `git commit`, `git push`, `git reset`, `git checkout` ni `git stash`. Los commits los hace el Director.
-- Al terminar, no dejes procesos vivos (`next dev`, servidores, watchers).
+- Al terminar, no dejes procesos vivos (`next dev`, servidores, watchers), ni carpetas temporales fuera del repo, ni worktrees que hayas creado.
 
 ## Reglas de Oro
 

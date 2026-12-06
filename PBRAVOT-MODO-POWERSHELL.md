@@ -47,9 +47,9 @@ Notas:
 | Archivo | Para qué |
 |---------|----------|
 | `deep.ps1` | Ejecuta al Programador en modo headless sobre un repo |
-| `paralelo.ps1` | Slices en paralelo: un worktree y una rama por slice (crear / estado / integrar / limpiar) — PBRAVOT-PARALELO.md |
+| `paralelo.ps1` | Slices en paralelo: un worktree y una rama por slice (crear / estado / integrar / limpiar); integrar limpia en el mismo paso y estado delata integrados sin limpiar y worktrees ajenos — PBRAVOT-PARALELO.md |
 | `codex.ps1` | Alternativa opcional a `deep.ps1` con Codex como Programador (misma interfaz y salidas); solo si {{USUARIO}} lo pide |
-| `verificar.ps1` | Verificación independiente del Director (typecheck, lint, test, build) |
+| `verificar.ps1` | Verificación independiente del Director (typecheck, lint, test, build); aísla TEMP/TMP y mide lo que dejan los tests: `temporales=OK\|FUGA\|ERROR` |
 | `espera.ps1` | Esperas y recordatorios del Director: registra cada tarea larga y avisa si falta el recordatorio o si terminó sin revisar (regla "ningún minuto perdido") |
 | `vigia-esperas.ps1` | Vigía interno de la regla "ningún minuto perdido": avisa en el escritorio cuando una espera queda sin recordatorio o sin revisar (lo arranca `espera.ps1`) |
 | `ponytail-estado.ps1` | Señal 2 medida desde git: cuenta los slices desde el último tag `ponytail/*` y dice OK / PROXIMO / VENCIDO |
@@ -134,6 +134,12 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
    - Confirma que los tests nuevos de verdad intentan romper el slice (Fase B), no solo confirman.
    - Revisa `logs\<nombre>.git.txt`: ningún archivo fuera del scope.
    - Comprueba que no quedaron procesos vivos (`next dev`, puertos ocupados).
+   - Exige `temporales=OK` en `verif-<nombre>.txt`. `temporales=FUGA` → no se commitea: el test se
+     corrige en el mismo slice (si la fuga viene de tests anteriores al slice, el Director abre un
+     slice de limpieza antes del siguiente). `temporales_borrado=PARCIAL` delata un proceso vivo: es
+     el desvío "deja un servidor vivo"; se cierra el proceso y se repite la verificación.
+     `temporales=ERROR` → el Director investiga por qué falló el aislamiento antes de aceptar la
+     verificación.
    - Si el slice toca UI: línea `diseno=OK` en `verif-<nombre>.txt` (o cada hallazgo justificado en
      el contrato), reglas de las guías citadas, checklist pegado y revisión visual propia de la
      pantalla en móvil y escritorio (PBRAVOT-DISENO.md sección 6).
@@ -166,6 +172,7 @@ Nombres sugeridos: `s<N>-A`, `s<N>-BCD`, `bug-<tema>-<N>`.
 - Quita filtros o validaciones para que un test pase.
 - Declara "verde" sin haber corrido el comando completo.
 - Deja `next dev` u otro servidor vivo en un puerto.
+- Deja carpetas temporales fuera del repo (la línea `temporales=` de `verificar.ps1` lo delata).
 
 Si se detecta un desvío: no se commitea; se pide la corrección en un nuevo prompt
 (`-Resume`) citando el problema exacto.

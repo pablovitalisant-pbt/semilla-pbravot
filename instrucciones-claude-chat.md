@@ -158,6 +158,7 @@ Detalle: ~/.claude/PBRAVOT-FASE-B.md
 - Paso 1 (BLOQUEANTE): análisis de riesgos — renderizado condicional (hydration), INSERT/UPDATE (duplicados), JOINs (row explosion), API externa (timeout/429/schema), eventos async simultáneos (race condition), variables de entorno (dev vs prod), estado compartido (efectos secundarios).
 - Paso 2: la pregunta es "¿bajo qué condición falla?", nunca "¿qué hace?".
 - Paso 3: 1 test por riesgo marcado + 1 smoke E2E del flujo principal; ROJO con evidencia de comando.
+- Paso 4: cada test borra lo que crea fuera del repo (carpetas temporales, servidores y procesos que levanta).
 
 ## Fase C — Implementación Mínima
 - Confirmar files-to-touch; si excede 200 líneas → sub-slices
@@ -167,6 +168,7 @@ Detalle: ~/.claude/PBRAVOT-FASE-B.md
 - lint, typecheck, tests y build con evidencia real
 - Entry en config/feature-flags.json con flag en false
 - Si hay UI: checklist de la guía de diseño punto por punto, `diseno=OK` en verificar.ps1 y revisión visual propia del Director (móvil y escritorio)
+- `temporales=OK` en verificar.ps1 (FUGA -> no se commitea: se corrige el test; PARCIAL -> quedo un proceso vivo)
 
 ## Fase E — QA desde afuera (solo con QA de UI activado; con "qaUI": false qa-ciclo.ps1 responde OMITIDO)
 Detalle: ~/.claude/PBRAVOT-QA.md

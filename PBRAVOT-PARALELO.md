@@ -82,6 +82,10 @@ usan el mismo `_dt` sin cambiar nada: solo se les pasa `-Repo <repo>--s<N>`.
    - `resultado=CONFLICTO` en código → el merge se abortó solo; el Programador del slice rebasa su
      rama sobre la principal en su worktree (prompt nuevo con `-Resume`, Fase DEBUG), se repite la
      verificación de ese slice y se vuelve a integrar.
+   - Al integrar, `paralelo.ps1` limpia en el mismo paso: `limpieza=OK quito_worktree=si|no
+     borro_rama=si|no`. Si responde `limpieza=PENDIENTE motivo=..` (worktree en uso) el merge ya
+     quedó hecho: se cierra el proceso que lo bloquea y se reintenta con
+     `paralelo.ps1 -Repo <repo> -Accion limpiar -Name s4`.
 6. **Verificación de integración** (siempre): `verificar.ps1 -Repo <repo> -Name oleada<K>` sobre la
    rama principal ya con todos los slices. Si falla algo que ningún slice fallaba solo, es un bug de
    integración → PBRAVOT-DEBUGGING.md.
@@ -93,8 +97,10 @@ usan el mismo `_dt` sin cambiar nada: solo se les pasa `-Repo <repo>--s<N>`.
    ```
    Una sola corrida por oleada (un entorno, un agente) en vez de una por slice: más barato y más
    rápido. Una FALLA se asigna al slice por el ID del caso y se corrige como debugging de ese slice.
-8. **Push** (con la Señal 3 si despliega), `AUTO-LOG.md` (una entrada por slice, con su oleada) y
-   limpieza: `paralelo.ps1 -Repo <repo> -Accion limpiar -Name s4` por cada slice integrado.
+8. **Push** (con la Señal 3 si despliega) y `AUTO-LOG.md` (una entrada por slice, con su oleada).
+   Cierre de la oleada: `paralelo.ps1 -Repo <repo> -Accion estado` debe decir
+   `sin slices integrados sin limpiar` y `sin worktrees ajenos`. Si no lo dice, se limpia lo que
+   indique (`-Accion limpiar`) antes de dar la oleada por cerrada.
 
 Estado de una oleada en cualquier momento: `paralelo.ps1 -Repo <repo> -Accion estado`.
 
@@ -108,3 +114,7 @@ Estado de una oleada en cualquier momento: `paralelo.ps1 -Repo <repo> -Accion es
 - Un bug durante una oleada sigue PBRAVOT-DEBUGGING.md en el worktree del slice afectado.
 - Ante un gate humano se detiene **toda** la oleada (los slices en curso terminan su fase, no se
   lanza nada nuevo) hasta la respuesta de {{USUARIO}}.
+- Los worktrees se crean y se quitan solo con `paralelo.ps1`. Única excepción: una copia de otro
+  commit para comparar (golden, bisect, debugging), que va en `<_dt>\wt-<nombre>`, la quita con
+  `git worktree remove` quien la creó al cerrar esa fase, y mientras exista aparece como `AJENO`
+  en `-Accion estado`.

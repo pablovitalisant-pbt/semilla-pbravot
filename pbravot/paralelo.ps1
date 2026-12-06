@@ -14,11 +14,14 @@
 #           salvo -SinDependencias. El worktree es hermano del repo, asi deep.ps1, verificar.ps1 y
 #           qa-*.ps1 usan el mismo _dt sin cambiar nada: -Repo <repo>--<Name>.
 #           Senal de fin: <DtDir>\logs\wt-<Name>.done
-# estado:   lista los worktrees de slices: rama, commits por integrar, cambios sin commitear.
+# estado:   lista los worktrees de slices (rama, commits por integrar, cambios sin commitear), los slices
+#           ya integrados que quedaron sin limpiar (INTEGRADO_SIN_LIMPIAR) y los worktrees ajenos (AJENO).
 # integrar: merge --no-ff de pbravot/<Name> en la rama actual del repo principal (los dos arboles
 #           limpios). Si hay conflicto aborta el merge y lista los archivos (resultado=CONFLICTO).
+#           Si el merge sale bien, limpia en el mismo paso (worktree y rama) e informa limpieza=OK o
+#           limpieza=PENDIENTE motivo=...; un fallo de limpieza nunca deshace el merge.
 # limpiar:  quita el worktree (se niega si tiene cambios sin commitear, salvo -Descartar) y borra la
-#           rama si ya esta integrada.
+#           rama si ya esta integrada. Sirve para reintentar una limpieza PENDIENTE o con -Descartar.
 param(
     [Parameter(Mandatory = $true)][string]$Repo,
     [Parameter(Mandatory = $true)][ValidateSet('crear', 'estado', 'integrar', 'limpiar')][string]$Accion,
@@ -45,6 +48,31 @@ function Invoke-Git([string]$Dir, [string[]]$GitArgs, [switch]$Permitir) {
     finally { $ErrorActionPreference = $prev }
     if ($c -ne 0 -and -not $Permitir) { throw "git $($GitArgs -join ' '): $o" }
     $o
+}
+
+# Quita el worktree y borra la rama si ya esta integrada. Devuelve Ok/Motivo para que integrar no falle.
+function Clear-Slice([string]$Nombre, [switch]$Descartar) {
+    $w = Join-Path (Split-Path $Repo -Parent) ((Split-Path $Repo -Leaf) + "--$Nombre")
+    $r = "pbravot/$Nombre"
+    $quito = $false; $borro = 'no'
+    if (Test-Path $w) {
+        if ((Invoke-Git $w @('status', '--porcelain') -Permitir) -and -not $Descartar) {
+            return [pscustomobject]@{ Ok = $false; Motivo = "el worktree $Nombre tiene cambios sin commitear (usar -Descartar solo si se quieren perder)"; Quito = $false; Rama = 'no' }
+        }
+        try { Invoke-Git $Repo @('worktree', 'remove', '--force', $w) | Out-Null; $quito = $true }
+        catch { return [pscustomobject]@{ Ok = $false; Motivo = $_.Exception.Message; Quito = $false; Rama = 'no' } }
+    }
+    Invoke-Git $Repo @('worktree', 'prune') -Permitir | Out-Null
+    if (Invoke-Git $Repo @('branch', '--merged', 'HEAD', '--list', $r) -Permitir) {
+        Invoke-Git $Repo @('branch', '-d', $r) | Out-Null; $borro = 'si'
+    } elseif (Invoke-Git $Repo @('branch', '--list', $r) -Permitir) { $borro = 'conservada' }
+    [pscustomobject]@{ Ok = $true; Motivo = ''; Quito = $quito; Rama = $borro }
+}
+
+function Dias-Worktree([string]$Ruta) {
+    $g = Join-Path $Ruta '.git'
+    $t = if (Test-Path $g) { (Get-Item $g -Force).CreationTime } else { (Get-Item $Ruta -Force).CreationTime }
+    [int]((Get-Date) - $t).TotalDays
 }
 
 . (Join-Path $PSScriptRoot 'pbravot-comun.ps1')
@@ -88,15 +116,31 @@ if ($Accion -eq 'crear') {
 
 if ($Accion -eq 'estado') {
     $bloques = (Invoke-Git $Repo @('worktree', 'list', '--porcelain')) -split "(`r?`n){2}"
-    $filas = foreach ($b in $bloques) {
+    $repoFull = [IO.Path]::GetFullPath($Repo)
+    $merges = @((Invoke-Git $Repo @('rev-list', '--merges', '--parents', 'HEAD') -Permitir) -split "`r?`n" | Where-Object { $_ })
+    $filas = @(); $integrados = @(); $ajenos = @()
+    foreach ($b in $bloques) {
         $p = [regex]::Match($b, '(?m)^worktree (.+)$').Groups[1].Value.Trim()
+        if (-not $p -or [IO.Path]::GetFullPath($p) -eq $repoFull) { continue }
         $r = [regex]::Match($b, '(?m)^branch refs/heads/(.+)$').Groups[1].Value.Trim()
-        if (-not $r.StartsWith('pbravot/')) { continue }
-        $pend = Invoke-Git $Repo @('rev-list', '--count', "HEAD..$r") -Permitir
         $sucio = @((Invoke-Git $p @('status', '--porcelain') -Permitir) -split "`r?`n" | Where-Object { $_ }).Count
-        [pscustomobject]@{ slice = $r.Substring(8); commits_por_integrar = $pend; archivos_sin_commit = $sucio; worktree = $p }
+        $dias = Dias-Worktree $p
+        if (-not $r.StartsWith('pbravot/')) {
+            $ram = if ($r) { "rama=$r" } else { 'rama=separado' }
+            $ajenos += "estado=AJENO ruta=$p $ram sucio=$sucio dias=$dias"
+            continue
+        }
+        $pend = Invoke-Git $Repo @('rev-list', '--count', "HEAD..$r") -Permitir
+        $filas += [pscustomobject]@{ slice = $r.Substring(8); commits_por_integrar = $pend; archivos_sin_commit = $sucio; worktree = $p }
+        # Integrado = el tip de la rama es el segundo padre de un merge de integrar (merge --no-ff) en HEAD.
+        $tip = Invoke-Git $Repo @('rev-parse', $r) -Permitir
+        $dentro = $false
+        foreach ($m in $merges) { $h = $m -split ' '; if ($tip -and $h.Count -ge 3 -and $h[2] -eq $tip) { $dentro = $true; break } }
+        if ($dentro -and $sucio -eq 0) { $integrados += "estado=INTEGRADO_SIN_LIMPIAR slice=$($r.Substring(8)) worktree=$p dias=$dias" }
     }
-    if (-not $filas) { 'sin worktrees de slices' } else { $filas | Format-Table -AutoSize | Out-String }
+    if ($filas) { $filas | Format-Table -AutoSize | Out-String } else { 'sin worktrees de slices' }
+    if ($integrados) { $integrados } else { 'sin slices integrados sin limpiar' }
+    if ($ajenos) { $ajenos } else { 'sin worktrees ajenos' }
     exit 0
 }
 
@@ -114,18 +158,20 @@ if ($Accion -eq 'integrar') {
         exit 1
     }
     "resultado=OK`nantes=$antes`nahora=$(Invoke-Git $Repo @('rev-parse', '--short', 'HEAD'))"
+    # Limpieza en el mismo paso: si falla (worktree en uso), el merge queda igual y se informa PENDIENTE.
+    try {
+        $l = Clear-Slice $Name
+        if ($l.Ok) { "limpieza=OK quito_worktree=$(if ($l.Quito) { 'si' } else { 'no' }) borro_rama=$(if ($l.Rama -eq 'si') { 'si' } else { 'no' })" }
+        else { "limpieza=PENDIENTE motivo=$(($l.Motivo -replace "`r?`n", ' '))" }
+    } catch { "limpieza=PENDIENTE motivo=$(($_.Exception.Message -replace "`r?`n", ' '))" }
     exit 0
 }
 
 if ($Accion -eq 'limpiar') {
-    if (Test-Path $wt) {
-        if ((Invoke-Git $wt @('status', '--porcelain') -Permitir) -and -not $Descartar) { throw "el worktree $Name tiene cambios sin commitear (usar -Descartar solo si se quieren perder)" }
-        Invoke-Git $Repo @('worktree', 'remove', '--force', $wt) | Out-Null
-    }
-    Invoke-Git $Repo @('worktree', 'prune') | Out-Null
-    $integrada = Invoke-Git $Repo @('branch', '--merged', 'HEAD', '--list', $rama)
-    if ($integrada) { Invoke-Git $Repo @('branch', '-d', $rama) | Out-Null; "worktree quitado; rama $rama borrada (estaba integrada)" }
-    elseif (Invoke-Git $Repo @('branch', '--list', $rama)) { "worktree quitado; rama $rama conservada (NO esta integrada)" }
+    $l = Clear-Slice $Name -Descartar:$Descartar
+    if (-not $l.Ok) { throw $l.Motivo }
+    if ($l.Rama -eq 'si') { "worktree quitado; rama $rama borrada (estaba integrada)" }
+    elseif ($l.Rama -eq 'conservada') { "worktree quitado; rama $rama conservada (NO esta integrada)" }
     else { 'worktree quitado' }
     exit 0
 }

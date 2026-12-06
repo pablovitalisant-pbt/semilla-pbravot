@@ -258,7 +258,7 @@ function Main {
             foreach ($perfil in @($d.Reabrir)) {
                 try {
                     $argumentos = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}" -Profile {1}' -f $lanzador, $perfil
-                    Start-Process -FilePath $ps -ArgumentList $argumentos -ErrorAction Stop
+                    Start-Process -FilePath $ps -ArgumentList $argumentos -WindowStyle Hidden -ErrorAction Stop
                 } catch { Write-VigiaLog $logRuta ('error reabrir ' + $perfil) }
             }
             $estado = $d.Estado

@@ -32,6 +32,7 @@ try {
     }
     @{version=$pkg.Version.ToString();profiles=$profiles} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $bin 'profiles.json') -Encoding UTF8
     $ps=Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $conhost=Join-Path $env:WINDIR 'System32\conhost.exe'
     $wsh=New-Object -ComObject WScript.Shell
     $desktop=[Environment]::GetFolderPath('Desktop')
     $links=@()
@@ -45,6 +46,7 @@ try {
             $sc.TargetPath=$ps
             $sc.Arguments='-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+(Join-Path $bin 'Launch.ps1')+'" -Profile '+$p
             if($login){$sc.Arguments+=' -Login'}
+            $sc.WindowStyle=7
             $sc.WorkingDirectory=$bin
             $sc.Description='Claude Desktop: '+$p
             $sc.IconLocation=(Join-Path $pkg.InstallLocation 'app\Claude.exe')+',0'
@@ -58,7 +60,7 @@ try {
     New-Item -Path ($key+'\shell\open\command') -Force | Out-Null
     Set-Item -LiteralPath $key -Value 'URL:Claude multi-instancia Pablo'
     New-ItemProperty -LiteralPath $key -Name 'URL Protocol' -Value '' -Force | Out-Null
-    Set-Item -LiteralPath ($key+'\shell\open\command') -Value ('"'+$ps+'" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+(Join-Path $bin 'Route.ps1')+'" -Url "%1"')
+    Set-Item -LiteralPath ($key+'\shell\open\command') -Value ('"'+$conhost+'" --headless "'+$ps+'" -NoProfile -ExecutionPolicy Bypass -File "'+(Join-Path $bin 'Route.ps1')+'" -Url "%1"')
     $cap='HKCU:\Software\PabloClaudeMulti\Capabilities'
     New-Item -Path ($cap+'\URLAssociations') -Force | Out-Null
     New-ItemProperty -LiteralPath $cap -Name 'ApplicationName' -Value 'Claude multi-instancia Pablo' -Force | Out-Null

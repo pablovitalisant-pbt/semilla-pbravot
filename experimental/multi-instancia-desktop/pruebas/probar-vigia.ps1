@@ -153,5 +153,26 @@ $ab = @(Get-PerfilesAbiertos -Lineas $hijoPrincipal -Perfiles $perfiles)
 Assert ($ab -contains 'Principal') '16 hijo: dataDir de Principal cuenta como Principal'
 Assert ($ab.Count -eq 1) '16 hijo: no agrega otros perfiles'
 
+# 17. Estatico: los Start-Process de powershell.exe del paquete no dejan ventana visible.
+$paquete = Join-Path $PSScriptRoot '..\paquete'
+$lanzamientos = 0
+foreach ($a in @(Get-ChildItem -LiteralPath $paquete -Filter '*.ps1')) {
+    $n = 0
+    foreach ($linea in @(Get-Content -LiteralPath $a.FullName)) {
+        $n++
+        if ($linea -notmatch 'Start-Process') { continue }
+        if ($linea -notmatch 'powershell\.exe|\$ps\b') { continue }
+        $lanzamientos++
+        $limpia = ($linea -replace "'[^']*'", "''") -replace '"[^"]*"', '""'
+        Assert ($limpia -match '-ArgumentList' -and $limpia -match '-WindowStyle\s+Hidden') ('17 oculto: ' + $a.Name + ':' + $n)
+    }
+}
+Assert ($lanzamientos -ge 2) '17 oculto: se revisaron los dos lanzamientos'
+$install = Get-Content -LiteralPath (Join-Path $paquete 'Install.ps1') -Raw
+Assert ($install -match '\$sc\.WindowStyle\s*=\s*7') '17 oculto: accesos directos minimizados'
+$cmdUrl = @(Get-Content -LiteralPath (Join-Path $paquete 'Install.ps1') | Where-Object { $_ -match 'Set-Item' -and $_ -match 'shell\\open\\command' })
+Assert ($cmdUrl.Count -eq 1) '17 oculto: un comando de URL'
+Assert ($cmdUrl[0] -match 'conhost' -and $cmdUrl[0] -match '--headless') '17 oculto: manejador de URL con conhost --headless'
+
 Write-Host 'RESULTADO: vigia OK'
 exit 0

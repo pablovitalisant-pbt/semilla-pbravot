@@ -27,7 +27,7 @@ try {
         Start-Process -FilePath (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\claude-desktop.exe')
     }
     # Reopens secondary instances after an app update. Never block this launch.
-    try {Start-Process -FilePath (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"' -f (Join-Path $PSScriptRoot 'Vigia.ps1')) -ErrorAction Stop} catch {}
+    try {Start-Process -FilePath (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}"' -f (Join-Path $PSScriptRoot 'Vigia.ps1')) -WindowStyle Hidden -ErrorAction Stop} catch {}
 } catch {
     Add-Type -AssemblyName PresentationFramework
     [System.Windows.MessageBox]::Show($_.Exception.Message,'Claude multi-instancia') | Out-Null

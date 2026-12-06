@@ -1,7 +1,7 @@
 # Estado actual — Semilla pBravoT
 
 > Traspaso para cualquier sesión o cuenta de Claude que retome este trabajo. **Leer primero.**
-> Actualizado: 2026-12-05 22:50 (Chile). Último commit de código: `fe18755` (fix401, sección 2.10) (+ el commit que actualiza este archivo).
+> Actualizado: 2026-12-06 16:30 (Chile). Último commit de código: `f881d18` (lim4, sección 1b) (+ el commit que actualiza este archivo).
 > Fuente de la verdad: `C:\Users\pablo\Documents\METODOLOGIAS\semilla-pbravot` en el PC de Pablo.
 > GitHub (`pablovitalisant-pbt/semilla-pbravot`, privado) debe quedar SIEMPRE igual a local (`git status -sb` sin `ahead`).
 > Lo instalado vive en `~/.claude` (no es repo git); se genera con `instalar-semilla.ps1 -Force` y debe coincidir con la semilla.
@@ -19,7 +19,32 @@
 | Señal 2 (ponytail) en el propio repo de la semilla | **OK, audit cerrado**: tag `ponytail/2026-12-05-semilla` sobre `d239c69`; limpiezas `lim1`, `lim2` y `lim3` integradas (`ponytail=OK slices=3`) |
 | Principio de diseño | La semilla es para la **comunidad**, no solo para Pablo: Codex (`codex.ps1`) se mantiene como Programador opcional oficial aunque Pablo deje de usarlo |
 | Verificación completa (2026-12-05 21:05) | 21/21 pruebas OK, 52 scripts sin errores de sintaxis, `~/.claude` = semilla 43/44 (la diferencia esperada: `claude-deep-genesis`), corrida real de `deep.ps1` (DeepSeek) y de `codex.ps1` OK (sección 2.9) |
+| Basura en disco (2026-12-06) | **Resuelto en la semilla** (sección 1b): `verificar.ps1` mide los temporales que dejan los tests (`temporales=`), `paralelo.ps1 integrar` limpia el worktree solo, reglas en Fase B / Modo PowerShell / Paralelo. **Pendiente de Pablo:** volver a pegar `instrucciones-claude-chat.md` en las 4 cuentas |
+| `~/.claude` vs semilla (2026-12-06) | 40/43 iguales. Esperada: `pbravot-perfil.ps1` (`claude-deep-genesis`). **Nueva:** `deep.ps1` instalado = `1339cd5` (anterior a lim3a; mismo comportamiento, sin lógica propia) y `qa-env-prueba.ps1` (solo fin de línea). No se reinstaló `deep.ps1` porque hay sesiones activas construyendo (decisión de Pablo) |
 | Bug 401 de `deep.ps1` desde la app de escritorio | **Resuelto** (`fe18755`, 22:45): la sesión de la app ya no necesita borrar variables `CLAUDE*`/`ANTHROPIC*` antes de lanzar `deep.ps1` (sección 2.10). **Pendiente de Pablo:** `/logout` + `/login` en el `claude` de terminal para invalidar el token OAuth que se filtró a DeepSeek |
+
+## 1b. 2026-12-06 — La metodología ya no deja basura en el disco
+
+Pedido de Pablo tras una limpieza de disco (C: tenía 131 GB libres; quedó en ~212 GB). Plan: `METODOLOGIAS\_dt\prompts\basura-PLAN.md`.
+
+**Diagnóstico (evidencia del Director):**
+- %TEMP% tenía 156.619 carpetas `pbt-*` (~20 MB: el daño era la cantidad, los escaneos de disco se colgaban), creadas por `mkdtemp` sin limpieza en los tests de `icm-agente-ventas\pbt-herramientas` (`test\cli.test.ts`, `test\comandos\*`, `test\wa\*`); cada `npm test` del Programador y de `verificar.ps1` dejaba decenas (pico 14.447 el 19-nov). Además 33 sitios `node.exe-playground-cli-site-*` de ~230 MB (WordPress Playground de los tests de korah). Causa en la metodología: ninguna regla pedía que un test limpie lo que crea fuera del repo y nada lo medía.
+- Worktrees de slices integrados seguían en disco (`vida-digital-api--s23..25`, `korah-tienda--s19..22`, ~1 GB c/u): la limpieza era el paso 8 manual de la oleada. Worktrees hechos a mano (`santo-tiago\wt-bug43`, `wt-bug54`, del 18-nov, con cambios sin commitear; `genesis-erp\_dt\wt-base`) no aparecían en `paralelo.ps1 -Accion estado`.
+
+**Hecho con el método (Programador deep, prompts y logs en `METODOLOGIAS\_dt`):**
+- Oleada 1 en paralelo: `tmp1` (`10afe3c`, en su worktree; integrado con el `paralelo.ps1` nuevo: `limpieza=OK quito_worktree=si borro_rama=si`, merge `93021ff`) y `wt1` (`7335476`).
+  - `tmp1`: `verificar.ps1` corre los scripts con TEMP/TMP en `<_dt>\tmp\verif-<Name>` y escribe `temporales=OK|FUGA n=.. ejemplos=..|ERROR`, `temporales_borrado=PARCIAL`; borra la carpeta. Excepción única con evidencia: `node-compile-cache` (npm 11 la crea en el temporal y la reutiliza; reproducido por el Director). Prueba `probar-verificar-temporales.ps1` 5/5.
+  - `wt1`: `integrar` limpia worktree y rama tras un merge OK (`limpieza=OK|PENDIENTE`, nunca deshace el merge); `estado` muestra `INTEGRADO_SIN_LIMPIAR` (la punta de la rama es 2.º padre de un merge en HEAD: un slice recién creado no se marca) y `AJENO` (worktrees fuera de `pbravot/*`, con días). Prueba `probar-paralelo.ps1` 7/7.
+- Oleada 2: `doc1` (`16a2842`): Fase B paso 4 (todo test borra lo que crea fuera del repo), Modo PowerShell (exigir `temporales=OK`; FUGA no se commitea; desvío nuevo), Paralelo (integrar limpia; cierre de oleada con `estado` limpio; worktrees solo con `paralelo.ps1`, copias para comparar en `<_dt>\wt-<nombre>`), CLAUDE.md, README, `instrucciones-claude-chat.md` (2 líneas).
+- Señal 2 estaba en PROXIMO: audit `audit-semilla-20261206` (hallazgos A1/M1/M2/B3 verificados por el Director) → tag `ponytail/2026-12-06-semilla` sobre `aea4064` → `lim4` (`f881d18`): umbral único de la Señal 2 en todos los docs, comentario de `espera.ps1`, fila de `pbravot-comun.ps1`, `experimental/` en README. **lim5 descartado por ahora** (opcional; su punto B2 toca la zona frágil del fix401: decide Pablo).
+- Verificación del Director tras cada oleada y al final: 23/23 pruebas `probar-*.ps1` en PS 5.1, ParseFile 54 `.ps1` sin errores, `PDC_VIVOS=0`. Instalados en `~/.claude` solo los 9 archivos cambiados (respaldo `~/.claude/backups/pbravot-basura-20261206-162530`), sin tocar `claude-deep-genesis`.
+- **Desvíos registrados:** `wt1` corrió en el árbol principal y no en su worktree (decisión del Director, archivos disjuntos con `tmp1`); el Programador de `tmp1` mató 3 vigías del `_dt` de la semilla al buscar con un filtro amplio (se recrean solos en la siguiente espera).
+
+**Pendientes / hallazgos para retomar:**
+- Pablo: pegar de nuevo `~/.claude/pbravot/instrucciones-claude-chat.md` (18.897 caracteres, 0 `{{`) en sus 4 cuentas de claude.ai.
+- `pbravot/pruebas/probar-diseno.ps1` deja vivo el `vigia-esperas.ps1 -Bucle` de su `_dt` temporal en cada corrida (visto 3 veces el 2026-12-06): explica los "vigías vivos sin investigar" de la sección 2.10 (`pbravot-diseno-1d8d3543`). Candidato a slice de limpieza (Señal 1 no aplica: no es zona de BUGS.md).
+- Proyectos: `icm-agente-ventas\pbt-herramientas` dará `temporales=FUGA` en su próxima verificación hasta que sus tests limpien (slice de limpieza del proyecto). `santo-tiago\wt-bug43` y `wt-bug54` siguen con cambios sin commitear: no se tocaron.
+- Reinstalar `deep.ps1` cuando no haya sesiones construyendo (ver tabla del resumen).
 
 ## 2. Lo que se hizo el 2026-12-05
 

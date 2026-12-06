@@ -87,6 +87,10 @@ function Set-PBravoTDeepEnv {
     $key = Get-PBravoTSecret $nombreKey
     if (-not $key) { throw "Falta la key de DeepSeek. Guardala con: Set-PBravoTSecret $nombreKey" }
     Clear-PBravoTModelEnv
+    # Heredada de la app de escritorio de Claude: con ella, claude usa el OAuth de Anthropic en
+    # vez de ANTHROPIC_AUTH_TOKEN (401 en DeepSeek). No va en Get-PBravoTModelVars porque el modo
+    # sonnet debe conservarla.
+    Remove-Item Env:CLAUDE_CODE_ENTRYPOINT -ErrorAction SilentlyContinue
     $env:ANTHROPIC_BASE_URL = 'https://api.deepseek.com/anthropic'
     $env:ANTHROPIC_AUTH_TOKEN = $key
     foreach ($v in (Get-PBravoTModelVars)) {

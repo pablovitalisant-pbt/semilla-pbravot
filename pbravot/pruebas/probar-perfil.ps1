@@ -1,7 +1,7 @@
 # probar-perfil.ps1 - Pruebas de pbravot/pbravot-perfil.ps1 (secretos DPAPI y comandos del Programador).
 # NUNCA toca los secretos reales: $env:LOCALAPPDATA se redirige a una carpeta temporal y se
-# restaura en finally; las variables ANTHROPIC_*/CLAUDE_CODE_* del proceso se guardan y se
-# restauran igual. Codigo 0 si todos pasan.
+# restaura en finally; las variables ANTHROPIC_*/CLAUDE_CODE_* del proceso y CLAUDE_CODE_ENTRYPOINT
+# se guardan y se restauran igual. Codigo 0 si todos pasan.
 $ErrorActionPreference = 'Stop'
 $dir = Split-Path $PSScriptRoot -Parent
 $perfil = Join-Path $dir 'pbravot-perfil.ps1'
@@ -23,6 +23,7 @@ function Probar {
 $locOld = [Environment]::GetEnvironmentVariable('LOCALAPPDATA', 'Process')
 $envOld = @{}
 foreach ($v in $varsModelo) { $envOld[$v] = [Environment]::GetEnvironmentVariable($v, 'Process') }
+$envOld['CLAUDE_CODE_ENTRYPOINT'] = [Environment]::GetEnvironmentVariable('CLAUDE_CODE_ENTRYPOINT', 'Process')
 $tmp = Join-Path $env:TEMP ('pp-' + [guid]::NewGuid().ToString('N'))
 try {
     New-Item -ItemType Directory -Force -Path $tmp | Out-Null
@@ -122,12 +123,21 @@ try {
             ($qp -match 'Set-PBravoTSecretText') -and ($qs -match 'Set-PBravoTSecretText') -and
             ($qs -match "Join-Path \`$PSScriptRoot 'pbravot-perfil\.ps1'")
     }
+
+    Probar 10 'Set-PBravoTDeepEnv quita CLAUDE_CODE_ENTRYPOINT heredada de la app de escritorio' {
+        $env:CLAUDE_CODE_ENTRYPOINT = 'claude-desktop'
+        Set-PBravoTSecret 'DEEPSEEK_API_KEY' (ConvertTo-PBravoTSecure 'k-123')
+        Set-PBravoTDeepEnv
+        ($null -eq [Environment]::GetEnvironmentVariable('CLAUDE_CODE_ENTRYPOINT', 'Process')) -and
+            ($env:ANTHROPIC_AUTH_TOKEN -eq 'k-123')
+    }
 } finally {
     foreach ($v in $varsModelo) { [Environment]::SetEnvironmentVariable($v, $envOld[$v], 'Process') }
+    [Environment]::SetEnvironmentVariable('CLAUDE_CODE_ENTRYPOINT', $envOld['CLAUDE_CODE_ENTRYPOINT'], 'Process')
     [Environment]::SetEnvironmentVariable('LOCALAPPDATA', $locOld, 'Process')
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-if ($script:fallas -eq 0) { 'RESULTADO: perfil OK 9/9'; exit 0 }
-"RESULTADO: perfil FALLA $($script:fallas)/9"
+if ($script:fallas -eq 0) { 'RESULTADO: perfil OK 10/10'; exit 0 }
+"RESULTADO: perfil FALLA $($script:fallas)/10"
 exit 1
